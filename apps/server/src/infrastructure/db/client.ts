@@ -18,7 +18,9 @@ export function createDrizzle(client: SQL) {
 }
 
 export function connectState(path: string = resolveStateDbPath()) {
-  const sql = new SQL(`sqlite://${path}`);
+  // drizzle-orm rc.6 refuses an integer-unaware client: after the safe integer
+  // range every value has already lost precision before drizzle sees it.
+  const sql = new SQL(`sqlite://${path}`, { safeIntegers: true });
   const db = createDrizzle(sql);
   return { sql, db };
 }
