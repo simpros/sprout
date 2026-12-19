@@ -12,8 +12,9 @@ from CI — no per-repo server setup. Each section below is one task.
   production
 - For production-shaped deploys: an existing Traefik and/or Postgres to
   attach to (Coolify-managed Traefik is fine; sprout does not call Coolify)
-- Bun is **not** required for the compose path (image build uses the
-  `oven/bun` base). Bun is only needed for host `bun run dev`.
+- Bun is **not** required for the compose path (the multi-stage image
+  builds on `oven/bun` and runs on distroless Bun). Bun is only needed for
+  host `bun run dev`.
 
 ## Quick start (local smoke)
 
@@ -67,6 +68,39 @@ Image label `org.opencontainers.image.version` mirrors `SPROUT_VERSION`
 such as `v0.9.1` / image `:0.9.1` in production). Pin operators and CI to a
 release tag or GHCR digest — not an untagged local build — when publishing
 previews.
+
+The build is multi-stage: a full Bun 1.5.0 (`oven/bun`) builder installs
+the frozen lockfile, copies the workspace, and compiles the `sprout` CLI
+to a standalone binary at `/usr/local/bin/sprout`. The runtime stage uses
+the Bun distroless image:
+`oven/bun:1.5.0-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2` (Bun at `/usr/local/bin/bun`). It has **no shell**
+(`/bin/sh` / bash are absent), no package manager, and no `curl` /
+`wget`. The image sets
+`ENTRYPOINT []` and runs the gateway via
+`CMD ["/usr/local/bin/bun","run","start"]`; `start` resolves
+`apps/server/start.ts` directly so no shell is needed. It runs as root
+UID/GID `0` (matching the previous image) because it mounts the `/data`
+SQLite/admin-token volume and `/var/run/docker.sock`; changing the user
+breaks those mounts/volumes.
+
+The image declares an exec-form `HEALTHCHECK` that probes
+`http://127.0.0.1:7331/healthz` with `/usr/local/bin/bun` (10s interval,
+5s timeout, 15s start period, 6 retries). Confirm Docker's view with:
+
+```bash
+docker inspect --format '{{.State.Health.Status}}' <gateway-container>
+```
+
+Because the runtime has no shell, do not use `docker exec … sh -c`; call
+the binary directly. `/usr/local/bin` is on `PATH`, so `sprout` resolves
+as well as the explicit path:
+
+```bash
+docker compose --env-file compose.env exec gateway /usr/local/bin/sprout health
+docker compose --env-file compose.env exec gateway /usr/local/bin/sprout --version
+docker exec <gateway-container> /usr/local/bin/bun -e 'console.log("ok")'
+docker run --rm ghcr.io/simpros/sprout:0.9.1 /usr/local/bin/sprout --version
+```
 
 ## Architecture
 
@@ -771,10 +805,10 @@ and auto-generated admin tokens:
 ```bash
 # Primary path: CLI embedded in the gateway image (no SPROUT_TOKEN needed)
 docker compose --env-file compose.env exec gateway \
-  sprout admin token create --scope deploy --repo https://github.com/org/repo --slug org-repo
+  /usr/local/bin/sprout admin token create --scope deploy --repo https://github.com/org/repo --slug org-repo
 
 # Smoke the embedded CLI (no token / no SPROUT_URL needed)
-docker compose --env-file compose.env exec gateway sprout health
+docker compose --env-file compose.env exec gateway /usr/local/bin/sprout health
 ```
 
 Host-side CLI against a remote gateway still needs an explicit
@@ -851,7 +885,7 @@ it with the login vs redacted-URL check below.
 | Admin password not drifted | `psql` login with `POSTGRES_*` succeeds **and** gateway startup log `configSummary` redacted `previewPostgresUrl` shows the same user/host/db as `SPROUT_PREVIEW_POSTGRES_URL` (password masked as `***`). If only one of `POSTGRES_PASSWORD` / DSN password was changed, admin SQL fails while the other still works. |
 | Networks exist | `docker network inspect sprout-traefik sprout-postgres` |
 | Traefik sees Docker | `docker compose --env-file compose.env logs traefik \| tail` |
-| No Postgres secrets in gateway | `docker compose --env-file compose.env exec gateway printenv POSTGRES_PASSWORD` — empty / unset |
+| No Postgres secrets in gateway | `docker compose --env-file compose.env exec gateway /usr/local/bin/bun -e 'console.log(process.env.POSTGRES_PASSWORD ?? "")'` — empty / unset |
 
 ## Troubleshooting
 
