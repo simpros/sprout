@@ -27,7 +27,7 @@
   "devDependencies": {
     "turbo": "^2.5.4",
     "typescript": "^5.9.3",
-    "@tanstack/markdown": "0.0.13",
+    "@tanstack/markdown": "0.0.16",
     "@types/bun": "1.5.0"
   },
   "packageManager": "bun@1.5.0"
