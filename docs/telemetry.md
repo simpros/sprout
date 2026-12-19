@@ -18,7 +18,7 @@ Two events share one fixed envelope:
 | `event` | `install` or `deploy` |
 | `install_id` | Random UUID identifying this installation (see below) |
 | `sprout_version` | Gateway version, read from `package.json` at boot |
-| `runtime` | Gateway runtime, e.g. `bun 1.4.0` |
+| `runtime` | Gateway runtime, e.g. `bun 1.5.0` |
 | `platform` | OS/arch, e.g. `linux/x64` |
 | `db_provider` | `postgres` or `sqlite`, whichever the gateway runs |
 | `capabilities` | Subset of `mail`, `tls`, `forwardauth`, `volumes`, `services`, `gitlab`, `custom_forge_hosts` |
@@ -32,7 +32,7 @@ state database:
   "event": "install",
   "install_id": "3f9d7a1e-8b2c-4d5e-9f01-23456789abcd",
   "sprout_version": "0.9.1",
-  "runtime": "bun 1.4.0",
+  "runtime": "bun 1.5.0",
   "platform": "linux/x64",
   "db_provider": "sqlite",
   "capabilities": ["volumes", "services"],
@@ -51,7 +51,7 @@ bring-up plan, whether the preview ended seeded, and measured timings
   "event": "deploy",
   "install_id": "3f9d7a1e-8b2c-4d5e-9f01-23456789abcd",
   "sprout_version": "0.9.1",
-  "runtime": "bun 1.4.0",
+  "runtime": "bun 1.5.0",
   "platform": "linux/x64",
   "db_provider": "postgres",
   "capabilities": ["mail", "tls", "volumes", "services", "gitlab"],
@@ -72,7 +72,7 @@ means the row never recorded a code:
   "event": "deploy",
   "install_id": "3f9d7a1e-8b2c-4d5e-9f01-23456789abcd",
   "sprout_version": "0.9.1",
-  "runtime": "bun 1.4.0",
+  "runtime": "bun 1.5.0",
   "platform": "linux/x64",
   "db_provider": "postgres",
   "capabilities": ["mail", "tls", "volumes", "services", "gitlab"],

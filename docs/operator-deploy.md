@@ -54,7 +54,7 @@ builds it via `build: .`; build and tag it alone for registry push or
 external orchestrators:
 
 ```bash
-# From the repo root (reproducible with Bun 1.4.0 base + frozen lockfile)
+# From the repo root (reproducible with Bun 1.5.0 base + frozen lockfile)
 docker build -t ghcr.io/simpros/sprout:0.9.1 \
   --build-arg SPROUT_VERSION=0.9.1 \
   .
