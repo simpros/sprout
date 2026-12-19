@@ -157,13 +157,13 @@ describe("deploy artifacts agree", () => {
     // in the file still fails.
     const versionExceptions = [
       // Bun base image, tracks the toolchain not the release.
-      { file: "Dockerfile", version: "1.4.0", marker: "oven/bun" },
+      { file: "Dockerfile", version: "1.5.0", marker: "oven/bun" },
       // Same Bun base mention in the build example.
-      { file: "docs/operator-deploy.md", version: "1.4.0", marker: "Bun" },
+      { file: "docs/operator-deploy.md", version: "1.5.0", marker: "Bun" },
       // Illustrative older tag in the inputs table.
       { file: "templates/README.md", version: "0.6.0", marker: "e.g." },
       // Gateway runtime in the telemetry payload samples.
-      { file: "docs/telemetry.md", version: "1.4.0", marker: "bun" },
+      { file: "docs/telemetry.md", version: "1.5.0", marker: "bun" },
     ];
     async function unexcusedPins(rel: string): Promise<string[]> {
       const text = await Bun.file(join(repoRoot, rel)).text();
