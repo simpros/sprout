@@ -51,7 +51,7 @@ services:
       - --log.level=INFO
 
   mailpit:
-    image: axllent/mailpit:v1.21.0
+    image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     networks:
       - mail
