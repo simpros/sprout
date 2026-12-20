@@ -127,7 +127,7 @@ describe("docs toolchain pins", () => {
     const pkg = JSON.parse(
       await readFile(join(repoRootDir, "package.json"), "utf8"),
     ) as { devDependencies: Record<string, string> };
-    expect(pkg.devDependencies["@tanstack/markdown"]).toBe("0.0.13");
+    expect(pkg.devDependencies["@tanstack/markdown"]).toBe("0.0.16");
     for (const entry of await readdir(import.meta.dir)) {
       if (!entry.endsWith(".ts")) continue;
       const text = await readFile(join(import.meta.dir, entry), "utf8");
