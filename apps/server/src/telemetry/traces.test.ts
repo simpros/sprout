@@ -344,7 +344,7 @@ describe("otlp export", () => {
     }
   });
 
-  test("closed port and 500 never break a deploy", { timeout: 20_000 }, async () => {
+  test("closed port and 500 never break a deploy", async () => {
     // Closed port. The dead endpoint is wired in for real — no in-memory
     // provider here, so deploy and HTTP spans flow through the SDK batch
     // processor and export fails in the background while deploys proceed.
@@ -353,7 +353,7 @@ describe("otlp export", () => {
     process.env.SPROUT_OTLP_ENDPOINT = "http://127.0.0.1:1/v1/traces";
     {
       const config = loadConfig();
-      const handle = createTraces(config);
+      const handle = createTraces(config, { timeoutMillis: 250 });
       expect(handle.plugin).toBeDefined();
       const testApp = await createTestApp({
         postgres: undefined,
@@ -399,7 +399,7 @@ describe("otlp export", () => {
         setRequired();
         process.env.SPROUT_OTLP_ENDPOINT = `http://127.0.0.1:${server.port}/v1/traces`;
         const config = loadConfig();
-        const handle = createTraces(config);
+        const handle = createTraces(config, { timeoutMillis: 250 });
         expect(handle.plugin).toBeDefined();
         const testApp = await createTestApp({
           postgres: undefined,
