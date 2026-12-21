@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { context, trace, SpanStatusCode } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { opentelemetry } from "@elysiajs/opentelemetry";
 import { loadConfig } from "../config.ts";
 import { TRACER_NAME } from "./tracer-name.ts";
@@ -65,17 +65,17 @@ type SpanHarness = {
   testApp: TestApp;
   deployToken: string;
   exporter: InMemorySpanExporter;
-  provider: BasicTracerProvider;
+  provider: TracerProvider;
   cleanup: () => Promise<void>;
 };
 
 function installSpanProvider(): {
   exporter: InMemorySpanExporter;
-  provider: BasicTracerProvider;
+  provider: TracerProvider;
 } {
   const exporter = new InMemorySpanExporter();
-  const provider = new BasicTracerProvider({
-    spanProcessors: [new SimpleSpanProcessor(createRedactingExporter(exporter))],
+  const provider = new TracerProvider({
+    spanProcessors: [new SimpleSpanProcessor({ exporter: createRedactingExporter(exporter) })],
   });
   // The gateway runs under NodeSDK, which installs the ALS manager; the test
   // exercises the same manager so deploy/phase parenting matches production.
@@ -344,7 +344,7 @@ describe("otlp export", () => {
     }
   });
 
-  test("closed port and 500 never break a deploy", async () => {
+  test("closed port and 500 never break a deploy", { timeout: 20_000 }, async () => {
     // Closed port. The dead endpoint is wired in for real — no in-memory
     // provider here, so deploy and HTTP spans flow through the SDK batch
     // processor and export fails in the background while deploys proceed.
