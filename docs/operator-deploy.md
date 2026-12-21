@@ -75,9 +75,11 @@ multi-stage build producing a Bun distroless runtime with `bun` at
 `/usr/local/bin/bun`. The runtime has **no shell** (`/bin/sh` / bash are
 absent), no package manager, and no `curl` / `wget`. It runs as root UID/GID
 `0` because it mounts the `/data` SQLite/admin-token volume and
-`/var/run/docker.sock`; changing the user breaks those mounts/volumes. See
-[`Dockerfile`](https://github.com/simpros/sprout/blob/main/Dockerfile) for
-the entrypoint and healthcheck definition.
+`/var/run/docker.sock`; changing the user breaks those mounts/volumes. The
+gateway entrypoint is `CMD ["/usr/local/bin/bun","src/index.ts"]` from
+`/app/apps/server`; the image-level `HEALTHCHECK` runs
+`/usr/local/bin/sprout health` (the compose stacks inherit it without
+overriding).
 
 Confirm Docker's healthcheck view with:
 

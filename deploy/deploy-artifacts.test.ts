@@ -5,6 +5,7 @@ import {
   POSTGRES_REQUIRED_ENV,
   REQUIRED_ENV,
 } from "../apps/server/src/config.ts";
+import { resolveGatewayUrl } from "../apps/cli/src/context.ts";
 // Derived, not listed: docs pages move between files, so a hand list of
 // docs paths would shed this guard on the next content move.
 import { docsPages } from "../docs/site/assemble.ts";
@@ -70,16 +71,21 @@ function referenceDefault(raw: string | undefined): string | undefined {
 // The Coolify paste-file is a self-contained copy of the reference stack's
 // shared facts; this guard keeps the copies from silently rotting.
 describe("deploy artifacts agree", () => {
-  test("postgres image and gateway healthcheck match docker-compose.yml", async () => {
+  test("postgres image matches and gateway healthcheck lives in the Dockerfile", async () => {
     const ref = await loadYaml(join(repoRoot, "docker-compose.yml"));
     const coolify = await loadYaml(coolifyComposePath);
+    const dockerfile = await Bun.file(join(repoRoot, "Dockerfile")).text();
 
     expect(service(coolify, "postgres").image).toBe(
       service(ref, "postgres").image,
     );
-    expect(service(coolify, "gateway").healthcheck).toEqual(
-      service(ref, "gateway").healthcheck,
-    );
+    const healthLine = dockerfile
+      .split("\n")
+      .find((line) => line.startsWith("HEALTHCHECK "));
+    expect(healthLine).toContain('CMD ["/usr/local/bin/sprout","health"]');
+    expect(service(ref, "gateway").healthcheck).toBeUndefined();
+    expect(service(coolify, "gateway").healthcheck).toBeUndefined();
+    expect(dockerfile).toContain("compile-linux-assets.sh");
 
     const refPg = service(ref, "postgres").healthcheck;
     const coolPg = service(coolify, "postgres").healthcheck;
@@ -99,14 +105,14 @@ describe("deploy artifacts agree", () => {
     }
   });
 
-  test("coolify healthcheck URL port equals the exposed port", async () => {
+  test("gateway health probe default port equals the exposed port", async () => {
     const coolify = await loadYaml(coolifyComposePath);
-    const gateway = service(coolify, "gateway");
-    const exposed = gateway.expose?.[0];
-    const probe = gateway.healthcheck?.test.join(" ") ?? "";
-    const match = probe.match(/http:\/\/127\.0\.0\.1:(\d+)/);
+    const dockerfile = await Bun.file(join(repoRoot, "Dockerfile")).text();
+    const exposed = service(coolify, "gateway").expose?.[0];
+    const probePort = new URL(resolveGatewayUrl({})).port;
     expect(exposed).toBeDefined();
-    expect(match?.[1]).toBe(exposed);
+    expect(probePort).toBe(exposed);
+    expect(dockerfile).toContain(`EXPOSE ${exposed}`);
   });
 
   test("coolify gateway waits on healthy postgres", async () => {

@@ -129,15 +129,3 @@ services:
       SPROUT_STATE_DB_PATH: ${SPROUT_STATE_DB_PATH:-/data/sprout.db}
       SPROUT_ADMIN_TOKEN_PATH: ${SPROUT_ADMIN_TOKEN_PATH:-/data/admin-token}
       SPROUT_PORT: "7331"
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "bun",
-          "-e",
-          "const r=await fetch('http://127.0.0.1:7331/healthz'); process.exit(r.ok?0:1)",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 15s

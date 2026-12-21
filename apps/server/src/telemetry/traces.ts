@@ -69,14 +69,21 @@ export type TracesHandle = {
   shutdown: () => Promise<void>;
 };
 
-export function createTraces(config: Config): TracesHandle {
+export const OTLP_EXPORT_TIMEOUT_MS = 5_000;
+
+export function createTraces(
+  config: Config,
+  options: { timeoutMillis?: number } = {},
+): TracesHandle {
   const endpoint = config.otlp.endpoint;
   if (endpoint === "") {
     return { plugin: undefined, shutdown: async () => {} };
   }
+  const timeoutMillis = options.timeoutMillis ?? OTLP_EXPORT_TIMEOUT_MS;
   const exporter = new OTLPTraceExporter({
     url: endpoint,
     headers: config.otlp.headers,
+    timeoutMillis,
   });
   const sdk = new NodeSDK({
     serviceName: TRACER_NAME,
@@ -84,7 +91,10 @@ export function createTraces(config: Config): TracesHandle {
       "service.version": sproutVersion(),
     }),
     spanProcessors: [
-      new BatchSpanProcessor({ exporter: createRedactingExporter(exporter) }),
+      new BatchSpanProcessor({
+        exporter: createRedactingExporter(exporter),
+        exportTimeoutMillis: timeoutMillis,
+      }),
     ],
   });
   sdk.start();
