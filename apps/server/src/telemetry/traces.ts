@@ -6,7 +6,7 @@ import {
   BatchSpanProcessor,
   type ReadableSpan,
   type SpanExporter,
-} from "@opentelemetry/sdk-trace-base";
+} from "@opentelemetry/sdk-trace";
 import type { Config } from "../config.ts";
 import { TRACER_NAME } from "./tracer-name.ts";
 import { sproutVersion } from "./payload.ts";
@@ -84,7 +84,7 @@ export function createTraces(config: Config): TracesHandle {
       "service.version": sproutVersion(),
     }),
     spanProcessors: [
-      new BatchSpanProcessor(createRedactingExporter(exporter)),
+      new BatchSpanProcessor({ exporter: createRedactingExporter(exporter) }),
     ],
   });
   sdk.start();
