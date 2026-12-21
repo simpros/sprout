@@ -69,23 +69,17 @@ such as `v0.9.1` / image `:0.9.1` in production). Pin operators and CI to a
 release tag or GHCR digest — not an untagged local build — when publishing
 previews.
 
-The build is multi-stage: a full Bun 1.5.0 (`oven/bun`) builder installs
-the frozen lockfile, copies the workspace, and compiles the `sprout` CLI
-to a standalone binary at `/usr/local/bin/sprout`. The runtime stage uses
-the Bun distroless image:
-`oven/bun:1.5.0-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2` (Bun at `/usr/local/bin/bun`). It has **no shell**
-(`/bin/sh` / bash are absent), no package manager, and no `curl` /
-`wget`. The image sets
-`ENTRYPOINT []` and runs the gateway via
-`CMD ["/usr/local/bin/bun","run","start"]`; `start` resolves
-`apps/server/start.ts` directly so no shell is needed. It runs as root
-UID/GID `0` (matching the previous image) because it mounts the `/data`
-SQLite/admin-token volume and `/var/run/docker.sock`; changing the user
-breaks those mounts/volumes.
+The image is built from the root
+[`Dockerfile`](https://github.com/simpros/sprout/blob/main/Dockerfile): a
+multi-stage build producing a Bun distroless runtime with `bun` at
+`/usr/local/bin/bun`. The runtime has **no shell** (`/bin/sh` / bash are
+absent), no package manager, and no `curl` / `wget`. It runs as root UID/GID
+`0` because it mounts the `/data` SQLite/admin-token volume and
+`/var/run/docker.sock`; changing the user breaks those mounts/volumes. See
+[`Dockerfile`](https://github.com/simpros/sprout/blob/main/Dockerfile) for
+the entrypoint and healthcheck definition.
 
-The image declares an exec-form `HEALTHCHECK` that probes
-`http://127.0.0.1:7331/healthz` with `/usr/local/bin/bun` (10s interval,
-5s timeout, 15s start period, 6 retries). Confirm Docker's view with:
+Confirm Docker's healthcheck view with:
 
 ```bash
 docker inspect --format '{{.State.Health.Status}}' <gateway-container>

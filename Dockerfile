@@ -1,7 +1,5 @@
 FROM oven/bun:1.5.0 AS builder
 ARG SPROUT_VERSION=0.9.1
-ARG SPROUT_TELEMETRY_ENDPOINT=
-ARG SPROUT_TELEMETRY_AUTH=
 WORKDIR /app
 
 COPY package.json bun.lock bunfig.toml turbo.json tsconfig.base.json tsconfig.json ./
