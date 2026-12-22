@@ -85,6 +85,7 @@ export function createRoutes(deps: RouteDeps) {
   }
   const app = base
     .get("/healthz", () => ({ ok: true }))
+    .head("/healthz", () => ({ ok: true }))
     .get("/v1/internal/preview-auth", verifyPreviewAccess(accessDeps));
   if (deps.dashboard?.enabled) {
     // .get registers on this instance; the narrowed return is dropped so the

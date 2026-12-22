@@ -1,5 +1,5 @@
 diff --git a/dist/cjs/index.js b/dist/cjs/index.js
-index 95b2af507e119550f5c70173a139dc9cbdd376cc..3374b1a6561cd145961567e574ffa7e14b954aea 100644
+index 95b2af507e119550f5c70173a139dc9cbdd376cc..1c8867a918ce4c920faecfaa609241f27dc0ce9b 100644
 --- a/dist/cjs/index.js
 +++ b/dist/cjs/index.js
 @@ -186,9 +186,9 @@ var opentelemetry = ({
@@ -39,8 +39,40 @@ index 95b2af507e119550f5c70173a139dc9cbdd376cc..3374b1a6561cd145961567e574ffa7e1
        const attributes = Object.assign(/* @__PURE__ */ Object.create(null), {
          // ? Elysia Custom attribute
          "http.request.id": id,
+@@ -363,30 +361,8 @@ var opentelemetry = ({
+       onAfterHandle(inspect("AfterHandle"));
+       onError((event) => {
+         inspect("Error")(event);
+-        event.onStop(({ error }) => {
++        event.onStop(() => {
+           setParent(rootSpan);
+-          if (rootSpan.ended) return;
+-          {
+-            let status = context.set.status;
+-            if (typeof status === "string") {
+-              status = import_elysia.StatusMap[status];
+-            } else if (typeof status !== "number" && // @ts-ignore
+-            typeof error?.status === "number")
+-              status = error.status;
+-            if (typeof status === "number") {
+-              attributes["http.response.status_code"] = status;
+-              if (status >= 500)
+-                rootSpan.setStatus({
+-                  code: import_api.SpanStatusCode.ERROR
+-                });
+-            }
+-            rootSpan.setAttributes(attributes);
+-          }
+-          if (
+-            // @ts-ignore
+-            !rootSpan.ended
+-          )
+-            rootSpan.end();
+         });
+       });
+       onMapResponse(inspect("MapResponse"));
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 475183fa26210600a7dbb9dd122c34a3d23f47c6..abf93c111e305c4b642b6db1e4d5d53bebbbc746 100644
+index 475183fa26210600a7dbb9dd122c34a3d23f47c6..c0f6588e21a679a26bce1829e8ad4de327d21679 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -161,9 +161,9 @@ var opentelemetry = ({
@@ -80,3 +112,35 @@ index 475183fa26210600a7dbb9dd122c34a3d23f47c6..abf93c111e305c4b642b6db1e4d5d53b
        const attributes = Object.assign(/* @__PURE__ */ Object.create(null), {
          // ? Elysia Custom attribute
          "http.request.id": id,
+@@ -338,30 +336,8 @@ var opentelemetry = ({
+       onAfterHandle(inspect("AfterHandle"));
+       onError((event) => {
+         inspect("Error")(event);
+-        event.onStop(({ error }) => {
++        event.onStop(() => {
+           setParent(rootSpan);
+-          if (rootSpan.ended) return;
+-          {
+-            let status = context.set.status;
+-            if (typeof status === "string") {
+-              status = StatusMap[status];
+-            } else if (typeof status !== "number" && // @ts-ignore
+-            typeof error?.status === "number")
+-              status = error.status;
+-            if (typeof status === "number") {
+-              attributes["http.response.status_code"] = status;
+-              if (status >= 500)
+-                rootSpan.setStatus({
+-                  code: SpanStatusCode.ERROR
+-                });
+-            }
+-            rootSpan.setAttributes(attributes);
+-          }
+-          if (
+-            // @ts-ignore
+-            !rootSpan.ended
+-          )
+-            rootSpan.end();
+         });
+       });
+       onMapResponse(inspect("MapResponse"));

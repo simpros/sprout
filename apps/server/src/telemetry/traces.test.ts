@@ -7,6 +7,7 @@ import { loadConfig } from "../config.ts";
 import { TRACER_NAME } from "./tracer-name.ts";
 import { createFakeDockerClient } from "../docker/fake.ts";
 import {
+  bearer,
   createTestApp,
   postDeployAndSettle,
   postDeployToken,
@@ -552,6 +553,66 @@ describe("http spans", () => {
         const root = spans.find((s) => s.name === "GET /v1/previews");
         expect(root).toBeDefined();
         expect(root!.attributes["http.response.status_code"]).toBe(res.status);
+      } finally {
+        await testApp.cleanup();
+      }
+    });
+  });
+
+  test("schema 422 and thrown 500 responses export their HTTP status", async () => {
+    await withSpanProvider(async (exporter) => {
+      const plugin = opentelemetry({
+        serviceName: TRACER_NAME,
+        checkIfShouldTrace: shouldTraceRequest,
+      });
+      const testApp = await createTestApp({
+        postgres: undefined,
+        docker: createFakeDockerClient(),
+        tracesPlugin: plugin,
+      });
+      try {
+        exporter.reset();
+        const validation = await testApp.app.handle(
+          new Request("http://localhost/v1/drop", {
+            method: "POST",
+            headers: {
+              ...bearer(testApp.adminToken),
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({}),
+          }),
+        );
+        expect(validation.status).toBe(422);
+        await new Promise<void>((r) => setTimeout(r, 100));
+        const validationRoot = exporter
+          .getFinishedSpans()
+          .find((s) => s.name === "POST /v1/drop");
+        expect(validationRoot).toBeDefined();
+        expect(validationRoot!.attributes["http.response.status_code"]).toBe(422);
+        exporter.reset();
+
+        const originalSelect = testApp.db.select.bind(testApp.db);
+        testApp.db.select = ((...args: unknown[]) => {
+          if (args.length === 0) throw new Error("boom");
+          return (originalSelect as (...a: unknown[]) => unknown)(...args);
+        }) as typeof testApp.db.select;
+        let thrown: Response;
+        try {
+          thrown = await testApp.app.handle(
+            new Request("http://localhost/v1/previews", {
+              headers: bearer(testApp.adminToken),
+            }),
+          );
+        } finally {
+          testApp.db.select = originalSelect;
+        }
+        expect(thrown.status).toBe(500);
+        await new Promise<void>((r) => setTimeout(r, 100));
+        const thrownRoot = exporter
+          .getFinishedSpans()
+          .find((s) => s.name === "GET /v1/previews");
+        expect(thrownRoot).toBeDefined();
+        expect(thrownRoot!.attributes["http.response.status_code"]).toBe(500);
       } finally {
         await testApp.cleanup();
       }
