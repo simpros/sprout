@@ -3,6 +3,7 @@ ARG SPROUT_VERSION=0.9.1
 WORKDIR /app
 
 COPY package.json bun.lock bunfig.toml turbo.json tsconfig.base.json tsconfig.json ./
+COPY patches ./patches
 COPY apps/server/package.json apps/server/
 COPY apps/cli/package.json apps/cli/
 COPY packages/preview-env/package.json packages/preview-env/

@@ -40,6 +40,14 @@ describe("createRoutes", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });
+
+  test("HEAD /healthz returns 200 without auth", async () => {
+    testApp = await createTestApp();
+    const res = await testApp.app.handle(
+      new Request("http://localhost/healthz", { method: "HEAD" }),
+    );
+    expect(res.status).toBe(200);
+  });
 });
 
 describe("bearer auth", () => {
