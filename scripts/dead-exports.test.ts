@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import ts from "typescript-api";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Scope: every library package with a barrel (packages/*/src/index.ts).
