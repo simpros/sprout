@@ -31,7 +31,7 @@ export function requireAdmin({ auth, set }: AuthGuardContext) {
 
 export function authPlugin(db: StateDb) {
   return new Elysia({ name: "auth" }).derive(
-    { as: "scoped" },
+    "plugin",
     async ({ request }): Promise<{ auth: AuthContext | null }> => {
       const raw = parseBearer(request.headers.get("authorization"));
       if (!raw) return { auth: null };

@@ -31,5 +31,8 @@
     "@tanstack/markdown": "1.2.3",
     "@types/bun": "1.5.0"
   },
-  "packageManager": "bun@1.5.0"
+  "packageManager": "bun@1.5.0",
+  "patchedDependencies": {
+    "@elysiajs/opentelemetry@1.4.11": "patches/@elysiajs%2Fopentelemetry@1.4.11.patch"
+  }
 }

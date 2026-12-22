@@ -15,9 +15,9 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@elysia/eden": "1.4.10",
+    "@elysia/eden": "2.0.0-rc.2",
     "@sprout/server": "workspace:*",
-    "elysia": "1.4.34"
+    "elysia": "2.0.0-rc.10"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

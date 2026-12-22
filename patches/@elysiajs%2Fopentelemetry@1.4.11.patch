@@ -1,0 +1,82 @@
+diff --git a/dist/cjs/index.js b/dist/cjs/index.js
+index 95b2af507e119550f5c70173a139dc9cbdd376cc..3374b1a6561cd145961567e574ffa7e14b954aea 100644
+--- a/dist/cjs/index.js
++++ b/dist/cjs/index.js
+@@ -186,9 +186,9 @@ var opentelemetry = ({
+     }
+   return new import_elysia.Elysia({
+     name: "@elysia/opentelemetry"
+-  }).wrap((fn, request) => {
++  }).wrap((fn) => (request, ...rest) => {
+     const shouldTrace = checkIfShouldTrace ? checkIfShouldTrace(request) : true;
+-    if (!shouldTrace) return fn;
++    if (!shouldTrace) return fn(request, ...rest);
+     const headers = headerHasToJSON ? (
+       // @ts-ignore bun only
+       request.headers.toJSON()
+@@ -200,13 +200,11 @@ var opentelemetry = ({
+       ctx,
+       (rootSpan) => {
+         const spanContext = import_api.trace.setSpan(ctx, rootSpan);
+-        return (...args) => {
+-          return import_api.context.with(spanContext, () => fn(...args));
+-        };
++        return import_api.context.with(spanContext, () => fn(request, ...rest));
+       }
+     );
+   }).trace(
+-    { as: "global" },
++    "global",
+     ({
+       id,
+       onRequest,
+@@ -308,7 +306,7 @@ var opentelemetry = ({
+           );
+         };
+       }
+-      const url = context.url;
++      const url = context.request.url;
+       const attributes = Object.assign(/* @__PURE__ */ Object.create(null), {
+         // ? Elysia Custom attribute
+         "http.request.id": id,
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 475183fa26210600a7dbb9dd122c34a3d23f47c6..abf93c111e305c4b642b6db1e4d5d53bebbbc746 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -161,9 +161,9 @@ var opentelemetry = ({
+     }
+   return new Elysia({
+     name: "@elysia/opentelemetry"
+-  }).wrap((fn, request) => {
++  }).wrap((fn) => (request, ...rest) => {
+     const shouldTrace = checkIfShouldTrace ? checkIfShouldTrace(request) : true;
+-    if (!shouldTrace) return fn;
++    if (!shouldTrace) return fn(request, ...rest);
+     const headers = headerHasToJSON ? (
+       // @ts-ignore bun only
+       request.headers.toJSON()
+@@ -175,13 +175,11 @@ var opentelemetry = ({
+       ctx,
+       (rootSpan) => {
+         const spanContext = trace.setSpan(ctx, rootSpan);
+-        return (...args) => {
+-          return otelContext.with(spanContext, () => fn(...args));
+-        };
++        return otelContext.with(spanContext, () => fn(request, ...rest));
+       }
+     );
+   }).trace(
+-    { as: "global" },
++    "global",
+     ({
+       id,
+       onRequest,
+@@ -283,7 +281,7 @@ var opentelemetry = ({
+           );
+         };
+       }
+-      const url = context.url;
++      const url = context.request.url;
+       const attributes = Object.assign(/* @__PURE__ */ Object.create(null), {
+         // ? Elysia Custom attribute
+         "http.request.id": id,

@@ -1,4 +1,5 @@
 import { Elysia } from "elysia";
+import { trace as traceCapability } from "elysia/trace";
 import { authPlugin, requireAdmin, requireAuth } from "../auth/middleware.ts";
 import type { PreviewAppOps } from "../app-deployment/ops.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";
@@ -80,7 +81,7 @@ export function createRoutes(deps: RouteDeps) {
   };
   const base = new Elysia();
   if (deps.tracesPlugin) {
-    base.use(deps.tracesPlugin);
+    base.use(traceCapability()).use(deps.tracesPlugin);
   }
   const app = base
     .get("/healthz", () => ({ ok: true }))
@@ -106,40 +107,60 @@ export function createRoutes(deps: RouteDeps) {
         admin
           .onBeforeHandle(requireAdmin)
           .get("/tokens", listTokens(deps.db))
-          .post("/tokens", createDeployToken(deps.db), {
-            body: createDeployTokenBody,
-          })
+          .post(
+            "/tokens",
+            { body: createDeployTokenBody },
+            createDeployToken(deps.db),
+          )
           .delete("/tokens/:id", revokeToken(deps.db)),
       )
       .get(
         "/previews",
-        listPreviews(deps.db, mailboxUrl, deps.legacyTtlMs),
         {
           beforeHandle: requireAdmin,
         },
+        listPreviews(deps.db, mailboxUrl, deps.legacyTtlMs),
       )
-      .get("/previews/access", getPreviewAccess(accessDeps), {
-        query: accessQuery,
-      })
-      .post("/previews/access/revoke", revokePreviewAccess(accessDeps), {
-        body: revokeBody,
-      })
-      .get("/previews/:id/logs", getPreviewLogs(lifecycle), {
-        params: previewLogsParams,
-        query: previewLogsQuery,
-      })
-      .get("/doctor", doctor(lifecycle), {
-        beforeHandle: requireAdmin,
-      })
-      .post("/drop", drop(lifecycle), {
-        beforeHandle: requireAdmin,
-        body: dropBody,
-      })
-      .post("/deploy", deploy(deployDeps), { body: deployBody })
-      .get("/preview", getPreview(lifecycle, mailboxUrl), {
-        query: previewQuery,
-      })
-      .post("/teardown", teardown(lifecycle), { body: teardownBody })
+      .get(
+        "/previews/access",
+        { query: accessQuery },
+        getPreviewAccess(accessDeps),
+      )
+      .post(
+        "/previews/access/revoke",
+        { body: revokeBody },
+        revokePreviewAccess(accessDeps),
+      )
+      .get(
+        "/previews/:id/logs",
+        {
+          params: previewLogsParams,
+          query: previewLogsQuery,
+        },
+        getPreviewLogs(lifecycle),
+      )
+      .get(
+        "/doctor",
+        {
+          beforeHandle: requireAdmin,
+        },
+        doctor(lifecycle),
+      )
+      .post(
+        "/drop",
+        {
+          beforeHandle: requireAdmin,
+          body: dropBody,
+        },
+        drop(lifecycle),
+      )
+      .post("/deploy", { body: deployBody }, deploy(deployDeps))
+      .get(
+        "/preview",
+        { query: previewQuery },
+        getPreview(lifecycle, mailboxUrl),
+      )
+      .post("/teardown", { body: teardownBody }, teardown(lifecycle))
       .all("/*", stubNotImplemented),
   );
 }
