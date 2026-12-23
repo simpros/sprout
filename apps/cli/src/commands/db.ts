@@ -105,7 +105,7 @@ function mapLibraryError(err: unknown): string {
       return `invalid --admin-url: ${err.value}`;
     }
     if (err.code === "invalid_temp_key") {
-      return `invalid --name: ${err.value}`;
+      return err.message;
     }
     return `invalid --slug (empty after normalize): ${err.value}`;
   }
@@ -292,10 +292,20 @@ async function runGc(
     return fail(deps.io, mapLibraryError(err));
   }
 
+  const ok = result.failed.length === 0;
   printJson(deps, {
-    ok: true,
+    ok,
     dry_run: result.dryRun,
     databases: result.databases,
+    ...(result.failed.length > 0 ? { failed: result.failed } : {}),
   });
+  if (!ok) {
+    deps.io.stderr(
+      `gc failed for ${result.failed.length} database(s): ${result.failed
+        .map((f) => `${f.object_name} (${f.error})`)
+        .join(", ")}`,
+    );
+    return 1;
+  }
   return 0;
 }

@@ -10,6 +10,7 @@ import { throwWorktreeInputError } from "./errors.ts";
 import {
   assertManagedObjectName,
   generateTempKey,
+  isPreviewObjectName,
   isTempObjectName,
   normalizeTempKey,
   tempObjectName,
@@ -21,9 +22,9 @@ import {
 
 export const DEFAULT_TTL_SECONDS = 24 * 60 * 60;
 
-const EXPIRES_SETTING = "sprout.expires_at";
+export const MAX_TTL_SECONDS = 365 * 24 * 60 * 60;
 
-const PREVIEW_OBJECT_RE = /^sprout_.+_pr[0-9]+$/;
+const EXPIRES_SETTING = "sprout.expires_at";
 
 type TtlParseResult =
   | { ok: true; seconds: number }
@@ -38,7 +39,7 @@ export function parseTtlDuration(raw: string): TtlParseResult {
     };
   }
   const amount = Number(match[1]);
-  if (!Number.isInteger(amount) || amount <= 0) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
     return {
       ok: false,
       error: `invalid --ttl "${raw}" (must be a positive duration)`,
@@ -46,7 +47,14 @@ export function parseTtlDuration(raw: string): TtlParseResult {
   }
   const unit = match[2];
   const mult = unit === "m" ? 60 : unit === "h" ? 3600 : 86400;
-  return { ok: true, seconds: amount * mult };
+  const seconds = amount * mult;
+  if (!Number.isSafeInteger(seconds) || seconds > MAX_TTL_SECONDS) {
+    return {
+      ok: false,
+      error: `invalid --ttl "${raw}" (must not exceed 365d)`,
+    };
+  }
+  return { ok: true, seconds };
 }
 
 function resolveTempIdentity(rawName: string | undefined): {
@@ -64,7 +72,7 @@ function resolveTempIdentity(rawName: string | undefined): {
   }
   const objectName = tempObjectName(name);
   // Preview databases share the sprout_<slug>_pr<id> shape; never treat one as temp.
-  if (PREVIEW_OBJECT_RE.test(objectName)) {
+  if (isPreviewObjectName(objectName)) {
     throwWorktreeInputError(
       "invalid_temp_key",
       candidate,
@@ -103,7 +111,7 @@ function resolveDropTarget(raw: string): ResolvedDropTarget {
     throw new Error(`invalid database name: ${trimmed}`);
   }
   const objectName = tempObjectName(name);
-  if (PREVIEW_OBJECT_RE.test(objectName)) {
+  if (isPreviewObjectName(objectName)) {
     throw new Error(`refusing unmanaged name: ${objectName}`);
   }
   return { name, objectName };
@@ -151,7 +159,11 @@ export async function provisionTempDb(
   const { host, port } = parseAdminUrl(options.adminUrl);
   const password = options.password ?? randomPassword();
   const ttlSeconds = options.ttlSeconds ?? DEFAULT_TTL_SECONDS;
-  if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0) {
+  if (
+    !Number.isInteger(ttlSeconds) ||
+    ttlSeconds <= 0 ||
+    ttlSeconds > MAX_TTL_SECONDS
+  ) {
     throw new Error(`invalid ttlSeconds: ${ttlSeconds}`);
   }
   const nowSeconds = Math.floor((options.now ?? Date.now)() / 1000);
@@ -159,9 +171,25 @@ export async function provisionTempDb(
 
   const sql = new SQL(options.adminUrl);
   try {
+    const existingDb = await sql`
+      SELECT 1 AS ok FROM pg_database WHERE datname = ${objectName} LIMIT 1
+    `;
+    const existingRole = await sql`
+      SELECT 1 AS ok FROM pg_roles WHERE rolname = ${objectName} LIMIT 1
+    `;
     await ensureLoginRole(sql, objectName, password);
     await ensureDatabase(sql, { name: objectName, owner: objectName });
-    await setExpiry(sql, objectName, expiresAt);
+    try {
+      await setExpiry(sql, objectName, expiresAt);
+    } catch (err) {
+      if (existingDb.length === 0) {
+        await dropDatabase(sql, objectName).catch(() => {});
+        if (existingRole.length === 0) {
+          await sql.unsafe(`DROP ROLE IF EXISTS ${objectName}`).catch(() => {});
+        }
+      }
+      throw err;
+    }
     return {
       name,
       objectName,
@@ -195,10 +223,15 @@ export async function dropTempDb(
     const existing = await sql<{ ok: number }[]>`
       SELECT 1 AS ok FROM pg_database WHERE datname = ${objectName} LIMIT 1
     `;
-    if (existing.length === 0) {
+    const existingRole = await sql<{ ok: number }[]>`
+      SELECT 1 AS ok FROM pg_roles WHERE rolname = ${objectName} LIMIT 1
+    `;
+    if (existing.length === 0 && existingRole.length === 0) {
       throw new Error(`database not found: ${options.name}`);
     }
-    await dropDatabase(sql, objectName);
+    if (existing.length > 0) {
+      await dropDatabase(sql, objectName);
+    }
     await sql.unsafe(`DROP ROLE IF EXISTS ${objectName}`);
     return { name, objectName };
   } finally {
@@ -220,7 +253,6 @@ function parseExpires(raw: string | null): number | undefined {
 }
 
 function isManagedListedName(name: string): boolean {
-  if (PREVIEW_OBJECT_RE.test(name)) return false;
   return isTempObjectName(name) || isWorktreeObjectName(name);
 }
 
@@ -230,18 +262,10 @@ export function toManagedDatabase(
   nowSeconds: number,
 ): ManagedDatabase | null {
   if (!isManagedListedName(objectName)) return null;
-  if (objectName.startsWith("sprout_tmp_")) {
-    const name =
-      objectName.slice("sprout_tmp_".length).replaceAll("_", "-");
-    const expiresAt = parseExpires(expiresRaw);
-    return {
-      name,
-      object_name: objectName,
-      ...(expiresAt !== undefined ? { expires_at: expiresAt } : {}),
-      expired: expiresAt !== undefined && expiresAt <= nowSeconds,
-    };
-  }
-  const name = objectName.slice("sprout_wt_".length).replaceAll("_", "-");
+  const prefix = objectName.startsWith("sprout_tmp_")
+    ? "sprout_tmp_"
+    : "sprout_wt_";
+  const name = objectName.slice(prefix.length).replaceAll("_", "-");
   const expiresAt = parseExpires(expiresRaw);
   return {
     name,
@@ -257,8 +281,7 @@ export function selectExpiredTempDatabases(
 ): ManagedDatabase[] {
   return databases.filter(
     (db) =>
-      db.object_name.startsWith("sprout_tmp_") &&
-      !PREVIEW_OBJECT_RE.test(db.object_name) &&
+      isTempObjectName(db.object_name) &&
       db.expires_at !== undefined &&
       db.expires_at <= nowSeconds,
   );
@@ -318,10 +341,40 @@ type GcTempDbsOptions = {
   now?: () => number;
 };
 
+export type GcTempDbFailure = {
+  name: string;
+  object_name: string;
+  error: string;
+  database_dropped: boolean;
+};
+
 type GcTempDbsResult = {
   dryRun: boolean;
   databases: ManagedDatabase[];
+  failed: GcTempDbFailure[];
 };
+
+async function readDatabaseExpiry(
+  sql: SQL,
+  objectName: string,
+): Promise<{ exists: boolean; expiresAt?: number }> {
+  const rows = await sql<{ expires_raw: string | null }[]>`
+    SELECT (SELECT split_part(c, '=', 2)
+            FROM pg_db_role_setting s, unnest(s.setconfig) c
+            WHERE s.setdatabase = d.oid
+              AND s.setrole = 0
+              AND c LIKE ${`${EXPIRES_SETTING}=%`}
+            LIMIT 1) AS expires_raw
+    FROM pg_database d
+    WHERE d.datname = ${objectName}
+    LIMIT 1
+  `;
+  if (rows.length === 0) return { exists: false };
+  const expiresAt = parseExpires(rows[0]?.expires_raw ?? null);
+  return expiresAt === undefined
+    ? { exists: true }
+    : { exists: true, expiresAt };
+}
 
 export async function gcTempDbs(
   options: GcTempDbsOptions,
@@ -329,16 +382,36 @@ export async function gcTempDbs(
   const { databases, nowSeconds } = await queryManagedDatabases(options);
   const selected = selectExpiredTempDatabases(databases, nowSeconds);
   if (options.dryRun) {
-    return { dryRun: true, databases: selected };
+    return { dryRun: true, databases: selected, failed: [] };
   }
   const sql = new SQL(options.adminUrl);
+  const dropped: ManagedDatabase[] = [];
+  const failed: GcTempDbFailure[] = [];
   try {
     for (const db of selected) {
-      await dropDatabase(sql, db.object_name);
-      await sql.unsafe(`DROP ROLE IF EXISTS ${db.object_name}`);
+      let databaseDropped = false;
+      try {
+        const currentNow = Math.floor((options.now ?? Date.now)() / 1000);
+        const current = await readDatabaseExpiry(sql, db.object_name);
+        if (!current.exists) continue;
+        if (current.expiresAt === undefined || current.expiresAt > currentNow) {
+          continue;
+        }
+        await dropDatabase(sql, db.object_name);
+        databaseDropped = true;
+        await sql.unsafe(`DROP ROLE IF EXISTS ${db.object_name}`);
+        dropped.push(db);
+      } catch (err) {
+        failed.push({
+          name: db.name,
+          object_name: db.object_name,
+          error: err instanceof Error ? err.message : String(err),
+          database_dropped: databaseDropped,
+        });
+      }
     }
   } finally {
     await sql.close();
   }
-  return { dryRun: false, databases: selected };
+  return { dryRun: false, databases: dropped, failed };
 }

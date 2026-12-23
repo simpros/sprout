@@ -25,6 +25,12 @@ describe("parseTtlDuration", () => {
     expect(parseTtlDuration("soon").ok).toBe(false);
     expect(parseTtlDuration("").ok).toBe(false);
   });
+
+  test("rejects overflow and durations beyond the maximum", () => {
+    expect(parseTtlDuration("99999999999999999999d").ok).toBe(false);
+    expect(parseTtlDuration("366d").ok).toBe(false);
+    expect(parseTtlDuration("365d")).toEqual({ ok: true, seconds: 31_536_000 });
+  });
 });
 
 describe("gc selection", () => {
@@ -47,6 +53,15 @@ describe("gc selection", () => {
     expect(entry).toBeNull();
     const wt = toManagedDatabase("sprout_wt_foo", null, now);
     expect(wt).toMatchObject({ name: "foo", object_name: "sprout_wt_foo", expired: false });
+  });
+
+  test("lists worktree databases whose key ends in pr<id>", () => {
+    const wt = toManagedDatabase("sprout_wt_foo_pr1", null, now);
+    expect(wt).toEqual({
+      name: "foo-pr1",
+      object_name: "sprout_wt_foo_pr1",
+      expired: false,
+    });
   });
 });
 
@@ -166,5 +181,94 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
     await expect(
       dropTempDb({ adminUrl, name: "sprout_tmp_missing" }),
     ).rejects.toThrow(/database not found/);
+  });
+
+  test("lists and drops worktree databases whose key ends in pr<id>", async () => {
+    const wt = await provisionWorktreeDb({
+      adminUrl,
+      worktreeKey: "fix-pr12",
+      password: "wt-pr-pass",
+    });
+    const listed = await listManagedDbs({ adminUrl });
+    expect(listed.find((d) => d.object_name === wt.objectName)).toEqual({
+      name: "fix-pr12",
+      object_name: "sprout_wt_fix_pr12",
+      expired: false,
+    });
+
+    const dropped = await dropTempDb({
+      adminUrl,
+      name: "sprout_wt_fix_pr12",
+    });
+    expect(dropped).toEqual({
+      name: "fix-pr12",
+      objectName: "sprout_wt_fix_pr12",
+    });
+  });
+
+  test("gc continues past role drop failures and reports both dropped and failed", async () => {
+    const now = () => Date.now() - 3600_000;
+    const first = await provisionTempDb({
+      adminUrl,
+      name: "gc-fail-aa",
+      ttlSeconds: 60,
+      password: "aa-pass",
+      now,
+    });
+    const second = await provisionTempDb({
+      adminUrl,
+      name: "gc-fail-bb",
+      ttlSeconds: 60,
+      password: "bb-pass",
+      now,
+    });
+    const admin = new SQL(adminUrl);
+    try {
+      await admin.unsafe(
+        `GRANT CONNECT ON DATABASE postgres TO ${first.objectName}`,
+      );
+      const result = await gcTempDbs({ adminUrl });
+      expect(result.failed).toHaveLength(1);
+      expect(result.failed[0]).toMatchObject({
+        name: "gc-fail-aa",
+        object_name: first.objectName,
+        database_dropped: true,
+      });
+      expect(result.databases.map((d) => d.object_name)).toEqual([
+        second.objectName,
+      ]);
+
+      const dbs = await admin<{ datname: string }[]>`
+        SELECT datname FROM pg_database
+        WHERE datname IN (${first.objectName}, ${second.objectName})
+      `;
+      expect(dbs.map((r) => r.datname)).toEqual([]);
+      const roles = await admin<{ rolname: string }[]>`
+        SELECT rolname FROM pg_roles
+        WHERE rolname IN (${first.objectName}, ${second.objectName})
+      `;
+      expect(roles.map((r) => r.rolname)).toEqual([first.objectName]);
+
+      await admin.unsafe(
+        `REVOKE CONNECT ON DATABASE postgres FROM ${first.objectName}`,
+      );
+      const dropped = await dropTempDb({ adminUrl, name: "gc-fail-aa" });
+      expect(dropped).toEqual({
+        name: "gc-fail-aa",
+        objectName: first.objectName,
+      });
+      const remainingRoles = await admin<{ rolname: string }[]>`
+        SELECT rolname FROM pg_roles WHERE rolname = ${first.objectName}
+      `;
+      expect(remainingRoles.map((r) => r.rolname)).toEqual([]);
+    } finally {
+      await admin
+        .unsafe(`REVOKE CONNECT ON DATABASE postgres FROM ${first.objectName}`)
+        .catch(() => {});
+      await admin
+        .unsafe(`DROP ROLE IF EXISTS ${first.objectName}`)
+        .catch(() => {});
+      await admin.close();
+    }
   });
 });

@@ -14,27 +14,16 @@ export function tempObjectName(tempKey: string): string {
   return `${TEMP_OBJECT_PREFIX}${tempKey.replaceAll("-", "_")}`;
 }
 
-export function tempKeyFromObjectName(objectName: string): string | null {
-  if (!isTempObjectName(objectName)) return null;
-  return objectName
-    .slice(TEMP_OBJECT_PREFIX.length)
-    .replaceAll("_", "-");
+export function isPreviewObjectName(name: string): boolean {
+  return PREVIEW_OBJECT_RE.test(name);
 }
 
 export function isTempObjectName(name: string): boolean {
   return (
     name.startsWith(TEMP_OBJECT_PREFIX) &&
     TEMP_OBJECT_RE.test(name) &&
-    !PREVIEW_OBJECT_RE.test(name)
+    !isPreviewObjectName(name)
   );
-}
-
-export function assertTempObjectName(name: string): void {
-  if (!isTempObjectName(name)) {
-    throw new Error(
-      `refusing non-temp name (must be ${TEMP_OBJECT_PREFIX}*): ${name}`,
-    );
-  }
 }
 
 export function assertManagedObjectName(name: string): void {

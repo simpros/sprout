@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { provisionTempDb } from "@sprout/preview-db";
 import { runDb, resolveAdminUrl, type DbDeps } from "./db.ts";
 import type { CliDeps } from "../context.ts";
 
@@ -44,7 +45,11 @@ function makeDbDeps(overrides: Partial<DbDeps> = {}): DbDeps {
     provision: async () => conn,
     drop: async ({ name }) => ({ name, objectName: `sprout_tmp_${name.replaceAll("-", "_")}` }),
     list: async () => [],
-    gc: async ({ dryRun }) => ({ dryRun: Boolean(dryRun), databases: [] }),
+    gc: async ({ dryRun }) => ({
+      dryRun: Boolean(dryRun),
+      databases: [],
+      failed: [],
+    }),
     writeTextFile: async (path, contents) => {
       await Bun.write(path, contents);
     },
@@ -189,6 +194,17 @@ describe("sprout db", () => {
     expect(io.stderr[0]).toContain("invalid --ttl");
   });
 
+  test("create reports the library reason for preview-shaped names", async () => {
+    const io = { stdout: [] as string[], stderr: [] as string[] };
+    const code = await runDb(
+      ["create", "--name", "fix-pr12", "--admin-url", "postgres://a@h:5432/p"],
+      makeDeps(process.cwd(), io),
+      makeDbDeps({ provision: provisionTempDb }),
+    );
+    expect(code).toBe(1);
+    expect(io.stderr[0]).toContain("collides with preview database name");
+  });
+
   test("missing admin DSN fails with guidance", async () => {
     const io = { stdout: [] as string[], stderr: [] as string[] };
     const code = await runDb(
@@ -229,6 +245,7 @@ describe("sprout db", () => {
               expired: true,
             },
           ],
+          failed: [],
         };
       },
     });
@@ -275,5 +292,41 @@ describe("sprout db", () => {
         },
       ],
     });
+  });
+
+  test("gc reports both dropped and failed entries and exits non-zero", async () => {
+    const io = { stdout: [] as string[], stderr: [] as string[] };
+    const deps = makeDeps(process.cwd(), io, {
+      SPROUT_DB_ADMIN_URL: "postgres://admin@127.0.0.1:5432/postgres",
+    });
+    const dropped = {
+      name: "bb",
+      object_name: "sprout_tmp_bb",
+      expires_at: 10,
+      expired: true,
+    };
+    const failed = {
+      name: "aa",
+      object_name: "sprout_tmp_aa",
+      error: "cannot drop role",
+      database_dropped: true,
+    };
+    const dbDeps = makeDbDeps({
+      gc: async () => ({
+        dryRun: false,
+        databases: [dropped],
+        failed: [failed],
+      }),
+    });
+
+    const code = await runDb(["gc"], deps, dbDeps);
+    expect(code).toBe(1);
+    expect(JSON.parse(io.stdout[0]!)).toEqual({
+      ok: false,
+      dry_run: false,
+      databases: [dropped],
+      failed: [failed],
+    });
+    expect(io.stderr[0]).toContain("sprout_tmp_aa");
   });
 });
