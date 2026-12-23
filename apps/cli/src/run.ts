@@ -2,6 +2,7 @@ import { createApiClient, type ApiClient } from "@sprout/api-client";
 import { runAccess } from "./commands/access.ts";
 import { runAdmin } from "./commands/admin.ts";
 import { runCi } from "./commands/ci.ts";
+import { runDb } from "./commands/db.ts";
 import { runDeploy } from "./commands/deploy.ts";
 import { runDoctor } from "./commands/doctor.ts";
 import { runDrop } from "./commands/drop.ts";
@@ -38,6 +39,10 @@ const COMMANDS: Record<string, Command> = {
   logs: { needsToken: true, run: runLogs },
   admin: { needsToken: true, run: runAdmin },
   ci: { needsToken: false, run: runCi },
+  db: {
+    needsToken: false,
+    run: async (tokens, ctx) => runDb(tokens, ctx.deps),
+  },
   "worktree-db": {
     needsToken: false,
     run: async (tokens, ctx) => runWorktreeDb(tokens, ctx.deps),
@@ -52,7 +57,7 @@ export async function runCli(
   if (!name) {
     return fail(
       deps.io,
-      "usage: sprout <health|deploy|access|teardown|list|doctor|drop|logs|admin|ci|worktree-db> …",
+      "usage: sprout <health|deploy|access|teardown|list|doctor|drop|logs|admin|ci|db|worktree-db> …",
     );
   }
 

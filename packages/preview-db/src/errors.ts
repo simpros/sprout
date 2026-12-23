@@ -1,6 +1,7 @@
 type WorktreeInputErrorCode =
   | "invalid_admin_url"
-  | "invalid_worktree_key";
+  | "invalid_worktree_key"
+  | "invalid_temp_key";
 
 class WorktreeInputError extends Error {
   readonly code: WorktreeInputErrorCode;
