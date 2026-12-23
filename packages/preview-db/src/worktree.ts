@@ -1,5 +1,10 @@
 import { SQL } from "bun";
 import { dropDatabase, ensureDatabase } from "./catalog.ts";
+import {
+  connectionUrl,
+  parseAdminUrl,
+  randomPassword,
+} from "./connection.ts";
 import { ensureLoginRole } from "./ensure-role.ts";
 import { throwWorktreeInputError } from "./errors.ts";
 import {
@@ -7,36 +12,6 @@ import {
   normalizeWorktreeKey,
   worktreeObjectName,
 } from "./worktree-names.ts";
-
-function parseAdminUrl(adminUrl: string): { host: string; port: number } {
-  let parsed: URL;
-  try {
-    parsed = new URL(adminUrl);
-  } catch {
-    throwWorktreeInputError(
-      "invalid_admin_url",
-      adminUrl,
-      `invalid adminUrl: ${adminUrl}`,
-    );
-  }
-  const host = parsed.hostname;
-  if (!host) {
-    throwWorktreeInputError(
-      "invalid_admin_url",
-      adminUrl,
-      `invalid adminUrl (missing host): ${adminUrl}`,
-    );
-  }
-  const port = parsed.port ? Number(parsed.port) : 5432;
-  if (!Number.isInteger(port) || port <= 0) {
-    throwWorktreeInputError(
-      "invalid_admin_url",
-      adminUrl,
-      `invalid adminUrl port: ${adminUrl}`,
-    );
-  }
-  return { host, port };
-}
 
 function resolveObjectName(rawKey: string): {
   worktreeKey: string;
@@ -70,11 +45,6 @@ type ProvisionWorktreeDbOptions = {
   password?: string;
 };
 
-function randomPassword(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  return Buffer.from(bytes).toString("base64url");
-}
-
 export async function provisionWorktreeDb(
   options: ProvisionWorktreeDbOptions,
 ): Promise<WorktreeConnection> {
@@ -87,9 +57,7 @@ export async function provisionWorktreeDb(
     await ensureLoginRole(sql, objectName, password);
     await ensureDatabase(sql, { name: objectName, owner: objectName });
 
-    const databaseUrl =
-      `postgres://${objectName}:${encodeURIComponent(password)}` +
-      `@${host}:${port}/${objectName}`;
+    const databaseUrl = connectionUrl({ objectName, password, host, port });
 
     return { worktreeKey, objectName, password, host, port, databaseUrl };
   } finally {

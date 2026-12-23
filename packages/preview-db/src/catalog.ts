@@ -23,5 +23,5 @@ export async function dropDatabase(sql: SQL, name: string): Promise<void> {
     FROM pg_stat_activity
     WHERE datname = ${name} AND pid <> pg_backend_pid()
   `;
-  await sql.unsafe(`DROP DATABASE IF EXISTS ${name}`);
+  await sql.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
 }

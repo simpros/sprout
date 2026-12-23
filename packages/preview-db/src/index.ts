@@ -25,3 +25,14 @@ export {
   type DropWorktreeDbResult,
   type WorktreeConnection,
 } from "./worktree.ts";
+export {
+  DEFAULT_TTL_SECONDS,
+  dropTempDb,
+  gcTempDbs,
+  listManagedDbs,
+  parseTtlDuration,
+  provisionTempDb,
+  selectExpiredTempDatabases,
+  toManagedDatabase,
+  type ManagedDatabase,
+} from "./temp-db.ts";

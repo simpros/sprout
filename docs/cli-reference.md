@@ -22,6 +22,7 @@ override with `--repo` where supported.
 | `sprout admin token …` | Create / list / revoke deploy tokens (admin token required). |
 | `sprout ci <preview\|teardown\|reseed\|reset\|logs>` | CI helper: build/push/deploy, teardown, reseed (data kept) or reset (data wiped), or logs from CI env. |
 | `sprout worktree-db <provision\|drop>` | Local per-worktree Postgres DB (no gateway). |
+| `sprout db <create\|drop\|list\|gc>` | Ephemeral local Postgres DB with TTL (no gateway). |
 
 ## `ci` commands
 
@@ -101,10 +102,43 @@ sprout admin token create \
 Add the returned token to the repo's `SPROUT_TOKEN` secret. Never invent,
 echo, or commit a token value.
 
+## `db` (ephemeral local databases)
+
+Create short-lived Postgres databases on the shared local server for tests or
+experiments **without** talking to the gateway:
+
+```bash
+sprout db create [--name <key>] [--ttl <duration>] [--env-file <path>] [--rename LOGICAL=NAME]
+sprout db drop <name>
+sprout db list
+sprout db gc [--dry-run]
+```
+
+Admin DSN resolution (every subcommand accepts `--admin-url`): `--admin-url`
+flag → `SPROUT_DB_ADMIN_URL` → `SPROUT_WORKTREE_ADMIN_URL`. When none is set the
+command fails naming all three.
+
+The admin role needs `CREATEDB` and `CREATEROLE` for `worktree-db` and `db`
+commands. `db create` also sets a database parameter (`sprout.expires_at`), so a
+non-superuser admin also needs `GRANT SET ON PARAMETER sprout.expires_at TO <admin>`
+(Postgres 17+) or must be a superuser; otherwise `db create` fails with
+`permission denied to set parameter "sprout.expires_at"`.
+
+| Command / flag | Purpose |
+|---|---|
+| `create` | Provision a DB + LOGIN role named `sprout_tmp_<key>` (same key grammar as worktree keys; hyphens → underscores). Names that would collide with a preview database (`sprout_<slug>_pr<id>`, e.g. `fix-pr12`) are rejected with the library's reason. `--name` omitted → generates `tmp-<hex>`. Re-creating an existing name keeps the database. Prints JSON: `name`, `object_name`, `database_url`, `host`, `port`, `password`, `expires_at`, and `env` (`DATABASE_URL`, `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`). |
+| `--ttl <duration>` | `create` expiry: `<n>m`, `<n>h`, or `<n>d` (default `24h`, max `365d`). Stored on the database via `ALTER DATABASE … SET sprout.expires_at = '<epoch seconds>'` and read from `pg_db_role_setting`; no extra table or service. |
+| `--env-file <path>` | Merge connection vars into a file atomically (same behavior as `worktree-db`: creates if missing, preserves other keys, reuses an existing `PGPASSWORD` so re-create does not rotate live credentials). `--rename` renames logical env keys. |
+| `drop <name>` | Drop the `sprout_tmp_*` or `sprout_wt_*` database `WITH (FORCE)` and its role. Cleans up a leftover role when the database is already gone; fails as unknown only when both are absent. Refuses names outside those prefixes; unknown names fail non-zero. Plain `<name>` resolves to `sprout_tmp_<key>`; worktree databases must be passed as their `object_name` (`sprout_wt_*`). |
+| `list` | JSON list of `sprout_tmp_*` and `sprout_wt_*` databases: `name`, `object_name`, `expires_at` when set, `expired`. `name` is a display key and does not round-trip for worktree databases; use `object_name` with `drop`. |
+| `gc [--dry-run]` | Drop expired `sprout_tmp_*` databases and their roles. Never selects `sprout_wt_*`, preview (`sprout_<slug>_pr<id>`) or system databases. Handles failures per database, continues, and exits non-zero with both dropped (`databases`) and `failed` entries. `--dry-run` prints the selection as JSON without dropping. |
+
 ## Worktree DB (local provisioner)
 
 Provision an isolated DB + LOGIN role per worktree **without** talking to
-the gateway. Operator detail: [Operator deploy](operator-deploy.md#worktree-db-local-provisioner).
+the gateway (`sprout db` is the general temporary-database command; worktree
+databases keep the `sprout_wt_*` prefix and are never garbage-collected).
+Operator detail: [Operator deploy](operator-deploy.md#worktree-db-local-provisioner).
 
 ```bash
 sprout worktree-db provision --slug <name> --env-file <path> --admin-url "$ADMIN_DSN"

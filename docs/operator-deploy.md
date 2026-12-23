@@ -823,8 +823,16 @@ sprout worktree-db provision --slug <name> --env-file <path> --admin-url "$ADMIN
 sprout worktree-db drop --slug <name> --admin-url "$ADMIN_DSN"
 ```
 
+For disposable test/experiment databases with a TTL (and `list` / `gc`), use
+`sprout db create|drop|list|gc` on the same Postgres server: objects are
+`sprout_tmp_*`, expire via `sprout.expires_at`, and `gc` never touches
+`sprout_wt_*` or preview databases. `sprout db` resolves the admin DSN from
+`--admin-url`, then `SPROUT_DB_ADMIN_URL`, then `SPROUT_WORKTREE_ADMIN_URL`;
+`worktree-db` still requires `--admin-url`.
+
 Flag contract (slug normalization, object naming, env-file behavior,
-`--rename`): [CLI reference](cli-reference.md#worktree-db-local-provisioner).
+`--rename`): [CLI reference](cli-reference.md#worktree-db-local-provisioner);
+ephemeral `db` commands: [CLI reference](cli-reference.md#db-ephemeral-local-databases).
 
 ## Upgrade / redeploy
 
