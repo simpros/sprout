@@ -27,7 +27,6 @@ export {
 } from "./worktree.ts";
 export {
   DEFAULT_TTL_SECONDS,
-  MAX_TTL_SECONDS,
   dropTempDb,
   gcTempDbs,
   listManagedDbs,
@@ -35,6 +34,5 @@ export {
   provisionTempDb,
   selectExpiredTempDatabases,
   toManagedDatabase,
-  type GcTempDbFailure,
   type ManagedDatabase,
 } from "./temp-db.ts";

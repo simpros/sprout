@@ -175,6 +175,35 @@ describe("sprout db", () => {
     expect(io.stderr).toEqual([]);
   });
 
+  test("create treats an empty PGPASSWORD in the env file as absent", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "sprout-db-"));
+    const envPath = join(dir, ".env");
+    await Bun.write(envPath, "PGPASSWORD=\n");
+    const io = { stdout: [] as string[], stderr: [] as string[] };
+    const deps = makeDeps(dir, io);
+    const passwords: (string | undefined)[] = [];
+    const code = await runDb(
+      [
+        "create",
+        "--name",
+        "my-db",
+        "--env-file",
+        envPath,
+        "--admin-url",
+        "postgres://postgres:x@127.0.0.1:5432/postgres",
+      ],
+      deps,
+      makeDbDeps({
+        provision: async ({ password }) => {
+          passwords.push(password);
+          return conn;
+        },
+      }),
+    );
+    expect(code).toBe(0);
+    expect(passwords).toEqual([undefined]);
+  });
+
   test("create rejects invalid ttl before provisioning", async () => {
     const io = { stdout: [] as string[], stderr: [] as string[] };
     const deps = makeDeps(process.cwd(), io);

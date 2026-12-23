@@ -118,13 +118,19 @@ Admin DSN resolution (every subcommand accepts `--admin-url`): `--admin-url`
 flag → `SPROUT_DB_ADMIN_URL` → `SPROUT_WORKTREE_ADMIN_URL`. When none is set the
 command fails naming all three.
 
+The admin role needs `CREATEDB` and `CREATEROLE` for `worktree-db` and `db`
+commands. `db create` also sets a database parameter (`sprout.expires_at`), so a
+non-superuser admin also needs `GRANT SET ON PARAMETER sprout.expires_at TO <admin>`
+(Postgres 17+) or must be a superuser; otherwise `db create` fails with
+`permission denied to set parameter "sprout.expires_at"`.
+
 | Command / flag | Purpose |
 |---|---|
 | `create` | Provision a DB + LOGIN role named `sprout_tmp_<key>` (same key grammar as worktree keys; hyphens → underscores). Names that would collide with a preview database (`sprout_<slug>_pr<id>`, e.g. `fix-pr12`) are rejected with the library's reason. `--name` omitted → generates `tmp-<hex>`. Re-creating an existing name keeps the database. Prints JSON: `name`, `object_name`, `database_url`, `host`, `port`, `password`, `expires_at`, and `env` (`DATABASE_URL`, `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`). |
 | `--ttl <duration>` | `create` expiry: `<n>m`, `<n>h`, or `<n>d` (default `24h`, max `365d`). Stored on the database via `ALTER DATABASE … SET sprout.expires_at = '<epoch seconds>'` and read from `pg_db_role_setting`; no extra table or service. |
 | `--env-file <path>` | Merge connection vars into a file atomically (same behavior as `worktree-db`: creates if missing, preserves other keys, reuses an existing `PGPASSWORD` so re-create does not rotate live credentials). `--rename` renames logical env keys. |
-| `drop <name>` | Drop the `sprout_tmp_*` or `sprout_wt_*` database `WITH (FORCE)` and its role. Cleans up a leftover role when the database is already gone; fails as unknown only when both are absent. Refuses names outside those prefixes; unknown names fail non-zero. |
-| `list` | JSON list of `sprout_tmp_*` and `sprout_wt_*` databases: `name`, `object_name`, `expires_at` when set, `expired`. |
+| `drop <name>` | Drop the `sprout_tmp_*` or `sprout_wt_*` database `WITH (FORCE)` and its role. Cleans up a leftover role when the database is already gone; fails as unknown only when both are absent. Refuses names outside those prefixes; unknown names fail non-zero. Plain `<name>` resolves to `sprout_tmp_<key>`; worktree databases must be passed as their `object_name` (`sprout_wt_*`). |
+| `list` | JSON list of `sprout_tmp_*` and `sprout_wt_*` databases: `name`, `object_name`, `expires_at` when set, `expired`. `name` is a display key and does not round-trip for worktree databases; use `object_name` with `drop`. |
 | `gc [--dry-run]` | Drop expired `sprout_tmp_*` databases and their roles. Never selects `sprout_wt_*`, preview (`sprout_<slug>_pr<id>`) or system databases. Handles failures per database, continues, and exits non-zero with both dropped (`databases`) and `failed` entries. `--dry-run` prints the selection as JSON without dropping. |
 
 ## Worktree DB (local provisioner)

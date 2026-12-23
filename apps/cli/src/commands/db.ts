@@ -169,7 +169,11 @@ async function runCreate(
   if (envFile) {
     existing = await deps.readTextFile(envFile);
     // Reuse stored password so re-create does not rotate live credentials.
-    existingPassword = readEnvFileValue(existing, names.PGPASSWORD);
+    const storedPassword = readEnvFileValue(existing, names.PGPASSWORD);
+    existingPassword =
+      storedPassword === undefined || storedPassword === ""
+        ? undefined
+        : storedPassword;
   }
 
   let conn;

@@ -22,7 +22,7 @@ import {
 
 export const DEFAULT_TTL_SECONDS = 24 * 60 * 60;
 
-export const MAX_TTL_SECONDS = 365 * 24 * 60 * 60;
+const MAX_TTL_SECONDS = 365 * 24 * 60 * 60;
 
 const EXPIRES_SETTING = "sprout.expires_at";
 
@@ -341,7 +341,7 @@ type GcTempDbsOptions = {
   now?: () => number;
 };
 
-export type GcTempDbFailure = {
+type GcTempDbFailure = {
   name: string;
   object_name: string;
   error: string;
