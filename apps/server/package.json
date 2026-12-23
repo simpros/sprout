@@ -25,7 +25,7 @@
     "@sprout/preview-db": "workspace:*",
     "@sprout/preview-env": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
-    "elysia": "2.0.0-rc.10"
+    "elysia": "2.0.0-rc.11"
   },
   "devDependencies": {
     "@opentelemetry/context-async-hooks": "3.2.0",
