@@ -28,7 +28,7 @@
     "turbo": "^2.5.4",
     "typescript": "^7.0.0",
     "typescript-api": "npm:typescript@5.9.3",
-    "@tanstack/markdown": "1.2.3",
+    "@tanstack/markdown": "1.2.4",
     "@types/bun": "1.5.0"
   },
   "packageManager": "bun@1.5.0",
