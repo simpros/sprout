@@ -204,10 +204,17 @@ describe("deploy telemetry", () => {
       }
       await waitForTelemetry(() => deployEvents(h.receiver).length === 3);
       expect(deployEvents(h.receiver)).toHaveLength(3);
-      void warns;
     } finally {
-      restore();
-      await h.cleanup();
+      try {
+        await h.cleanup();
+        // Stopping the receiver fails each open export asynchronously; its
+        // warn must land here, not in a later test's capture.
+        await waitForTelemetry(
+          () => warns.length >= h.receiver.captured.length,
+        );
+      } finally {
+        restore();
+      }
     }
   });
 
@@ -238,6 +245,8 @@ describe("deploy telemetry", () => {
         expect(res.outcome).toBe("ready");
         if (status !== "closed") {
           await waitForTelemetry(() => deployEvents(h.receiver).length > 0);
+          // The receiver records the request before the client sees the status.
+          await waitForTelemetry(() => warns.length > 0);
         } else {
           await new Promise<void>((resolve) => setTimeout(resolve, 500));
         }
