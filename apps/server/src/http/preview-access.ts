@@ -78,7 +78,15 @@ export function verifyPreviewAccess(deps: AccessDeps) {
     }
     if (!host) return deny("unknown_preview", 401);
     const [row] = await deps.db
-      .select()
+      .select({
+        status: previews.status,
+        authMode: previews.authMode,
+        authSecret: previews.authSecret,
+        authBasicUser: previews.authBasicUser,
+        authBasicPassword: previews.authBasicPassword,
+        canonicalRepoId: previews.canonicalRepoId,
+        prId: previews.prId,
+      })
       .from(previews)
       .where(eq(previews.hostname, host))
       .limit(1);

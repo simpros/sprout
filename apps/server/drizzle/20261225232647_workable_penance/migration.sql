@@ -1,0 +1,1 @@
+CREATE INDEX `previews_hostname_idx` ON `previews` (`hostname`);

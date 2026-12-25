@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 const utcIsoNow = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -40,6 +40,7 @@ export const previews = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.canonicalRepoId, table.prId] }),
+    index("previews_hostname_idx").on(table.hostname),
   ],
 );
 
