@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { ensureAdminToken } from "../auth/store.ts";
@@ -74,10 +74,33 @@ export function bindTestPreviewApp(
   });
 }
 
+let migratedTemplate: Promise<string> | undefined;
+
+// Migrations run once per test process into a closed template file; each
+// test DB is a byte copy of it. runMigrations keeps its own coverage in
+// infrastructure/db/client.test.ts.
+function migratedTemplatePath(): Promise<string> {
+  migratedTemplate ??= (async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sprout-template-"));
+    process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
+    const path = join(dir, "template.db");
+    const { sql } = connectState(path);
+    try {
+      await runMigrations(sql);
+    } finally {
+      await sql.close();
+    }
+    return path;
+  })();
+  return migratedTemplate;
+}
+
 export async function createTestDb(): Promise<TestDb> {
+  const template = await migratedTemplatePath();
   const dir = mkdtempSync(join(tmpdir(), "sprout-auth-"));
-  const { sql, db } = connectState(join(dir, "state.db"));
-  await runMigrations(sql);
+  const path = join(dir, "state.db");
+  copyFileSync(template, path);
+  const { sql, db } = connectState(path);
   return {
     db,
     cleanup: async () => {
