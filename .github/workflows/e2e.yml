@@ -6,9 +6,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Superseded PR runs are cancelled; main pushes queue so every merge finishes.
+# Superseded PR runs are cancelled; every other run gets its own group.
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: e2e-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,8 +43,8 @@ jobs:
           run=true
           if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
             && git fetch --no-tags --depth=1 origin "$BEFORE" \
-            && changed=$(git diff --name-only "$BEFORE" HEAD); then
-            if ! printf '%s\n' "$changed" | grep -qE '^(apps/|packages/|e2e/|examples/|deploy/|patches/|Dockerfile|docker-compose[^/]*\.yml$|bun\.lock$|package\.json$|tsconfig[^/]*\.json$|bunfig\.toml$|turbo\.json$|\.github/workflows/e2e\.yml$)'; then
+            && changed=$(git diff --no-renames --name-only "$BEFORE" HEAD); then
+            if ! printf '%s\n' "$changed" | grep -qE '^(apps/|packages/|e2e/|examples/|deploy/|patches/|Dockerfile|\.dockerignore$|docker-compose[^/]*\.yml$|bun\.lock$|package\.json$|tsconfig[^/]*\.json$|bunfig\.toml$|turbo\.json$|\.github/workflows/e2e\.yml$)'; then
               run=false
             fi
           fi
