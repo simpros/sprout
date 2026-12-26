@@ -12,7 +12,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "bun test --parallel"
+    "test": "bun test --parallel --timeout 60000"
   },
   "dependencies": {
     "@elysia/eden": "2.0.0-rc.2",

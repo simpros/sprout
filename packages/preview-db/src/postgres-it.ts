@@ -50,37 +50,50 @@ export async function startTempPostgres(
     throw new Error(`docker run failed: ${err || out}`);
   }
 
-  const portProc = Bun.spawn(
-    ["docker", "port", containerName, "5432/tcp"],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  const portOut = (await new Response(portProc.stdout).text()).trim();
-  if ((await portProc.exited) !== 0) {
-    throw new Error(`docker port failed: ${portOut}`);
-  }
-  const hostPort = Number(portOut.split(":").at(-1));
-  const adminUrl = `postgres://postgres:${encodeURIComponent(adminPassword)}@127.0.0.1:${hostPort}/postgres`;
+  let hostPort: number;
+  let adminUrl: string;
 
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    try {
-      const sql = new SQL(adminUrl);
-      await sql`SELECT 1`;
-      await sql.close();
-      return {
-        adminUrl,
-        hostPort,
-        stop: async () => {
-          const stopRm = Bun.spawn(["docker", "rm", "-f", containerName], {
-            stdout: "ignore",
-            stderr: "ignore",
-          });
-          await stopRm.exited;
-        },
-      };
-    } catch {
-      await Bun.sleep(250);
+  try {
+    const portProc = Bun.spawn(
+      ["docker", "port", containerName, "5432/tcp"],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const portOut = (await new Response(portProc.stdout).text()).trim();
+    if ((await portProc.exited) !== 0) {
+      throw new Error(`docker port failed: ${portOut}`);
     }
+    hostPort = Number(portOut.split(":").at(-1));
+    adminUrl = `postgres://postgres:${encodeURIComponent(adminPassword)}@127.0.0.1:${hostPort}/postgres`;
+
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline) {
+      try {
+        const sql = new SQL(adminUrl);
+        await sql`SELECT 1`;
+        await sql.close();
+        return {
+          adminUrl,
+          hostPort,
+          stop: async () => {
+            const stopRm = Bun.spawn(["docker", "rm", "-f", containerName], {
+              stdout: "ignore",
+              stderr: "ignore",
+            });
+            await stopRm.exited;
+          },
+        };
+      } catch {
+        await Bun.sleep(250);
+      }
+    }
+    throw new Error("postgres container did not become ready");
+  } catch (error) {
+    // A failed or abandoned startup must not leave its container behind.
+    const cleanup = Bun.spawn(["docker", "rm", "-f", containerName], {
+      stdout: "ignore",
+      stderr: "ignore",
+    });
+    await cleanup.exited;
+    throw error;
   }
-  throw new Error("postgres container did not become ready");
 }

@@ -77,7 +77,7 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
     adminUrl = pg.adminUrl;
     hostPort = pg.hostPort;
     stop = pg.stop;
-  });
+  }, 60_000);
 
   afterAll(async () => {
     await stop?.();

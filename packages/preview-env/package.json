@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "bun test --parallel"
+    "test": "bun test --parallel --timeout 60000"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
