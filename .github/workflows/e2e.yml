@@ -6,11 +6,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Superseded PR runs are cancelled; every other run gets its own group.
+concurrency:
+  group: e2e-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Contract guards for the docs publish set. Blocking (unlike acceptance
   # below) so PRs cannot merge while the publish-set or pin invariants break.
   guards:
     runs-on: ubuntu-latest
+    outputs:
+      acceptance: ${{ steps.changes.outputs.acceptance }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -25,8 +32,27 @@ jobs:
         run: |
           docker compose -f deploy/coolify/gateway.compose.yml config -q
           POSTGRES_PASSWORD=ci-dummy SPROUT_PREVIEW_POSTGRES_URL=postgres://ci:ci-dummy@localhost:5432/postgres SPROUT_PG_PASSWORD=ci-dummy docker compose -f docker-compose.yml config -q
+      # A main push re-runs acceptance only when it touches harness inputs; its
+      # PR already ran the suite. Unknown or unreachable bases fail open.
+      - name: Acceptance inputs changed
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run=true
+          if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+            && git fetch --no-tags --depth=1 origin "$BEFORE" \
+            && changed=$(git diff --no-renames --name-only "$BEFORE" HEAD); then
+            if ! printf '%s\n' "$changed" | grep -qE '^(apps/|packages/|e2e/|examples/|deploy/|patches/|Dockerfile|\.dockerignore$|docker-compose[^/]*\.yml$|bun\.lock$|package\.json$|tsconfig[^/]*\.json$|bunfig\.toml$|turbo\.json$|\.github/workflows/e2e\.yml$)'; then
+              run=false
+            fi
+          fi
+          echo "acceptance=$run" >> "$GITHUB_OUTPUT"
   # Acceptance stays non-blocking until compose smoke is confirmed in CI.
   acceptance:
+    needs: guards
+    if: needs.guards.outputs.acceptance == 'true'
     continue-on-error: true
     runs-on: ubuntu-latest
     steps:
