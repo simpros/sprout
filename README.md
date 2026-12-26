@@ -55,7 +55,7 @@ wires the repo. Live pitch:
 
 ```bash
 bun install
-bun test
+bun test --parallel --timeout 60000
 bun run typecheck   # turbo build + docs links
 ```
 

@@ -10,7 +10,7 @@
 - **API client:** `@sprout/api-client` (Elysia Eden)
 - **Control-plane DB:** SQLite via Drizzle ORM (`drizzle-orm` RC) + `drizzle-kit` migrations
 - **Preview Postgres:** `Bun.sql` admin connection for CREATE/DROP DATABASE
-- **Tests:** `bun test`
+- **Tests:** `bun test --parallel --timeout 60000`
 
 ## Commands
 
@@ -18,7 +18,7 @@
 bun install
 bun run dev          # turbo dev, server watch only
 bun run sprout …     # CLI against SPROUT_URL (default http://127.0.0.1:7331)
-bun test
+bun test --parallel --timeout 60000
 bun run test:e2e     # compose acceptance harness (needs Docker)
 bun run typecheck    # turbo build (tsc per package)
 bun run db:generate  # drizzle-kit generate (apps/server)

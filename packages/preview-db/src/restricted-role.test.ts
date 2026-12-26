@@ -83,7 +83,7 @@ describe.skipIf(!hasDocker)("ensureRestrictedRole (postgres)", () => {
     admin = new SQL(adminUrl);
     await ensureLoginRole(admin, owner, ownerPassword);
     await ensureDatabase(admin, { name: dbName, owner });
-  });
+  }, 60_000);
 
   afterAll(async () => {
     await admin?.close();

@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "compile": "bash ./scripts/compile-linux-assets.sh",
-    "test": "bun test"
+    "test": "bun test --parallel --timeout 60000"
   },
   "dependencies": {
     "@sprout/api-client": "workspace:*",

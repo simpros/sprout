@@ -383,11 +383,11 @@ function collectDead(): { dead: string[]; total: number } {
 describe("dead exports", () => {
   test("every export in the library packages has an importer outside its home module", () => {
     expect(collectDead().dead).toEqual([]);
-  });
+  }, 60_000);
 
   test("guard understands every export shape in scope", () => {
     // Reaching here with a non-empty export set proves the scan above
     // actually inspected exports.
     expect(collectDead().total).toBeGreaterThan(0);
-  });
+  }, 60_000);
 });

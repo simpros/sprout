@@ -100,7 +100,8 @@ describe("preview link tokens", () => {
     expect(
       verifyPreviewLinkToken({
         gatewaySecret: SECRET,
-        token: `${good.slice(0, -1)}0`,
+        // A fixed replacement char is a no-op whenever the signature already ends in it.
+        token: `${good.slice(0, -1)}${good.endsWith("0") ? "1" : "0"}`,
         repo: REPO,
         prId: 42,
         version: "v1",
