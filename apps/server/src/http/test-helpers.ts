@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { ensureAdminToken } from "../auth/store.ts";
@@ -74,10 +74,35 @@ export function bindTestPreviewApp(
   });
 }
 
+let migratedTemplate: Promise<Uint8Array> | undefined;
+
+// Held in memory rather than on disk: bun test never fires process "exit",
+// so a template file could not be cleaned up.
+function migratedTemplateBytes(): Promise<Uint8Array> {
+  migratedTemplate ??= (async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sprout-template-"));
+    try {
+      const path = join(dir, "template.db");
+      const { sql } = connectState(path);
+      try {
+        await runMigrations(sql);
+      } finally {
+        await sql.close();
+      }
+      return readFileSync(path);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  })();
+  return migratedTemplate;
+}
+
 export async function createTestDb(): Promise<TestDb> {
+  const template = await migratedTemplateBytes();
   const dir = mkdtempSync(join(tmpdir(), "sprout-auth-"));
-  const { sql, db } = connectState(join(dir, "state.db"));
-  await runMigrations(sql);
+  const path = join(dir, "state.db");
+  writeFileSync(path, template);
+  const { sql, db } = connectState(path);
   return {
     db,
     cleanup: async () => {
