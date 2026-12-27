@@ -17,7 +17,7 @@ Two events share one fixed envelope:
 |---|---|
 | `event` | `install` or `deploy` |
 | `install_id` | Random UUID identifying this installation (see below) |
-| `sprout_version` | Gateway version, read from `package.json` at boot |
+| `sprout_version` | Gateway version, from `package.json` (embedded in compiled builds) |
 | `runtime` | Gateway runtime, e.g. `bun 1.5.0` |
 | `platform` | OS/arch, e.g. `linux/x64` |
 | `db_provider` | `postgres` or `sqlite`, whichever the gateway runs |

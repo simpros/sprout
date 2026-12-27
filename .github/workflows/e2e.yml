@@ -44,7 +44,7 @@ jobs:
           if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
             && git fetch --no-tags --depth=1 origin "$BEFORE" \
             && changed=$(git diff --no-renames --name-only "$BEFORE" HEAD); then
-            if ! printf '%s\n' "$changed" | grep -qE '^(apps/|packages/|e2e/|examples/|deploy/|patches/|Dockerfile|\.dockerignore$|docker-compose[^/]*\.yml$|bun\.lock$|package\.json$|tsconfig[^/]*\.json$|bunfig\.toml$|turbo\.json$|\.github/workflows/e2e\.yml$)'; then
+            if ! printf '%s\n' "$changed" | grep -qE '^(apps/|packages/|e2e/|examples/|deploy/|patches/|Dockerfile|\.dockerignore$|docker-compose[^/]*\.yml$|bun\.lock$|package\.json$|\.npmrc$|tsconfig[^/]*\.json$|bunfig\.toml$|turbo\.json$|\.github/workflows/e2e\.yml$)'; then
               run=false
             fi
           fi

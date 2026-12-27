@@ -76,8 +76,9 @@ multi-stage build producing a Bun distroless runtime with `bun` at
 absent), no package manager, and no `curl` / `wget`. It runs as root UID/GID
 `0` because it mounts the `/data` SQLite/admin-token volume and
 `/var/run/docker.sock`; changing the user breaks those mounts/volumes. The
-gateway entrypoint is `CMD ["/usr/local/bin/bun","src/index.ts"]` from
-`/app/apps/server`; the image-level `HEALTHCHECK` runs
+gateway entrypoint is the AOT-compiled
+`CMD ["/app/apps/server/dist/sprout-server"]` from `/app/apps/server`;
+the image-level `HEALTHCHECK` runs
 `/usr/local/bin/sprout health` (the compose stacks inherit it without
 overriding).
 

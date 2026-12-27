@@ -112,10 +112,13 @@ export const DEPLOY_FAILED_EVENT_KEYS = [
   "failure_family",
 ] as const;
 
+declare const __SPROUT_VERSION__: string | undefined;
+
 let cachedVersion: string | null = null;
 
-/** Read from the root package.json at boot, never a literal in source. */
+/** Embedded at build time; source runs read the root package.json. */
 export function sproutVersion(): string {
+  if (typeof __SPROUT_VERSION__ !== "undefined") return __SPROUT_VERSION__;
   cachedVersion ??= (JSON.parse(
     readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8"),
   ) as { version: string }).version;
