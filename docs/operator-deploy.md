@@ -24,6 +24,7 @@ Bring up the reference stack from the repo root:
 cp compose.env.example compose.env
 # Edit POSTGRES_PASSWORD, SPROUT_PREVIEW_POSTGRES_URL (keep in sync), SPROUT_PG_PASSWORD.
 # URL-encode special characters in the DSN password.
+# Export KIT_NPM_TOKEN for the gateway image build.
 
 docker compose --env-file compose.env up -d --build
 docker compose --env-file compose.env ps
@@ -57,11 +58,16 @@ external orchestrators:
 ```bash
 # From the repo root (reproducible with Bun 1.5.0 base + frozen lockfile)
 docker build -t ghcr.io/simpros/sprout:0.9.1 \
+  --secret id=kit_npm_token,env=KIT_NPM_TOKEN \
   --build-arg SPROUT_VERSION=0.9.1 \
   .
 # Optional: push after docker login to GHCR (or your registry)
 # docker push ghcr.io/simpros/sprout:0.9.1
 ```
+
+Source builds install a private registry dependency, so `KIT_NPM_TOKEN`
+must be exported in the build environment (compose reads it as the
+`kit_npm_token` build secret).
 
 Image label `org.opencontainers.image.version` mirrors `SPROUT_VERSION`
 (Dockerfile default tracks the monorepo pin; prefer a published release tag
@@ -76,8 +82,9 @@ multi-stage build producing a Bun distroless runtime with `bun` at
 absent), no package manager, and no `curl` / `wget`. It runs as root UID/GID
 `0` because it mounts the `/data` SQLite/admin-token volume and
 `/var/run/docker.sock`; changing the user breaks those mounts/volumes. The
-gateway entrypoint is `CMD ["/usr/local/bin/bun","src/index.ts"]` from
-`/app/apps/server`; the image-level `HEALTHCHECK` runs
+gateway entrypoint is the AOT-compiled
+`CMD ["/app/apps/server/dist/sprout-server"]` from `/app/apps/server`;
+the image-level `HEALTHCHECK` runs
 `/usr/local/bin/sprout health` (the compose stacks inherit it without
 overriding).
 
@@ -734,6 +741,7 @@ or `DO_NOT_TRACK=1`). Schema, payloads, and off switches:
 
 ```bash
 docker build -t sprout:local \
+  --secret id=kit_npm_token,env=KIT_NPM_TOKEN \
   --build-arg SPROUT_TELEMETRY_ENDPOINT="${SPROUT_TELEMETRY_ENDPOINT}" \
   --build-arg SPROUT_TELEMETRY_AUTH="${SPROUT_TELEMETRY_AUTH}" \
   .

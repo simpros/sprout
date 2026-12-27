@@ -24,6 +24,8 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
+        env:
+          KIT_NPM_TOKEN: ${{ secrets.KIT_NPM_TOKEN }}
       - name: Guard suite
         run: bun run test:guards
       - name: Guard typecheck
@@ -61,5 +63,9 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
+        env:
+          KIT_NPM_TOKEN: ${{ secrets.KIT_NPM_TOKEN }}
       - name: E2E acceptance harness
+        env:
+          KIT_NPM_TOKEN: ${{ secrets.KIT_NPM_TOKEN }}
         run: bun run test:e2e
