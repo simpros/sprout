@@ -89,7 +89,6 @@ jobs:
         with:
           context: .
           push: true
-          secrets: kit_npm_token=${{ secrets.KIT_NPM_TOKEN }}
           build-args: |
             SPROUT_VERSION=${{ needs.meta.outputs.version }}
             SPROUT_TELEMETRY_ENDPOINT=${{ vars.SPROUT_TELEMETRY_ENDPOINT }}
@@ -109,8 +108,6 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
-        env:
-          KIT_NPM_TOKEN: ${{ secrets.KIT_NPM_TOKEN }}
       - name: Compile CLI binaries
         env:
           SPROUT_CLI_VERSION: ${{ needs.meta.outputs.tag }}

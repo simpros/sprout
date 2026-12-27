@@ -13,10 +13,6 @@ volumes:
   postgres-data:
   mailpit-data:
 
-secrets:
-  kit_npm_token:
-    environment: KIT_NPM_TOKEN
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -73,8 +69,6 @@ services:
   gateway:
     build:
       context: .
-      secrets:
-        - kit_npm_token
       args:
         SPROUT_TELEMETRY_ENDPOINT: "${SPROUT_TELEMETRY_ENDPOINT:-}"
         SPROUT_TELEMETRY_AUTH: "${SPROUT_TELEMETRY_AUTH:-}"

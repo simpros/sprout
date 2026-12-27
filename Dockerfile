@@ -3,7 +3,7 @@ FROM oven/bun:1.5.0 AS builder
 ARG SPROUT_VERSION=0.9.1
 WORKDIR /app
 
-COPY package.json bun.lock bunfig.toml turbo.json tsconfig.base.json tsconfig.json .npmrc ./
+COPY package.json bun.lock bunfig.toml turbo.json tsconfig.base.json tsconfig.json ./
 COPY patches ./patches
 COPY apps/server/package.json apps/server/
 COPY apps/cli/package.json apps/cli/
@@ -11,8 +11,7 @@ COPY packages/preview-env/package.json packages/preview-env/
 COPY packages/preview-db/package.json packages/preview-db/
 COPY packages/api-client/package.json packages/api-client/
 
-RUN --mount=type=secret,id=kit_npm_token,env=KIT_NPM_TOKEN \
-  bun install --frozen-lockfile
+RUN bun install --frozen-lockfile --production
 
 COPY apps/server apps/server
 COPY apps/cli apps/cli
@@ -38,22 +37,8 @@ LABEL org.opencontainers.image.version="${SPROUT_VERSION}"
 
 WORKDIR /app/apps/server
 COPY --from=builder /app/package.json /app/package.json
-COPY --from=builder /app/bun.lock /app/bun.lock
-COPY --from=builder /app/bunfig.toml /app/bunfig.toml
-COPY --from=builder /app/turbo.json /app/turbo.json
-COPY --from=builder /app/tsconfig.base.json /app/tsconfig.base.json
-COPY --from=builder /app/tsconfig.json /app/tsconfig.json
-COPY --from=builder /app/apps/server/package.json /app/apps/server/package.json
-COPY --from=builder /app/apps/server/bunfig.toml /app/apps/server/bunfig.toml
-COPY --from=builder /app/apps/server/src /app/apps/server/src
 COPY --from=builder /app/apps/server/dist /app/apps/server/dist
 COPY --from=builder /app/apps/server/drizzle /app/apps/server/drizzle
-COPY --from=builder /app/apps/server/node_modules /app/apps/server/node_modules
-COPY --from=builder /app/packages/preview-env/package.json /app/packages/preview-env/package.json
-COPY --from=builder /app/packages/preview-env/src /app/packages/preview-env/src
-COPY --from=builder /app/packages/preview-db/package.json /app/packages/preview-db/package.json
-COPY --from=builder /app/packages/preview-db/src /app/packages/preview-db/src
-COPY --from=builder /app/node_modules /app/node_modules
 COPY --from=builder /usr/local/bin/sprout /usr/local/bin/sprout
 COPY --from=builder /data /data
 

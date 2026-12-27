@@ -40,8 +40,6 @@ jobs:
         with:
           bun-version: 1.5.0
       - name: Install
-        env:
-          KIT_NPM_TOKEN: ${{ secrets.KIT_NPM_TOKEN }}
         run: bun install --frozen-lockfile
       - name: Unit tests (docs guards)
         run: bun run test:guards

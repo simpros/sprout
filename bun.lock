@@ -45,7 +45,6 @@
       },
       "devDependencies": {
         "@opentelemetry/context-async-hooks": "3.2.0",
-        "@prosen/kit-compile": "0.19.0",
         "@types/bun": "1.5.0",
         "drizzle-kit": "1.0.0-rc.6",
         "typescript": "^7.0.0",
@@ -156,8 +155,6 @@
     "@opentelemetry/sdk-trace-node": ["@opentelemetry/sdk-trace-node@2.0.0", "", { "dependencies": { "@opentelemetry/context-async-hooks": "2.0.0", "@opentelemetry/core": "2.0.0", "@opentelemetry/sdk-trace-base": "2.0.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-omdilCZozUjQwY3uZRBwbaRMJ3p09l4t187Lsdf0dGMye9WKD4NGcpgZRvqhI1dwcH6og+YXQEtoO9Wx3ykilg=="],
 
     "@opentelemetry/semantic-conventions": ["@opentelemetry/semantic-conventions@1.43.0", "", {}, "sha512-eSYWTm620tTk45EKSedaUL8MFYI8hW164hIXsgIHyxu3VobUB3fFCu5t0hQby6OoWRPsG1KkKUG2M5UadiLiVg=="],
-
-    "@prosen/kit-compile": ["@prosen/kit-compile@0.19.0", "https://gitlab.com/api/v4/projects/89570071/packages/npm/@prosen/kit-compile/-/@prosen/kit-compile-0.19.0.tgz", {}, "sha1-AIYUsXsKHQi8Lc94gLrHCGgkmwU="],
 
     "@protobufjs/aspromise": ["@protobufjs/aspromise@1.1.2", "", {}, "sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ=="],
 

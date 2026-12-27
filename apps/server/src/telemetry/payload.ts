@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Config } from "../config.ts";
 import {
   PREVIEW_FAILURE_CODES,
@@ -112,26 +112,15 @@ export const DEPLOY_FAILED_EVENT_KEYS = [
   "failure_family",
 ] as const;
 
+declare const __SPROUT_VERSION__: string | undefined;
+
 let cachedVersion: string | null = null;
 
-/** Read from the root package.json at boot, never a literal in source. */
+/** Embedded at build time; source runs read the root package.json. */
 export function sproutVersion(): string {
-  if (cachedVersion !== null) return cachedVersion;
-  const candidates = [
-    join(import.meta.dir, "../../../../package.json"),
-    join(process.cwd(), "../../package.json"),
-    join(import.meta.dir, "../../package.json"),
-    join(process.cwd(), "package.json"),
-    join(dirname(process.execPath), "../../package.json"),
-  ];
-  const pkgPath = candidates.find((candidate) => existsSync(candidate));
-  if (!pkgPath) {
-    throw new Error(
-      `sproutVersion: package.json not found in ${candidates.join(", ")}`,
-    );
-  }
-  cachedVersion = (JSON.parse(
-    readFileSync(pkgPath, "utf8"),
+  if (typeof __SPROUT_VERSION__ !== "undefined") return __SPROUT_VERSION__;
+  cachedVersion ??= (JSON.parse(
+    readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8"),
   ) as { version: string }).version;
   return cachedVersion;
 }

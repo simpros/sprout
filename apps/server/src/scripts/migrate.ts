@@ -8,13 +8,19 @@ function resolveMigrationsFolder(): string {
   const override = process.env.MIGRATIONS_DIR?.trim();
   if (override) return override;
   const candidates = [
-    path.join(process.cwd(), "drizzle"),
     path.join(import.meta.dir, "../../drizzle"),
     path.join(import.meta.dir, "../drizzle"),
-    path.join(process.cwd(), "apps/server/drizzle"),
     path.join(path.dirname(process.execPath), "../drizzle"),
+    path.join(process.cwd(), "apps/server/drizzle"),
+    path.join(process.cwd(), "drizzle"),
   ];
-  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]!;
+  const found = candidates.find((candidate) => existsSync(candidate));
+  if (!found) {
+    throw new Error(
+      `resolveMigrationsFolder: drizzle folder not found in ${candidates.join(", ")}`,
+    );
+  }
+  return found;
 }
 
 export async function runMigrations(sql?: SQL): Promise<void> {
