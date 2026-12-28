@@ -64,6 +64,10 @@ inside the existing MR pipeline.
 
 Prerequisites on the GitLab side:
 
+- GitLab 19.2 or later. The component skips package-only MRs with
+  `rules:changes:regexp` (Ruby-regular-expression matching for changed
+  paths), which was introduced in GitLab 19.2; older instances reject the
+  pipeline configuration.
 - Merge-request pipelines (`CI_PIPELINE_SOURCE=merge_request_event`; the jobs
   gate on `$CI_MERGE_REQUEST_IID`). Branch pipelines are refused by the CLI
   with a named error.

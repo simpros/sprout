@@ -19,7 +19,7 @@ const REQUIRED_INPUTS = [
 ] as const;
 
 const PACKAGE_ONLY_REGEXP =
-  "^(?!(?:.*/)?(?:package\\.json|bun\\.lockb?|package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml)$).+";
+  "\\A(?!(?:[\\s\\S]*/)?(?:package\\.json|bun\\.lockb?|package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml)\\z)[\\s\\S]+";
 
 const NON_PACKAGE_CHANGE_RULE = {
   if: "$CI_MERGE_REQUEST_IID",
@@ -135,10 +135,23 @@ describe("preview component contract", () => {
     expect(regexp.length).toBeLessThanOrEqual(255);
   });
 
+  test("package-only regexp anchors whole paths with Ruby \\A/\\z, not line anchors", () => {
+    const { jobs } = componentDocs();
+    for (const job of ["sprout-preview", "sprout-reset"]) {
+      const source = jobs[job].rules[0].changes.regexp as string;
+      expect(source.startsWith("\\A"), `${job} must start with \\A`).toBe(true);
+      expect(source).toContain("\\z");
+      // Ruby's ^/$ match at newline boundaries; Git paths can contain newlines.
+      expect(source, `${job} must not use ^/$ line anchors`).not.toMatch(/(?<!\\)[\^$]/);
+    }
+  });
+
   test("package-only regexp matches non-package paths and skips manifest/lockfile-only MRs", () => {
     const { jobs } = componentDocs();
     const source = jobs["sprout-preview"].rules[0].changes.regexp as string;
-    const matches = new RegExp(source);
+    // GitLab evaluates this with Ruby; translate \A/\z to JS whole-string anchors
+    // (without the m flag) so the cases below run under equivalent semantics.
+    const matches = new RegExp(source.replaceAll("\\A", "^").replaceAll("\\z", "$"));
 
     const packageOnly = [
       "package.json",
@@ -163,6 +176,12 @@ describe("preview component contract", () => {
       "package.json.bak",
       "apps/api/src/x.ts",
       "renovate.json",
+      "\nDockerfile",
+      "package.json\nsrc/app.ts",
+      "package.json\n",
+      "src/package.json\n",
+      "package.json\nbun.lock",
+      "\npackage.json",
     ];
     for (const path of nonPackage) {
       expect(matches.test(path), `${path} should trigger a preview`).toBe(true);

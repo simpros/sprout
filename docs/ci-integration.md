@@ -65,9 +65,12 @@ What the three jobs do:
 - Prerequisites owned by the component: dind service, registry login,
   `apk` packages. Adopters declare no packages and no Docker setup.
 
-Prerequisites on the GitLab side: merge-request pipelines
-(`CI_PIPELINE_SOURCE=merge_request_event`; branch pipelines are refused
-with a named error) and a runner that can run privileged `docker:dind`.
+Prerequisites on the GitLab side: GitLab 19.2 or later
+(`rules:changes:regexp`, used by the package-only skip rule, was introduced
+in GitLab 19.2; older instances reject the pipeline configuration),
+merge-request pipelines (`CI_PIPELINE_SOURCE=merge_request_event`; branch
+pipelines are refused with a named error) and a runner that can run
+privileged `docker:dind`.
 The operator must have deployed the [operator compose stack](operator-deploy.md)
 and minted the deploy token. Pull credentials on the gateway follow the
 deploy `app_image` host (`SPROUT_REGISTRY_AUTHS_JSON` per host, empty =

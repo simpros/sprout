@@ -82,7 +82,7 @@ sprout-preview:
   rules:
     - if: $CI_MERGE_REQUEST_IID
       changes:
-        regexp: '^(?!(?:.*/)?(?:package\.json|bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$).+'
+        regexp: '\A(?!(?:[\s\S]*/)?(?:package\.json|bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)\z)[\s\S]+'
   artifacts:
     reports:
       dotenv: $[[ inputs.dotenv_file ]]
@@ -140,7 +140,7 @@ sprout-reset:
   rules:
     - if: $CI_MERGE_REQUEST_IID
       changes:
-        regexp: '^(?!(?:.*/)?(?:package\.json|bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$).+'
+        regexp: '\A(?!(?:[\s\S]*/)?(?:package\.json|bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)\z)[\s\S]+'
   artifacts:
     reports:
       dotenv: $[[ inputs.dotenv_file ]]
