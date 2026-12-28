@@ -41,10 +41,7 @@ async function publishPreviewNoteWithAccess(
     if (access.ok && access.value.auth === "basic") {
       return publishPreviewNote(deps, identity, {
         ...settled,
-        credential: {
-          username: access.value.username,
-          password: access.value.password,
-        },
+        basicAccess: { username: access.value.username },
       });
     }
     deps.io.stderr(

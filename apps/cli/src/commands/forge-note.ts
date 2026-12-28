@@ -26,7 +26,7 @@ export function buildPreviewNote(input: {
   sha?: string;
   prId: number;
   reset?: { actor: string; at: string };
-  credential?: { username: string; password: string };
+  basicAccess?: { username: string };
   gatedLink?: boolean;
 }): string {
   const lines = [
@@ -39,9 +39,9 @@ export function buildPreviewNote(input: {
   ];
   if (input.mailboxUrl) lines.push(`- Mailbox: ${input.mailboxUrl}`);
   if (input.mailFrom) lines.push(`- Mail from: ${input.mailFrom}`);
-  if (input.credential) {
+  if (input.basicAccess) {
     lines.push(
-      `- Access: basic auth username \`${input.credential.username}\` password \`${input.credential.password}\``,
+      `- Access: basic auth — username \`${input.basicAccess.username}\`; password: run \`sprout access ${input.prId}\``,
     );
   } else if (input.gatedLink) {
     lines.push(`- Access: gated — reviewers need a link: \`sprout access ${input.prId}\``);
@@ -329,7 +329,7 @@ export async function publishPreviewNote(
   identity: CiIdentity,
   note: DeploySettled & {
     reset?: boolean;
-    credential?: { username: string; password: string };
+    basicAccess?: { username: string };
     gatedLink?: boolean;
   },
 ): Promise<Result<void>> {
@@ -350,7 +350,7 @@ export async function publishPreviewNote(
       sha: identity.commitSha,
       prId: identity.prId,
       ...(reset ? { reset } : {}),
-      ...(note.credential ? { credential: note.credential } : {}),
+      ...(note.basicAccess ? { basicAccess: note.basicAccess } : {}),
       ...(note.gatedLink ? { gatedLink: note.gatedLink } : {}),
     }),
   );
