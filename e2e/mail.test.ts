@@ -1,5 +1,5 @@
-import { createApiClient } from "@sprout/api-client";
 import { describe, expect, test } from "bun:test";
+import { createApiClient } from "@sprout/api-client";
 import {
   COMPOSE_E2E_ENV_PATH,
   e2eConfig,

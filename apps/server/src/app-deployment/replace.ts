@@ -1,10 +1,10 @@
-import type { TraefikForwardAuth, TraefikTls } from "./labels.ts";
+import type { PreviewLabels } from "@sprout/preview-env";
 import type { PreviewDocker } from "../docker/port.ts";
 import { previewContainerName } from "../preview/naming.ts";
 import type { PreviewDbPlan } from "../preview/runtime.ts";
+import type { TraefikForwardAuth, TraefikTls } from "./labels.ts";
 import { materializePreviewWorkload } from "./preview-containers.ts";
 import { appRouting, type PreviewAccessLabels } from "./workload-labels.ts";
-import type { PreviewLabels } from "@sprout/preview-env";
 
 export type ReplacePreviewAppDeps = {
   docker: PreviewDocker;

@@ -1,6 +1,6 @@
 import { Elysia } from "elysia";
 import type { StateDb } from "../infrastructure/db/client.ts";
-import { findActive, type AuthContext } from "./store.ts";
+import { type AuthContext, findActive } from "./store.ts";
 import { parseBearer } from "./tokens.ts";
 
 export type { AuthContext };

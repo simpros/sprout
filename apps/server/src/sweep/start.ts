@@ -1,12 +1,12 @@
 import type { PreviewAppOps } from "../app-deployment/ops.ts";
-import { createForgeClient } from "../forge/client.ts";
 import type { Config } from "../config.ts";
+import { createForgeClient } from "../forge/client.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";
-import type { PreviewDbRouter } from "../preview-db/routing.ts";
 import type { PreviewDataVolumes } from "../preview/data-volumes.ts";
+import type { PreviewDbRouter } from "../preview-db/routing.ts";
 import { createLiveSweepPorts } from "./live-ports.ts";
 import { runSweepPass } from "./reconcile.ts";
-import { startSweepTimer, type SweepTimerHandle } from "./timer.ts";
+import { type SweepTimerHandle, startSweepTimer } from "./timer.ts";
 
 export function startGatewaySweep(deps: {
   config: Config;

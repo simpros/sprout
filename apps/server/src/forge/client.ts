@@ -1,9 +1,9 @@
 import { createGitHubForge } from "./github.ts";
 import { createGitLabForge } from "./gitlab.ts";
-import { resolveForgeKind, type ForgeKind } from "./kind.ts";
-import { forgeApiError, type FetchLike, type ForgeClient } from "./types.ts";
+import { type ForgeKind, resolveForgeKind } from "./kind.ts";
+import { type FetchLike, type ForgeClient, forgeApiError } from "./types.ts";
 
-export { resolveForgeKind, type ForgeKind } from "./kind.ts";
+export { type ForgeKind, resolveForgeKind } from "./kind.ts";
 
 export type CreateForgeClientOptions = {
   githubToken?: string;

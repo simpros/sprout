@@ -4,19 +4,21 @@ import { resolvePreviewAccessLabels } from "../app-deployment/preview-auth.ts";
 import { extractPullDetail } from "../docker/pull-failure.ts";
 import { withDbNameLock } from "./locks.ts";
 import { markPreviewFailed, markStickyPreviewFailed } from "./mark-failed.ts";
+import type { Result } from "./result.ts";
+import {
+  needsBackendRemint,
+  type PreviewRow,
+  storedProvider,
+  updatePreviewRow,
+  utcIsoNow,
+} from "./row.ts";
 import {
   canSeedWithoutAppReplace,
   promoteAfterHealthy,
   resumeIncompleteSeed,
 } from "./seed-phase.ts";
-import type { Result } from "./result.ts";
-import {
-  updatePreviewRow,
-  utcIsoNow,
-  needsBackendRemint,
-  storedProvider,
-  type PreviewRow,
-} from "./row.ts";
+import { previewSnapshotFromRow } from "./snapshot.ts";
+import { timed } from "./timing.ts";
 import type {
   BringUpPlan,
   LifecycleDeps,
@@ -24,8 +26,6 @@ import type {
   PreviewSnapshot,
   ProvisionInput,
 } from "./types.ts";
-import { timed } from "./timing.ts";
-import { previewSnapshotFromRow } from "./snapshot.ts";
 
 const clearLastError = {
   lastError: null,

@@ -1,13 +1,19 @@
 import {
   authSpecIssueMessage,
+  type DbSpec,
   dbRolesIssueMessage,
   dbSpecIssueMessage,
   governanceIssueMessage,
+  type HealthIssue,
   healthIssueMessage,
   isServicePort,
   labelIssueMessage,
+  type MailSpec,
   mailSpecIssueMessage,
   normalizeDbSpec,
+  type PreviewAuthSpec,
+  type PreviewEnvMap,
+  type PreviewLabels,
   parseDbSpec,
   parseLabelMap,
   parseMailSpec,
@@ -21,25 +27,15 @@ import {
   requiresDatabase,
   resolveDbRoles,
   resolveHealthSpec,
-  seedRequiresDatabaseMessage,
   SERVICE_NAME_RE,
-  validateHostnameValue,
-  type DbSpec,
-  type HealthIssue,
-  type MailSpec,
-  type PreviewAuthSpec,
-  type PreviewEnvMap,
-  type PreviewLabels,
   type ServiceFields,
+  seedRequiresDatabaseMessage,
+  validateHostnameValue,
 } from "@sprout/preview-env";
 import { hostnameIssueMessage } from "./hostname.ts";
 import type { Result } from "./result.ts";
 
-export type { PreviewEnvMap };
-export type { DbSpec };
-export type { MailSpec };
-export type { PreviewAuthSpec };
-export type { PreviewLabels };
+export type { DbSpec, MailSpec, PreviewAuthSpec, PreviewEnvMap, PreviewLabels };
 
 export type SproutHealth = {
   path: string;

@@ -1,20 +1,20 @@
-import { and, eq, ne } from "drizzle-orm";
 import { previewAuthMode } from "@sprout/preview-env";
+import { and, eq, ne } from "drizzle-orm";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import { desiredPreviewAuthState } from "./auth.ts";
 import { completeBringUp, pullImagesOutsideLock } from "./bring-up.ts";
 import { tryWithPreviewLock, withDbNameLock, withPreviewLock } from "./locks.ts";
 import { markPreviewFailed } from "./mark-failed.ts";
-import { desiredPreviewAuthState } from "./auth.ts";
+import type { Result } from "./result.ts";
 import {
+  needsBackendRemint,
+  type PreviewRow,
+  storedProvider,
   updatePreviewRow,
   utcIsoNow,
-  needsBackendRemint,
-  storedProvider,
-  type PreviewRow,
 } from "./row.ts";
 import { canSeedWithoutAppReplace, seedWorkOutstanding } from "./seed-phase.ts";
-import type { Result } from "./result.ts";
 import { parsePreviewStatus } from "./snapshot.ts";
 import type {
   BringUpPlan,
@@ -30,7 +30,15 @@ import type {
   TeardownSnapshot,
 } from "./types.ts";
 
-export type { PreviewRow };
+export {
+  tryWithPreviewLock,
+  withDbNameLock,
+  withPreviewLock,
+} from "./locks.ts";
+export {
+  markPreviewFailed,
+  markStickyPreviewFailed,
+} from "./mark-failed.ts";
 export type {
   BringUpPlan,
   DisplayPreviewStatus,
@@ -44,15 +52,7 @@ export type {
   TeardownInput,
   TeardownSnapshot,
 } from "./types.ts";
-export {
-  tryWithPreviewLock,
-  withDbNameLock,
-  withPreviewLock,
-} from "./locks.ts";
-export {
-  markPreviewFailed,
-  markStickyPreviewFailed,
-} from "./mark-failed.ts";
+export type { PreviewRow };
 
 export function toDisplayStatus(status: PreviewStatus): DisplayPreviewStatus {
   switch (status) {

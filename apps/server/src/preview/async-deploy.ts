@@ -1,21 +1,21 @@
-import { SpanStatusCode, trace, type Span } from "@opentelemetry/api";
-import type { Result } from "./result.ts";
+import { type Span, SpanStatusCode, trace } from "@opentelemetry/api";
+import type { TelemetryDeployHook, TelemetryDeployOutcome } from "../telemetry/contract.ts";
+import { TRACER_NAME } from "../telemetry/tracer-name.ts";
 import { captureDeployOutcome } from "./deploy-outcome.ts";
 import {
   claimDeployIntent,
   getPreviewRow,
-  markPreviewFailed,
-  provisionPreview,
-  withPreviewLock,
   type LifecycleDeps,
+  markPreviewFailed,
   type PreviewRow,
   type ProvisionInput,
+  provisionPreview,
+  withPreviewLock,
 } from "./lifecycle.ts";
+import type { Result } from "./result.ts";
 import { parsePreviewStatus } from "./snapshot.ts";
 import { createPhaseCollector } from "./timing.ts";
 import type { BringUpPlan } from "./types.ts";
-import type { TelemetryDeployHook, TelemetryDeployOutcome } from "../telemetry/contract.ts";
-import { TRACER_NAME } from "../telemetry/tracer-name.ts";
 
 const inFlightDeploys = new Map<string, { slug: string; dbName: string | null }>();
 

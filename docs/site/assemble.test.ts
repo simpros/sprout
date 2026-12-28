@@ -1,7 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isAdrPath } from "./adr-policy.ts";
 import {
   assembleSite,
   docsPages,
@@ -19,14 +20,13 @@ import {
 } from "./assemble.ts";
 import { check, checkPublishedSite, defaultCheckPaths } from "./check.ts";
 import {
-  markdownToHtmlBody,
   extractPromptText,
+  markdownToHtmlBody,
   promptFence,
   renderMarkdown,
   rewritePageLinks,
 } from "./markdown.ts";
 import { renderShell } from "./shell.ts";
-import { isAdrPath } from "./adr-policy.ts";
 import { writeCorpusFixture } from "./test-fixture.ts";
 
 function pathCovers(pattern: string, file: string): boolean {

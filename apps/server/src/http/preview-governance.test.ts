@@ -1,22 +1,22 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import type { GovernanceConfig } from "@sprout/preview-env";
 import { and, eq } from "drizzle-orm";
 import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
+import { governanceConfig } from "../preview/governance-fixtures.ts";
 import { removePreview } from "../preview/lifecycle.ts";
 import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bindTestPreviewApp,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
-import { governanceConfig } from "../preview/governance-fixtures.ts";
-import type { GovernanceConfig } from "@sprout/preview-env";
 
 let testApp: TestApp | undefined;
 let fakePreviewDb: FakePreviewDb | undefined;

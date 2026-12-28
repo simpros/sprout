@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApiClient } from "@sprout/api-client";
-import { runCli, type CliDeps } from "../run.ts";
+import { type CliDeps, runCli } from "../run.ts";
 
 type Captured = {
   method: string;

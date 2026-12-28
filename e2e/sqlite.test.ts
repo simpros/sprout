@@ -1,5 +1,5 @@
-import { createApiClient } from "@sprout/api-client";
 import { describe, expect, test } from "bun:test";
+import { createApiClient } from "@sprout/api-client";
 import { e2eConfig } from "./harness/config.ts";
 import {
   containerEnv,

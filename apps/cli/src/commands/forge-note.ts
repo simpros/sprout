@@ -1,7 +1,7 @@
 import type { CliDeps, CliIo } from "../context.ts";
 import type { Result } from "../result.ts";
-import type { DeploySettled } from "./deploy-outcome.ts";
 import type { CiIdentity } from "./ci-identity.ts";
+import type { DeploySettled } from "./deploy-outcome.ts";
 import {
   fetchFor as fetchFn,
   githubHeaders as githubWriteHeaders,

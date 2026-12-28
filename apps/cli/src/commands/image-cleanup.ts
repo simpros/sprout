@@ -1,6 +1,6 @@
 import type { CliDeps } from "../context.ts";
-import type { CiIdentity } from "./ci-identity.ts";
 import type { Result } from "../result.ts";
+import type { CiIdentity } from "./ci-identity.ts";
 import { fetchFor, githubHeaders, readErrorBody, stripTrailingSlash } from "./forge-http.ts";
 
 export type ParsedImageRef = {

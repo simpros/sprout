@@ -4,8 +4,8 @@ import { resourceFromAttributes } from "@opentelemetry/resources";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { BatchSpanProcessor, type ReadableSpan, type SpanExporter } from "@opentelemetry/sdk-trace";
 import type { Config } from "../config.ts";
-import { TRACER_NAME } from "./tracer-name.ts";
 import { sproutVersion } from "./payload.ts";
+import { TRACER_NAME } from "./tracer-name.ts";
 
 export function shouldTraceRequest(req: Request): boolean {
   try {

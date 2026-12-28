@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createApiClient } from "@sprout/api-client";
-import { runCli, type CliDeps } from "../run.ts";
+import { type CliDeps, runCli } from "../run.ts";
 import { formatAccess, formatRevoked } from "./access.ts";
 
 let server: ReturnType<typeof Bun.serve> | undefined;

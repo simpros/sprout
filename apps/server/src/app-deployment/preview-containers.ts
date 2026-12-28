@@ -1,12 +1,12 @@
+import type { PreviewLabels } from "@sprout/preview-env";
+import type { PreviewDocker } from "../docker/port.ts";
+import { previewContainerName } from "../preview/naming.ts";
 import { mergePreviewLabels, type ServiceLabelSource } from "./labels.ts";
+import { withGatewayConnectionEnv } from "./pg-env.ts";
 import {
   gatewayLabels as gatewayLabelsForWorkload,
   type PreviewWorkloadRouting,
 } from "./workload-labels.ts";
-import { withGatewayConnectionEnv } from "./pg-env.ts";
-import type { PreviewDocker } from "../docker/port.ts";
-import { previewContainerName } from "../preview/naming.ts";
-import type { PreviewLabels } from "@sprout/preview-env";
 
 export type { PreviewWorkloadRouting } from "./workload-labels.ts";
 

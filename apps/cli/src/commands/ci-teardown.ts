@@ -2,7 +2,7 @@ import type { CliContext } from "../context.ts";
 import { fail } from "../context.ts";
 import { parseFlags } from "../flags.ts";
 import type { Result } from "../result.ts";
-import { resolveCiPushedImageRefs, type CiIdentity } from "./ci-identity.ts";
+import { type CiIdentity, resolveCiPushedImageRefs } from "./ci-identity.ts";
 import { publishTeardownNote, warnForgeNote } from "./forge-note.ts";
 import { cleanupPushedImageRefs } from "./image-cleanup.ts";
 import { teardownPreview } from "./teardown.ts";

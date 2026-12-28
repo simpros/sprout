@@ -9,11 +9,11 @@ import {
   dropOrphanDatabase,
   dropOrphanDataVolume,
   removePreview,
-  tryRemovePreview,
   type TeardownDeps,
+  tryRemovePreview,
 } from "../preview/lifecycle.ts";
-import type { PreviewDbRouter } from "../preview-db/routing.ts";
 import type { PreviewExpiryReason } from "../preview/types.ts";
+import type { PreviewDbRouter } from "../preview-db/routing.ts";
 import type { SweepDeletion, SweepPorts, SweepPreview } from "./reconcile.ts";
 
 export type LiveSweepDeps = {

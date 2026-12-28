@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { findAdrMention, isAdrHref, isAdrPath } from "./adr-policy.ts";
 import { assembleSite, SITE_ORIGIN } from "./assemble.ts";
 import {
   check,
@@ -12,7 +13,6 @@ import {
   extractMarkdownDestinations,
 } from "./check.ts";
 import { isExternalHref } from "./markdown.ts";
-import { findAdrMention, isAdrHref, isAdrPath } from "./adr-policy.ts";
 import { writeCorpusFixture } from "./test-fixture.ts";
 
 describe("docs link extraction", () => {

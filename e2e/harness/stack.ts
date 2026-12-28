@@ -1,5 +1,5 @@
-import { createApiClient } from "@sprout/api-client";
 import { join } from "node:path";
+import { createApiClient } from "@sprout/api-client";
 import { COMPOSE_E2E_ENV_PATH, E2E_COMPOSE_PROJECT, e2eConfig, repoRoot } from "./config.ts";
 import { run } from "./exec.ts";
 

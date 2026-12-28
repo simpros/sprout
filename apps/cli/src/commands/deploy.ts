@@ -4,9 +4,9 @@ import { parseFlags } from "../flags.ts";
 import { resolveCommitShaAny } from "../identity.ts";
 import {
   applyDeployEnv,
+  type BuildDeployRequestInputs,
   buildDeployRequest,
   postDeployAndWait,
-  type BuildDeployRequestInputs,
 } from "./deploy-core.ts";
 
 export async function runDeploy(tokens: string[], ctx: CliContext): Promise<number> {

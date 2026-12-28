@@ -1,10 +1,10 @@
-import type { TraefikForwardAuth, TraefikTls } from "./app-deployment/labels.ts";
-import type { TelemetryState } from "./telemetry/destination.ts";
-import { formatOtlpDestination } from "./telemetry/destination.ts";
 import type { ConnectionBudget, GovernanceConfig } from "@sprout/preview-env";
 import { DEFAULT_MAIL_FROM_DOMAIN, parseDurationMs } from "@sprout/preview-env";
+import type { TraefikForwardAuth, TraefikTls } from "./app-deployment/labels.ts";
 import { GITHUB_HOSTS } from "./forge/kind.ts";
 import { buildRegistryPullAuth, type RegistryPullAuth } from "./registry-auth.ts";
+import type { TelemetryState } from "./telemetry/destination.ts";
+import { formatOtlpDestination } from "./telemetry/destination.ts";
 
 export const REQUIRED_ENV = ["SPROUT_TRAEFIK_NETWORK"] as const;
 

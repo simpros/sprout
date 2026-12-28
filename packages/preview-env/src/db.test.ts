@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type DbRolesIssue,
   dbRolesIssueMessage,
   dbSpecIssueMessage,
   defaultDbSpec,
@@ -8,7 +9,6 @@ import {
   requiresDatabase,
   resolveDbRoles,
   sqliteDatabaseUrl,
-  type DbRolesIssue,
 } from "./db.ts";
 
 const _rolesIssueShape: DbRolesIssue = {

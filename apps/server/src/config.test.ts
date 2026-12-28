@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { testConfig } from "./config.fixtures.ts";
 import {
   configSummary,
   isPostgresConfigured,
@@ -8,15 +9,14 @@ import {
   missingPostgresEnv,
   OPTIONAL_ENV_DEFAULTS,
   POSTGRES_REQUIRED_ENV,
-  postgresNotConfiguredDetail,
   parseExtraGitlabHosts,
   parseGatewayCap,
   parseGatewayDurationMs,
   parseOtlpHeaders,
+  postgresNotConfiguredDetail,
   previewAuthNotConfiguredDetail,
   REQUIRED_ENV,
 } from "./config.ts";
-import { testConfig } from "./config.fixtures.ts";
 import { formatOtlpDestination } from "./telemetry/destination.ts";
 
 const TEST_POSTGRES_VALUES: Record<(typeof POSTGRES_REQUIRED_ENV)[number], string> = {

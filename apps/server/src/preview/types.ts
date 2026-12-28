@@ -4,8 +4,8 @@ import type {
   PreviewAuthSpec,
   PreviewLabels,
 } from "@sprout/preview-env";
-import type { PreviewAppOps, PreviewServiceSpec } from "../app-deployment/ops.ts";
 import type { TraefikForwardAuth, TraefikTls } from "../app-deployment/labels.ts";
+import type { PreviewAppOps, PreviewServiceSpec } from "../app-deployment/ops.ts";
 import type { SeedImageSpec } from "../app-deployment/seed.ts";
 import type { PreviewAuthConfig } from "../config.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";

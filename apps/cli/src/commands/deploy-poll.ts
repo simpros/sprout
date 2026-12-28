@@ -1,7 +1,7 @@
 import type { ApiClient } from "@sprout/api-client";
 import { readEden } from "../eden.ts";
 import type { Result } from "../result.ts";
-import { deployOutcome, type DeploySettled, type DeploySnapshotFields } from "./deploy-outcome.ts";
+import { type DeploySettled, type DeploySnapshotFields, deployOutcome } from "./deploy-outcome.ts";
 
 /** Extra budget beyond health.timeout for image pull + replace + optional seed. */
 export const DEPLOY_POLL_BUFFER_MS = 180_000;

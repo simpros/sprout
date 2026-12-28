@@ -7,19 +7,19 @@ import {
   postDeployToken,
   type TestApp,
 } from "../http/test-helpers.ts";
+import type { TelemetryDeployHook } from "./contract.ts";
 import {
   DEPLOY_FAILED_EVENT_KEYS,
   DEPLOY_SUCCESS_EVENT_KEYS,
   type TelemetryDeployEvent,
 } from "./payload.ts";
-import type { TelemetryDeployHook } from "./contract.ts";
 import { createTelemetryReporter } from "./reporter.ts";
 import {
   captureConsoleWarn,
   startTelemetryReceiver,
+  type TelemetryReceiver,
   tempTelemetryDir,
   waitForTelemetry,
-  type TelemetryReceiver,
 } from "./test-receiver.ts";
 
 const CANARY_REPO = "https://github.com/org/canaryrepo9f3a";

@@ -1,4 +1,4 @@
-import { describe, expect, setSystemTime, test, afterEach } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
 import { planGovernanceExpiry, runSweepPass, type SweepPreview } from "./reconcile.ts";
 

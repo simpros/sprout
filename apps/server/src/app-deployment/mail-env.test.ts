@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { mailConnectionEnv } from "./mail-env.ts";
 import type { MailConfig } from "../config.ts";
+import { mailConnectionEnv } from "./mail-env.ts";
 import { withGatewayConnectionEnv } from "./pg-env.ts";
 
 const mail: MailConfig = {

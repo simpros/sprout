@@ -1,6 +1,6 @@
 import type { ApiClient } from "@sprout/api-client";
 import { requiresDatabase, seedRequiresDatabaseMessage } from "@sprout/preview-env";
-import { defaultWriteTextFile, fail, loadYaml, type CliContext, type CliDeps } from "../context.ts";
+import { type CliContext, type CliDeps, defaultWriteTextFile, fail, loadYaml } from "../context.ts";
 import { parseFlags } from "../flags.ts";
 import type { Result } from "../result.ts";
 import type { SproutYaml } from "../yaml.ts";
@@ -8,9 +8,9 @@ import type { CiIdentity, CiPreviewIdentity } from "./ci-identity.ts";
 import {
   applyDeployEnv,
   buildDeployRequest,
+  type DeploySettled,
   postDeployAndWait,
   requireHealthWhenSeeding,
-  type DeploySettled,
 } from "./deploy-core.ts";
 import { warnForgeNote } from "./forge-note.ts";
 import { fetchPreviewLogs, parseTailFlag, printLogs } from "./logs.ts";

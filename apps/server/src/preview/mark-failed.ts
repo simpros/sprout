@@ -1,6 +1,6 @@
+import { and, eq } from "drizzle-orm";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
-import { and, eq } from "drizzle-orm";
 import { utcIsoNow } from "./row.ts";
 import type { BringUpPlan, PreviewFailureCode, PreviewFailureFamily } from "./types.ts";
 

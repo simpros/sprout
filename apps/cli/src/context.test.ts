@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   authedContext,
+  type CliDeps,
   isLocalGatewayHostname,
   requireToken,
   resolveAdminTokenPath,
-  type CliDeps,
 } from "./context.ts";
 
 function deps(env: NodeJS.ProcessEnv, overrides: Partial<CliDeps> = {}): CliDeps {

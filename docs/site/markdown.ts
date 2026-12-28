@@ -5,7 +5,8 @@
 // TOC, and the code block component all read the same tree. Two string-level
 // post-steps remain, each documented at its site: table scroll containers
 // and `.md` → `.html` link rewrites.
-import { parseMarkdown } from "@tanstack/markdown";
+
+import { dirname, relative, resolve } from "node:path/posix";
 import type {
   BlockNode,
   CodeBlockNode,
@@ -13,9 +14,9 @@ import type {
   MarkdownExtension,
   MarkdownHeading,
 } from "@tanstack/markdown";
-import { renderHtml } from "@tanstack/markdown/html";
+import { parseMarkdown } from "@tanstack/markdown";
 import { collectMarkdownHeadings } from "@tanstack/markdown/extensions/headings";
-import { dirname, relative, resolve } from "node:path/posix";
+import { renderHtml } from "@tanstack/markdown/html";
 import { codeBlockExtension, isPromptFence, PROMPT_FENCE_META } from "./codeblock.ts";
 
 // GitHub's anchor rule: lowercase, drop everything but letters/numbers/marks,

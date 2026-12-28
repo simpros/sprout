@@ -2,10 +2,10 @@ import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { bindTestPreviewApp, createTestDb } from "../http/test-helpers.ts";
 import { previews, repos } from "../infrastructure/db/schema.ts";
-import type { PreviewDbRouter } from "../preview-db/routing.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
-import { createLiveSweepPorts } from "./live-ports.ts";
 import { offGovernanceConfig } from "../preview/governance-fixtures.ts";
+import type { PreviewDbRouter } from "../preview-db/routing.ts";
+import { createLiveSweepPorts } from "./live-ports.ts";
 import { runSweepPass } from "./reconcile.ts";
 
 const offGovernance = offGovernanceConfig();

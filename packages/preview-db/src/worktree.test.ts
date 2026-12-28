@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { dropWorktreeDb, provisionWorktreeDb } from "./index.ts";
-import { assertWorktreeObjectName } from "./worktree-names.ts";
 import { dockerAvailable, startTempPostgres } from "./testing.ts";
+import { assertWorktreeObjectName } from "./worktree-names.ts";
 
 const hasDocker = await dockerAvailable();
 

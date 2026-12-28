@@ -11,18 +11,18 @@ import type { CliDeps } from "../context.ts";
 import { readEden } from "../eden.ts";
 import { resolveDeployHostname } from "../hostname.ts";
 import type { Result } from "../result.ts";
-import { mergeServices, resolveServiceImages, type DeployService } from "../services.ts";
+import { type DeployService, mergeServices, resolveServiceImages } from "../services.ts";
 import type {
   DbSpec,
+  MailSpec,
   ManifestEnvValue,
   PreviewAuthSpec,
   PreviewEnvMap,
   PreviewLabels,
   SproutYaml,
 } from "../yaml.ts";
-import type { MailSpec } from "../yaml.ts";
-import { deployOutcome, printSettled } from "./deploy-outcome.ts";
 import type { DeploySettled } from "./deploy-outcome.ts";
+import { deployOutcome, printSettled } from "./deploy-outcome.ts";
 import { DEPLOY_POLL_BUFFER_MS, pollPreviewReady } from "./deploy-poll.ts";
 
 export type { DeploySettled };

@@ -1,4 +1,4 @@
-import { resolveHostnameValue, type HostnameIssue } from "@sprout/preview-env";
+import { type HostnameIssue, resolveHostnameValue } from "@sprout/preview-env";
 
 export function hostnameIssueMessage(
   label: string,

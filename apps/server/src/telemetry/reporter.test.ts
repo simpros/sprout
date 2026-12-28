@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { loadConfig } from "../config.ts";
 import { createTestDb } from "../http/test-helpers.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import type { TelemetryEvent } from "./payload.ts";
 import { createTelemetryReporter } from "./reporter.ts";
 import {
   captureConsoleWarn,
@@ -9,7 +10,6 @@ import {
   tempTelemetryDir,
   waitForTelemetry,
 } from "./test-receiver.ts";
-import type { TelemetryEvent } from "./payload.ts";
 
 const REQUIRED = "SPROUT_TRAEFIK_NETWORK";
 

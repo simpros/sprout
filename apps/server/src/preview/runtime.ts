@@ -1,19 +1,19 @@
 import {
-  dataVolumeName,
-  mailIntent,
-  requiresDatabase,
-  sqliteDatabaseUrl,
-  sqliteVolumeName,
   type DbProvider,
   type DbRolesMode,
   type DbSpec,
+  dataVolumeName,
   type MailSpec,
+  mailIntent,
   type PreviewEnvMap,
+  requiresDatabase,
+  sqliteDatabaseUrl,
+  sqliteVolumeName,
 } from "@sprout/preview-env";
 import type { TraefikForwardAuth, TraefikTls } from "../app-deployment/labels.ts";
 import { mailConnectionEnv } from "../app-deployment/mail-env.ts";
+import { type AppDeployPg, pgConnectionEnv } from "../app-deployment/pg-env.ts";
 import type { Config, MailConfig, PreviewAuthConfig } from "../config.ts";
-import { pgConnectionEnv, type AppDeployPg } from "../app-deployment/pg-env.ts";
 import { previewDbName } from "../preview-db/names.ts";
 
 /**

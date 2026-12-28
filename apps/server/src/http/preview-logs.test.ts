@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
-import { previewContainerName } from "../preview/naming.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import { previewContainerName } from "../preview/naming.ts";
+import { DEFAULT_LOG_TAIL, MAX_LOG_TAIL } from "./preview-logs.ts";
 import {
   bearer,
   createTestApp,
@@ -12,7 +13,6 @@ import {
   TEST_APP_IMAGE,
   type TestApp,
 } from "./test-helpers.ts";
-import { DEFAULT_LOG_TAIL, MAX_LOG_TAIL } from "./preview-logs.ts";
 
 const OTHER_REPO = "https://github.com/org/other";
 const SEED_IMAGE = "ghcr.io/org/seed:test";

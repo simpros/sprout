@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runMigrations } from "../../scripts/migrate.ts";
 import { connectState } from "./client.ts";
 import { parseUnambiguousUtcMs } from "./instant.ts";
 import { apiTokens, previews, repos } from "./schema.ts";
-import { runMigrations } from "../../scripts/migrate.ts";
 
 let tmpDir: string;
 

@@ -1,5 +1,5 @@
 import { finiteIdsFromArray } from "./parse.ts";
-import { forgeApiError, type FetchLike, type ForgeClient } from "./types.ts";
+import { type FetchLike, type ForgeClient, forgeApiError } from "./types.ts";
 
 export type GitLabForgeOptions = {
   token: string;

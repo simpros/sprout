@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { defaultDbSpec, type DbSpec } from "@sprout/preview-env";
+import { type DbSpec, defaultDbSpec } from "@sprout/preview-env";
 import { testConfig } from "../config.fixtures.ts";
 import {
   buildMaterializationCtx,
-  resolvePreviewPlan,
   type PreviewMaterializationCtx,
+  resolvePreviewPlan,
 } from "./runtime.ts";
 
 const PG = {

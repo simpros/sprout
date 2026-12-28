@@ -1,6 +1,6 @@
+import { describe, expect, test } from "bun:test";
 import { createApiClient } from "@sprout/api-client";
 import { previewDbName } from "@sprout/preview-db";
-import { describe, expect, test } from "bun:test";
 import {
   COMPOSE_E2E_ENV_PATH,
   e2eConfig,

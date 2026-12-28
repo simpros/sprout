@@ -1,13 +1,13 @@
+import { type PreviewAuthSpec, previewAuthMode } from "@sprout/preview-env";
 import type { PreviewAppOps } from "../app-deployment/ops.ts";
-import { previewAuthMode, type PreviewAuthSpec } from "@sprout/preview-env";
 import type { SeedImageResult, SeedImageSpec } from "../app-deployment/seed.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { markStickyPreviewFailed } from "./mark-failed.ts";
 import type { Result } from "./result.ts";
-import { updatePreviewRow, utcIsoNow, type PreviewRow } from "./row.ts";
-import type { BringUpPlan, PhaseTimer } from "./types.ts";
-import { timed } from "./timing.ts";
+import { type PreviewRow, updatePreviewRow, utcIsoNow } from "./row.ts";
 import type { PreviewDbPlan } from "./runtime.ts";
+import { timed } from "./timing.ts";
+import type { BringUpPlan, PhaseTimer } from "./types.ts";
 
 export type SeedPhaseDeps = {
   db: StateDb;

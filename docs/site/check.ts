@@ -1,9 +1,9 @@
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { SITE_ORIGIN, assembleSite, listFilesRecursive, repoRootDir } from "./assemble.ts";
-import { extractHtmlIds, isExternalHref, markdownToHtmlBody, splitHref } from "./markdown.ts";
 import { findAdrMention, isAdrHref, isAdrPath } from "./adr-policy.ts";
+import { assembleSite, listFilesRecursive, repoRootDir, SITE_ORIGIN } from "./assemble.ts";
+import { extractHtmlIds, isExternalHref, markdownToHtmlBody, splitHref } from "./markdown.ts";
 import { PROMPT_MARKER } from "./shell.ts";
 
 export type CheckedFileKind = "html" | "markdown" | "text";

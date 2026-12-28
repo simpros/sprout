@@ -1,4 +1,4 @@
-import { parseArgv, type ArgvFlagDef } from "../flags.ts";
+import { type ArgvFlagDef, parseArgv } from "../flags.ts";
 import type { Result } from "../result.ts";
 
 export type WorktreeDbFlags = {

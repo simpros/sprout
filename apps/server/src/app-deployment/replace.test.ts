@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { deriveRestrictedPassword, companionRoleName } from "@sprout/preview-db";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
 import { defaultDbSpec, type PreviewEnvMap } from "@sprout/preview-env";
 import { createFakeDockerClient } from "../docker/fake.ts";
+import {
+  type PreviewDbPlan,
+  type PreviewMaterializationCtx,
+  resolvePreviewPlan,
+} from "../preview/runtime.ts";
 import { bindPreviewOps } from "./ops.ts";
 import { removePreviewFleet } from "./preview-containers.ts";
 import { replacePreviewApp } from "./replace.ts";
-import {
-  resolvePreviewPlan,
-  type PreviewDbPlan,
-  type PreviewMaterializationCtx,
-} from "../preview/runtime.ts";
 
 const PG_PASSWORD = "sekrit";
 

@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runWorktreeDb, type WorktreeDbDeps } from "./worktree-db.ts";
 import type { CliDeps } from "../context.ts";
+import { runWorktreeDb, type WorktreeDbDeps } from "./worktree-db.ts";
 
 function makeDeps(dir: string, io: { stdout: string[]; stderr: string[] }): CliDeps {
   return {

@@ -3,16 +3,16 @@ import { SQL } from "bun";
 import { ensureDatabase } from "./catalog.ts";
 import { assertSafeRole, ensureLoginRole } from "./ensure-role.ts";
 import { dockerAvailable, startTempPostgres } from "./postgres-it.ts";
+import { previewDbName } from "./preview-names.ts";
 import {
+  COMPANION_ROLE_SUFFIX,
   companionRoleLimitMessage,
   companionRoleName,
-  COMPANION_ROLE_SUFFIX,
   deriveRestrictedPassword,
   dropRestrictedRole,
   ensureRestrictedRole,
   PG_IDENT_MAX,
 } from "./restricted-role.ts";
-import { previewDbName } from "./preview-names.ts";
 
 const hasDocker = await dockerAvailable();
 

@@ -3,8 +3,8 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { provisionTempDb } from "@sprout/preview-db";
-import { runDb, resolveAdminUrl, type DbDeps } from "./db.ts";
 import type { CliDeps } from "../context.ts";
+import { type DbDeps, resolveAdminUrl, runDb } from "./db.ts";
 
 function makeDeps(
   dir: string,

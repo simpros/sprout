@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { DASHBOARD_ENV_KEYS, loadConfig } from "../config.ts";
+import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
-import type { StateDb } from "../infrastructure/db/client.ts";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
 import { NO_TELEMETRY } from "../telemetry/contract.ts";
 import { createRoutes } from "./routes.ts";

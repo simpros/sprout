@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";

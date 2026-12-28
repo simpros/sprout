@@ -4,8 +4,8 @@ import { reservedKeyCollision } from "./labels.ts";
 import {
   appRouting,
   gatewayLabelKeys,
-  serviceRouting,
   type PreviewAccessLabels,
+  serviceRouting,
   type TraefikPolicy,
 } from "./workload-labels.ts";
 

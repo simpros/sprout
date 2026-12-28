@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { context, trace, SpanStatusCode } from "@opentelemetry/api";
+import { opentelemetry } from "@elysiajs/opentelemetry";
+import { context, SpanStatusCode, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
   TracerProvider,
 } from "@opentelemetry/sdk-trace";
-import { opentelemetry } from "@elysiajs/opentelemetry";
 import { loadConfig } from "../config.ts";
-import { TRACER_NAME } from "./tracer-name.ts";
 import { createFakeDockerClient } from "../docker/fake.ts";
 import {
   bearer,
@@ -17,15 +16,16 @@ import {
   postDeployToken,
   type TestApp,
 } from "../http/test-helpers.ts";
+import type { TelemetryDeployHook } from "./contract.ts";
 import { createTelemetryReporter } from "./reporter.ts";
-import { createTraces, shouldTraceRequest, createRedactingExporter } from "./traces.ts";
 import {
   startTelemetryReceiver,
+  type TelemetryReceiver,
   tempTelemetryDir,
   waitForTelemetry,
-  type TelemetryReceiver,
 } from "./test-receiver.ts";
-import type { TelemetryDeployHook } from "./contract.ts";
+import { TRACER_NAME } from "./tracer-name.ts";
+import { createRedactingExporter, createTraces, shouldTraceRequest } from "./traces.ts";
 
 function clearOtlpEnv(): void {
   delete process.env.SPROUT_TRAEFIK_NETWORK;

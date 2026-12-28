@@ -1,10 +1,10 @@
 import { parsePreviewContainerName, toCatalogContainer } from "../preview/naming.ts";
-import type { CatalogContainer, ContainerCreateSpec, PreviewDocker } from "./port.ts";
 import {
   imageNameWithoutTagOrDigest,
-  xRegistryAuthHeader,
   type RegistryPullAuth,
+  xRegistryAuthHeader,
 } from "../registry-auth.ts";
+import type { CatalogContainer, ContainerCreateSpec, PreviewDocker } from "./port.ts";
 
 export type DockerEngineOptions = {
   socketPath?: string;

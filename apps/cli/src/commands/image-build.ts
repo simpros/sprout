@@ -1,4 +1,4 @@
-import { defaultRunCommand, type CliContext } from "../context.ts";
+import { type CliContext, defaultRunCommand } from "../context.ts";
 import type { Result } from "../result.ts";
 
 export async function buildAndPush(

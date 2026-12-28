@@ -4,11 +4,11 @@ import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts
 import { previews } from "../infrastructure/db/schema.ts";
 import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";

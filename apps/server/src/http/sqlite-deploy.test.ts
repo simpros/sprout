@@ -6,12 +6,12 @@ import { createFakePreviewDb } from "../preview-db/fake.ts";
 import { createRoutingPreviewDb } from "../preview-db/routing.ts";
 import { createSqlitePreviewDb } from "../preview-db/sqlite.ts";
 import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { deriveRestrictedPassword, companionRoleName } from "@sprout/preview-db";
-import { pgConnectionEnv, withGatewayConnectionEnv, type AppDeployPg } from "./pg-env.ts";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
+import { type AppDeployPg, pgConnectionEnv, withGatewayConnectionEnv } from "./pg-env.ts";
 
 const pg: AppDeployPg = {
   host: "postgres",

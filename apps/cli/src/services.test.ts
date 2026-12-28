@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { mergeServices, parseServiceFlag, resolveServiceImages } from "./services.ts";
 import type { AppEnvResolveContext } from "./app-env-values.ts";
+import { mergeServices, parseServiceFlag, resolveServiceImages } from "./services.ts";
 
 const ctx: AppEnvResolveContext = {
   hostname: "pr-9.example.com",

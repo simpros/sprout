@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { previewContainerName } from "../preview/naming.ts";
 import {
   assertPullStreamOk,
   createDockerEngineClient,
@@ -6,7 +7,6 @@ import {
   firstExposedPortFromInspect,
   splitImageRef,
 } from "./engine.ts";
-import { previewContainerName } from "../preview/naming.ts";
 
 describe("splitImageRef", () => {
   test("splits tag after last colon past slash", () => {

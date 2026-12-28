@@ -1,17 +1,17 @@
-import { cp, copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promptFigure } from "./codeblock.ts";
 import { escapeHtml } from "./html.ts";
+import { extractPromptText, promptFence, renderMarkdown, rewritePageLinks } from "./markdown.ts";
 import {
   docsPrefixFor,
   marketingSourcePath,
   PROMPT_MARKER,
   renderShell,
-  siteEntryPath,
   type SidebarGroup,
+  siteEntryPath,
 } from "./shell.ts";
-import { extractPromptText, promptFence, renderMarkdown, rewritePageLinks } from "./markdown.ts";
 
 export { marketingSourcePath, siteEntryPath };
 

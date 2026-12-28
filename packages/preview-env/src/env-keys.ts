@@ -1,5 +1,5 @@
-import { ENV_TARGET_RE } from "./services.ts";
 import type { DbProvider } from "./db.ts";
+import { ENV_TARGET_RE } from "./services.ts";
 
 export const OWNER_ENV_KEYS = ["PGHOST", "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE"] as const;
 

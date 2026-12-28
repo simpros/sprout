@@ -1,8 +1,8 @@
 import type { PreviewLabels, PreviewServiceSpec } from "@sprout/preview-env";
-import type { TraefikForwardAuth, TraefikTls } from "./labels.ts";
 import type { PreviewDocker } from "../docker/port.ts";
 import { previewServiceContainerName } from "../preview/naming.ts";
 import type { PreviewDbPlan } from "../preview/runtime.ts";
+import type { TraefikForwardAuth, TraefikTls } from "./labels.ts";
 import { materializePreviewWorkload, removePreviewServices } from "./preview-containers.ts";
 import { serviceRouting } from "./workload-labels.ts";
 

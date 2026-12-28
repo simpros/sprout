@@ -17,12 +17,17 @@
 ```bash
 bun install
 bun run dev          # turbo dev, server watch only
+bun run format       # Biome format --write
+bun run format:check # Biome format check (CI)
+bun run lint         # Biome lint (CI)
+bun run check        # Biome check (format + lint + assist)
 bun run sprout …     # CLI against SPROUT_URL (default http://127.0.0.1:7331)
 bun test --parallel --timeout 60000
 bun run test:e2e     # compose acceptance harness (needs Docker)
 bun run typecheck    # turbo build (tsc per package)
 bun run db:generate  # drizzle-kit generate (apps/server)
 bun run db:migrate   # runtime migrator (apps/server; same as boot)
+git config blame.ignoreRevsFile .git-blame-ignore-revs  # skip format-only commit in blame
 ```
 
 ## Layout

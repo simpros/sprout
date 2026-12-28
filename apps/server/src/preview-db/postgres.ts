@@ -1,4 +1,3 @@
-import { SQL } from "bun";
 import {
   assertSafeRole,
   dropDatabase,
@@ -7,6 +6,7 @@ import {
   ensureLoginRole,
   ensureRestrictedRole,
 } from "@sprout/preview-db";
+import { SQL } from "bun";
 import { assertPreviewDbName, parsePreviewDatabaseName } from "./names.ts";
 import type { CatalogDatabase, PreviewDb } from "./port.ts";
 

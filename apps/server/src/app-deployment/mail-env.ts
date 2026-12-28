@@ -1,8 +1,8 @@
 import {
-  resolveMailIdentity,
   type MailEnvKey,
   type MailIdentity,
   type PreviewEnvMap,
+  resolveMailIdentity,
 } from "@sprout/preview-env";
 import type { MailConfig } from "../config.ts";
 import { applyEnvRemap } from "./env-remap.ts";

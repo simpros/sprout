@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { createFakeDockerClient } from "../docker/fake.ts";
 import { bindPreviewOps } from "../app-deployment/ops.ts";
+import { createFakeDockerClient } from "../docker/fake.ts";
 import { mergePreviewLogs, mergeSeedText, readPreviewLogs } from "./preview-logs.ts";
 
 describe("mergeSeedText", () => {

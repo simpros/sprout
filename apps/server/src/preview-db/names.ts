@@ -1,5 +1,5 @@
 import { COMPANION_ROLE_SUFFIX, PG_IDENT_MAX, previewDbName } from "@sprout/preview-db";
-import { SERVICE_NAME_RE, type DbRolesMode } from "@sprout/preview-env";
+import { type DbRolesMode, SERVICE_NAME_RE } from "@sprout/preview-env";
 
 export { previewDbName };
 

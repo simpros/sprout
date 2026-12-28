@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readFile, readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { repoRootDir } from "./assemble.ts";
 import {
   extractPromptText,
   INLINE_TOC_SLOT,
@@ -9,7 +10,6 @@ import {
   slugHeading,
   splitHref,
 } from "./markdown.ts";
-import { repoRootDir } from "./assemble.ts";
 
 describe("slugHeading (GitHub anchor dialect)", () => {
   test("keeps double hyphens where punctuation sat between spaces", () => {

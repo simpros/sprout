@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { CliDeps } from "../context.ts";
 import {
   requireCiSource,
   resolveCiIdentity,
@@ -6,7 +7,6 @@ import {
   resolveCiPushedImageRefs,
   resolveImageRef,
 } from "./ci-identity.ts";
-import type { CliDeps } from "../context.ts";
 
 function deps(env: NodeJS.ProcessEnv, overrides: Partial<CliDeps> = {}): CliDeps {
   return {

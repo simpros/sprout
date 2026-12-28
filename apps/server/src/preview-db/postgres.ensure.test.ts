@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { SQL } from "bun";
-import { deriveRestrictedPassword, companionRoleName } from "@sprout/preview-db";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
 import { dockerAvailable, startTempPostgres } from "@sprout/preview-db/testing";
+import { SQL } from "bun";
 import { createPostgresPreviewDb } from "./postgres.ts";
 
 const hasDocker = await dockerAvailable();

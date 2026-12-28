@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import type { DataVolumeRef } from "@sprout/preview-env";
 import { createForgeClient } from "../forge/client.ts";
 import { forgeApiError } from "../forge/types.ts";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
 import {
-  runSweepPass,
   type CatalogDbRef,
   type PreviewRef,
+  runSweepPass,
   type SweepDeletion,
   type SweepPorts,
   type SweepPreview,
 } from "./reconcile.ts";
-import type { DataVolumeRef } from "@sprout/preview-env";
 
 function memoryPorts(seed: {
   previews?: SweepPreview[];

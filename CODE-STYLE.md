@@ -18,3 +18,13 @@ State the why only, and only when the code cannot say it.
   security tradeoffs, magic constants.
 - Inline comments: one claim; wrap as needed. Module/function docstrings: one invariant, no headings or bullet lists. Longer reasoning is a decision: put it in `GLOSSARY.md` or an ADR.
 - A comment that contradicts the code is a bug; fix one of them.
+
+## Enforced
+
+Formatting and linting are enforced with Biome (`biome.json` at the repo root)
+and checked in CI by `.github/workflows/lint.yml`.
+
+- `bun run format` rewrites the tree; `bun run format:check` verifies it.
+- `bun run lint` runs the linter; `bun run check` runs both plus import organization.
+- Hide the format-only pass from blame:
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.

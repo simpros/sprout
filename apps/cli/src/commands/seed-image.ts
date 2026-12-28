@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { defaultRunCommand, type CliContext } from "../context.ts";
+import { type CliContext, defaultRunCommand } from "../context.ts";
 import type { Result } from "../result.ts";
 import type { SproutSeed } from "../yaml.ts";
 import { buildAndPush } from "./image-build.ts";

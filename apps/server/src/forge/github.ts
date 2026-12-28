@@ -1,6 +1,6 @@
-import { finiteIdsFromArray } from "./parse.ts";
 import { GITHUB_HOSTS } from "./kind.ts";
-import { forgeApiError, type FetchLike, type ForgeClient } from "./types.ts";
+import { finiteIdsFromArray } from "./parse.ts";
+import { type FetchLike, type ForgeClient, forgeApiError } from "./types.ts";
 
 export type GitHubForgeOptions = {
   token: string;

@@ -4,13 +4,13 @@ import {
   gcTempDbs,
   isWorktreeInputError,
   listManagedDbs,
+  type ManagedDatabase,
   parseTtlDuration,
   provisionTempDb,
-  type ManagedDatabase,
 } from "@sprout/preview-db";
 import type { CliDeps } from "../context.ts";
 import { fail } from "../context.ts";
-import { parseArgv, type ArgvFlagDef } from "../flags.ts";
+import { type ArgvFlagDef, parseArgv } from "../flags.ts";
 import type { Result } from "../result.ts";
 import {
   connectionEnvValues,

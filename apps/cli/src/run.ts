@@ -1,4 +1,4 @@
-import { createApiClient, type ApiClient } from "@sprout/api-client";
+import { type ApiClient, createApiClient } from "@sprout/api-client";
 import { runAccess } from "./commands/access.ts";
 import { runAdmin } from "./commands/admin.ts";
 import { runCi } from "./commands/ci.ts";
@@ -13,11 +13,11 @@ import { runTeardown } from "./commands/teardown.ts";
 import { runWorktreeDb } from "./commands/worktree-db.ts";
 import {
   authedContext,
-  fail,
-  unauthedContext,
   type CliContext,
   type CliDeps,
   type CliIo,
+  fail,
+  unauthedContext,
 } from "./context.ts";
 import { cliVersion } from "./version.ts";
 

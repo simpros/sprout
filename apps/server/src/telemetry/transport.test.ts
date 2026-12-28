@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { postTelemetryEvent } from "./transport.ts";
 import type { TelemetryEvent } from "./payload.ts";
+import { postTelemetryEvent } from "./transport.ts";
 
 type CapturedRequest = {
   method: string;

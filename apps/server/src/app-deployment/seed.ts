@@ -1,7 +1,7 @@
-import { withGatewayConnectionEnv } from "./pg-env.ts";
 import type { PreviewDocker } from "../docker/port.ts";
 import { seedImageRunName } from "../preview/naming.ts";
 import type { PreviewDbPlan } from "../preview/runtime.ts";
+import { withGatewayConnectionEnv } from "./pg-env.ts";
 
 export type SeedImageSpec = {
   image: string;

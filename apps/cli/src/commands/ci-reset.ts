@@ -1,6 +1,6 @@
 import type { CliContext } from "../context.ts";
+import { type CiDeployPolicy, runCiDeploy } from "./ci-deploy.ts";
 import type { CiPreviewIdentity } from "./ci-identity.ts";
-import { runCiDeploy, type CiDeployPolicy } from "./ci-deploy.ts";
 import { publishPreviewNote } from "./forge-note.ts";
 import { resolveSeedTarget } from "./seed-image.ts";
 import { teardownPreview } from "./teardown.ts";

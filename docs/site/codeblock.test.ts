@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
+  COPY_COMMANDS_META,
   codeBlockExtension,
   codeBlockFigure,
   codeBlockScript,
-  COPY_COMMANDS_META,
-  promptFigure,
-  promptHeader,
   PROMPT_COPY_LABEL,
   PROMPT_LANG_LABEL,
   PROMPT_SOURCE_FILE,
+  promptFigure,
+  promptHeader,
 } from "./codeblock.ts";
 
 describe("codeBlockFigure", () => {

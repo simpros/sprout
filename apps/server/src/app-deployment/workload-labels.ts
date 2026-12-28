@@ -1,11 +1,11 @@
 import type { PreviewLabels, PreviewServiceSpec } from "@sprout/preview-env";
 import {
-  traefikLabelKeys,
-  traefikLabels,
   type TraefikBasicAuth,
   type TraefikForwardAuth,
   type TraefikPreviewForwardAuth,
   type TraefikTls,
+  traefikLabelKeys,
+  traefikLabels,
 } from "./labels.ts";
 
 export type TraefikPolicy = {

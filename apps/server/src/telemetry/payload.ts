@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Config } from "../config.ts";
 import {
+  type BringUpPlan,
   PREVIEW_FAILURE_CODES,
   PREVIEW_FAILURE_FAMILIES,
   PREVIEW_PHASES,
-  type BringUpPlan,
   type PreviewPhaseMs,
 } from "../preview/types.ts";
 import type { TelemetryDeployOutcome } from "./contract.ts";

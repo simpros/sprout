@@ -1,5 +1,6 @@
 import type { CliDeps } from "../context.ts";
 import { loadEventPayload, loadYaml } from "../context.ts";
+import { resolveDeployHostname } from "../hostname.ts";
 import {
   commitShaEnvVar,
   resolveCommitSha,
@@ -7,9 +8,8 @@ import {
   resolvePullRequestHeadSha,
   resolveRepoForForge,
 } from "../identity.ts";
-import { resolveDeployHostname } from "../hostname.ts";
 import type { Result } from "../result.ts";
-import { resolveSeedTarget, isSharedSeedTarget } from "./seed-image.ts";
+import { isSharedSeedTarget, resolveSeedTarget } from "./seed-image.ts";
 
 export type CiSource =
   | { forge: "gitlab"; pipelineSource: "merge_request_event" }

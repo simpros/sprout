@@ -4,9 +4,9 @@ import { ensureAdminToken, revokeToken } from "../auth/store.ts";
 import { hashToken } from "../auth/tokens.ts";
 import { createFakeDockerClient } from "../docker/fake.ts";
 import { repos } from "../infrastructure/db/schema.ts";
-import { createFakePreviewDb } from "../preview-db/fake.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
+import { createFakePreviewDb } from "../preview-db/fake.ts";
 import { NO_TELEMETRY } from "../telemetry/contract.ts";
 import { createRoutes } from "./routes.ts";
 import {
