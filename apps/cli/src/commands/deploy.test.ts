@@ -119,6 +119,19 @@ describe("deployOutcome", () => {
       settled: { previewUrl: "https://pr-42.example.com" },
     });
   });
+
+  test("superseded wins over a running preview_url", () => {
+    expect(
+      deployOutcome({
+        status: "running",
+        preview_url: "https://pr-42.example.com",
+        superseded: true,
+      }),
+    ).toEqual({
+      kind: "superseded",
+      message: "queued behind the running deploy",
+    });
+  });
 });
 
 describe("sprout deploy async poll", () => {
@@ -212,6 +225,80 @@ describe("sprout deploy async poll", () => {
     );
     expect(code).toBe(1);
     expect(stderr).toEqual(["health_timeout"]);
+  });
+
+  test("superseded 202 reports queued instead of the running preview as final", async () => {
+    let polls = 0;
+    const baseUrl = startGateway(async (_req, url) => {
+      if (url.pathname === "/v1/deploy") {
+        return Response.json(
+          {
+            ...SNAPSHOT_BASE,
+            status: "running",
+            preview_url: "https://pr-42.myapp.preview.example.com",
+            superseded: true,
+          },
+          { status: 202 },
+        );
+      }
+      polls += 1;
+      return Response.json({
+        ...SNAPSHOT_BASE,
+        status: "running",
+        preview_url: "https://pr-42.myapp.preview.example.com",
+      });
+    });
+
+    const cwd = await withWorkspace(HEALTH_YAML);
+    const code = await runCli(
+      ["deploy", "-i", "ghcr.io/org/app:sha"],
+      deps({
+        cwd,
+        env: {
+          SPROUT_URL: baseUrl,
+          SPROUT_TOKEN: "deploy-token",
+          GITHUB_REPOSITORY: "org/repo",
+          GITHUB_REF: "refs/pull/42/merge",
+        },
+        readTextFile: async (path) => Bun.file(path).text(),
+      }),
+    );
+
+    expect(code).toBe(1);
+    expect(stdout).toEqual([]);
+    expect(stderr).toEqual(["queued behind the running deploy"]);
+    expect(polls).toBe(0);
+  });
+
+  test("409 preview_deploy_in_progress includes conflict detail and retry guidance", async () => {
+    const baseUrl = startGateway(async () =>
+      Response.json(
+        {
+          error: "preview_deploy_in_progress",
+          detail: "plan.provider changed from postgres to sqlite while a deploy is in progress",
+        },
+        { status: 409 },
+      ),
+    );
+
+    const cwd = await withWorkspace(HEALTH_YAML);
+    const code = await runCli(
+      ["deploy", "-i", "ghcr.io/org/app:sha"],
+      deps({
+        cwd,
+        env: {
+          SPROUT_URL: baseUrl,
+          SPROUT_TOKEN: "deploy-token",
+          GITHUB_REPOSITORY: "org/repo",
+          GITHUB_REF: "refs/pull/42/merge",
+        },
+        readTextFile: async (path) => Bun.file(path).text(),
+      }),
+    );
+
+    expect(code).toBe(1);
+    expect(stderr[0]).toContain("409 preview_deploy_in_progress: plan.provider changed");
+    expect(stderr[0]).toContain("retry");
   });
 
   test("does not treat seed-resume 202 seeding as preview_failed", async () => {

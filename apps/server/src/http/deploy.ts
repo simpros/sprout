@@ -556,7 +556,7 @@ export function deploy(
     body: DeployBody;
     auth: AuthContext | null;
     set: { status?: number | string };
-  }): Promise<PreviewSnapshot | { error: string; detail?: string }> => {
+  }): Promise<(PreviewSnapshot & { superseded?: true }) | { error: string; detail?: string }> => {
     const target = requirePreviewTarget(auth, body.canonical_repo_id, body.pr_id);
     if (!target.ok) return mapResult(target, set);
     const deploySpecs = resolveDeploySpecs(body, deps.materialization, target.value.repo);
@@ -726,11 +726,15 @@ export function deploy(
       const plan = parseBringUpPlan(accepted.value.row.bringUpPlan);
       void runAsyncDeploy(deps, input, plan);
     }
-    return presentPreviewSnapshot(
+    const snapshot = presentPreviewSnapshot(
       accepted.value.row,
       deps.materialization.mail?.uiUrl,
       deps.legacyTtlMs,
     );
+    if (accepted.value.superseded) {
+      return { ...snapshot, superseded: true };
+    }
+    return snapshot;
   };
 }
 

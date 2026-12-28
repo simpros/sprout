@@ -1,15 +1,17 @@
 import { type Span, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { TelemetryDeployHook, TelemetryDeployOutcome } from "../telemetry/contract.ts";
 import { TRACER_NAME } from "../telemetry/tracer-name.ts";
+import { parseBringUpPlan } from "./bring-up.ts";
+import { deployIntentFingerprint } from "./deploy-intent.ts";
 import { captureDeployOutcome } from "./deploy-outcome.ts";
 import {
   claimDeployIntent,
+  provisionPreview as defaultProvisionPreview,
   getPreviewRow,
   type LifecycleDeps,
   markPreviewFailed,
   type PreviewRow,
   type ProvisionInput,
-  provisionPreview,
   withPreviewLock,
 } from "./lifecycle.ts";
 import type { Result } from "./result.ts";
@@ -17,60 +19,161 @@ import { parsePreviewStatus } from "./snapshot.ts";
 import { createPhaseCollector } from "./timing.ts";
 import type { BringUpPlan } from "./types.ts";
 
-const inFlightDeploys = new Map<string, { slug: string; dbName: string | null }>();
+export { deployIntentFingerprint };
+
+/**
+ * Deploy dedup and follow-up chaining are process-local: one gateway
+ * replica owns a preview's deploy chain while replicas do not share this map.
+ */
+const inFlightDeploys = new Map<string, InFlightDeploy>();
+const MAX_DEPLOY_FOLLOW_UPS = 2;
+let nextInFlightToken = 1;
+
+type InFlightDeploy = {
+  token: number;
+  slug: string;
+  dbName: string | null;
+  provider: ProvisionInput["plan"]["provider"];
+  fingerprint: string;
+  next?: ProvisionInput;
+  followUps: number;
+};
+
+export type AcceptDeployOutcome = {
+  row: PreviewRow;
+  launch: boolean;
+  superseded?: true;
+};
 
 function previewKey(repo: string, prId: number): string {
   return `${repo}\0${prId}`;
 }
 
+function intentConflict(pending: InFlightDeploy, input: ProvisionInput): string | null {
+  if (pending.provider !== input.plan.provider) {
+    return `plan.provider changed from ${pending.provider} to ${input.plan.provider} while a deploy is in progress`;
+  }
+  if (pending.slug !== input.slug) {
+    return `slug changed from ${pending.slug} to ${input.slug} while a deploy is in progress`;
+  }
+  if (pending.dbName !== input.plan.dbName) {
+    return `plan.dbName changed from ${pending.dbName ?? "null"} to ${input.plan.dbName ?? "null"} while a deploy is in progress`;
+  }
+  return null;
+}
+
+async function claimAndMarkInFlightLocked(
+  deps: LifecycleDeps,
+  input: ProvisionInput,
+  followUps: number,
+): Promise<Result<{ row: PreviewRow; plan: BringUpPlan; token: number }>> {
+  const claimed = await claimDeployIntent(deps, input);
+  if (!claimed.ok) return claimed;
+  const token = nextInFlightToken++;
+  inFlightDeploys.set(previewKey(input.repo, input.prId), {
+    token,
+    slug: input.slug,
+    dbName: input.plan.dbName,
+    provider: input.plan.provider,
+    fingerprint: deployIntentFingerprint(input),
+    followUps,
+  });
+  return {
+    ok: true,
+    value: { row: claimed.value, plan: parseBringUpPlan(claimed.value.bringUpPlan), token },
+  };
+}
+
 export async function acceptAsyncDeploy(
   deps: LifecycleDeps,
   input: ProvisionInput,
-): Promise<Result<{ row: PreviewRow; launch: boolean }>> {
+): Promise<Result<AcceptDeployOutcome>> {
   return withPreviewLock(input.repo, input.prId, async () => {
-    const requestedDbName = input.plan.dbName;
     const key = previewKey(input.repo, input.prId);
-    const pending = inFlightDeploys.get(key);
+    for (;;) {
+      const pending = inFlightDeploys.get(key);
 
-    if (pending) {
-      if (pending.slug === input.slug && pending.dbName === requestedDbName) {
-        const row = await getPreviewRow(deps.db, input.repo, input.prId);
-        if (row && row.status !== "removed") {
+      if (pending) {
+        const conflict = intentConflict(pending, input);
+        if (conflict !== null) {
           return {
-            ok: true,
-            value: {
-              row,
-              launch: false,
-            },
+            ok: false,
+            status: 409,
+            error: "preview_deploy_in_progress",
+            detail: conflict,
           };
         }
+        const row = await getPreviewRow(deps.db, input.repo, input.prId);
+        // Finishing an attempt may drop its marker without taking this lock;
+        // if that happened while we awaited the row, start over as a fresh claim.
+        if (inFlightDeploys.get(key) !== pending) continue;
+        if (!row || row.status === "removed") {
+          return {
+            ok: false,
+            status: 409,
+            error: "preview_deploy_in_progress",
+            detail: "preview row is unavailable while a deploy is in progress",
+          };
+        }
+        if (deployIntentFingerprint(input) === pending.fingerprint) {
+          pending.next = undefined;
+          return { ok: true, value: { row, launch: false } };
+        }
+        pending.next = input;
+        return { ok: true, value: { row, launch: false, superseded: true } };
       }
-      return {
-        ok: false,
-        status: 409,
-        error: "preview_deploy_in_progress",
-      };
+
+      const claimed = await claimAndMarkInFlightLocked(deps, input, 0);
+      if (!claimed.ok) return claimed;
+      return { ok: true, value: { row: claimed.value.row, launch: true } };
     }
-
-    const claimed = await claimDeployIntent(deps, input);
-    if (!claimed.ok) return claimed;
-
-    inFlightDeploys.set(key, {
-      slug: input.slug,
-      dbName: requestedDbName,
-    });
-    return { ok: true, value: { row: claimed.value, launch: true } };
   });
 }
 
 export type AsyncDeployDeps = LifecycleDeps & {
   telemetry: TelemetryDeployHook;
+  provisionPreview?: typeof defaultProvisionPreview;
+};
+
+type DeployStep = {
+  input: ProvisionInput;
+  plan: BringUpPlan;
+  token: number | undefined;
 };
 
 export async function runAsyncDeploy(
   deps: AsyncDeployDeps,
   input: ProvisionInput,
   plan: BringUpPlan,
+): Promise<void> {
+  let step: DeployStep | null = {
+    input,
+    plan,
+    token: inFlightDeploys.get(previewKey(input.repo, input.prId))?.token,
+  };
+  while (step !== null) {
+    const current = step;
+    try {
+      await runDeployAttempt(deps, current.input, current.plan, current.token);
+    } catch (err) {
+      await withPreviewLock(current.input.repo, current.input.prId, async () => {
+        const key = previewKey(current.input.repo, current.input.prId);
+        const entry = inFlightDeploys.get(key);
+        if (entry !== undefined && entry.token === current.token) {
+          inFlightDeploys.delete(key);
+        }
+      });
+      throw err;
+    }
+    step = await advanceDeployChain(deps, current.input, current.token);
+  }
+}
+
+async function runDeployAttempt(
+  deps: AsyncDeployDeps,
+  input: ProvisionInput,
+  plan: BringUpPlan,
+  token: number | undefined,
 ): Promise<void> {
   const startedAt = Date.now();
   const phases = createPhaseCollector();
@@ -89,7 +192,7 @@ export async function runAsyncDeploy(
       },
     },
     async (span) => {
-      const { outcome, caught } = await attemptDeploy(deps, input, plan, {
+      const { outcome, caught } = await attemptDeploy(deps, input, plan, token, {
         startedAt,
         phases,
       });
@@ -97,6 +200,72 @@ export async function runAsyncDeploy(
       span.end();
     },
   );
+}
+
+async function reportQueuedFailure(
+  deps: AsyncDeployDeps,
+  input: ProvisionInput,
+  plan: BringUpPlan,
+): Promise<void> {
+  const outcome = await captureDeployOutcome(deps.db, {
+    repo: input.repo,
+    prId: input.prId,
+    plan,
+    startedAt: Date.now(),
+    phaseMs: {},
+  });
+  if (outcome) deps.telemetry.reportDeployOutcome(outcome);
+}
+
+async function advanceDeployChain(
+  deps: AsyncDeployDeps,
+  finished: ProvisionInput,
+  finishedToken: number | undefined,
+): Promise<DeployStep | null> {
+  return withPreviewLock(finished.repo, finished.prId, async () => {
+    const key = previewKey(finished.repo, finished.prId);
+    const entry = inFlightDeploys.get(key);
+    if (!entry || entry.token !== finishedToken) return null;
+
+    const next = entry.next;
+    if (next === undefined) {
+      inFlightDeploys.delete(key);
+      return null;
+    }
+
+    if (entry.followUps >= MAX_DEPLOY_FOLLOW_UPS) {
+      const row = await getPreviewRow(deps.db, next.repo, next.prId);
+      if (row && row.status !== "removing" && row.status !== "removed") {
+        const plan = parseBringUpPlan(row.bringUpPlan);
+        await markPreviewFailed(
+          deps.db,
+          next.repo,
+          next.prId,
+          "preview_deploy_superseded",
+          `deploy chain reached ${MAX_DEPLOY_FOLLOW_UPS} follow-ups`,
+        );
+        await reportQueuedFailure(deps, next, plan);
+      }
+      inFlightDeploys.delete(key);
+      return null;
+    }
+
+    const current = await getPreviewRow(deps.db, next.repo, next.prId);
+    if (!current || current.status === "removing" || current.status === "removed") {
+      inFlightDeploys.delete(key);
+      return null;
+    }
+
+    const started = await claimAndMarkInFlightLocked(deps, next, entry.followUps + 1);
+    if (!started.ok) {
+      const detail = started.detail ? `${started.error}: ${started.detail}` : started.error;
+      await markPreviewFailed(deps.db, next.repo, next.prId, "preview_deploy_claim_failed", detail);
+      await reportQueuedFailure(deps, next, parseBringUpPlan(current.bringUpPlan));
+      inFlightDeploys.delete(key);
+      return null;
+    }
+    return { input: next, plan: started.value.plan, token: started.value.token };
+  });
 }
 
 type AttemptClock = {
@@ -108,12 +277,14 @@ async function attemptDeploy(
   deps: AsyncDeployDeps,
   input: ProvisionInput,
   plan: BringUpPlan,
+  token: number | undefined,
   clock: AttemptClock,
 ): Promise<{ outcome: TelemetryDeployOutcome | null; caught: unknown }> {
   const key = previewKey(input.repo, input.prId);
   let caught: unknown;
   try {
-    await provisionPreview({ ...deps, phaseTimer: clock.phases.timer }, input);
+    const provision = deps.provisionPreview ?? defaultProvisionPreview;
+    await provision({ ...deps, phaseTimer: clock.phases.timer }, input);
   } catch (err) {
     caught = err;
     console.warn("provision:background_failed", err);
@@ -134,7 +305,10 @@ async function attemptDeploy(
     startedAt: clock.startedAt,
     phaseMs: clock.phases.phaseMs,
   });
-  inFlightDeploys.delete(key);
+  const entry = inFlightDeploys.get(key);
+  if (entry !== undefined && entry.token === token && entry.next === undefined) {
+    inFlightDeploys.delete(key);
+  }
   if (outcome) {
     // exportEvent never rejects, so there is nothing to catch here.
     deps.telemetry.reportDeployOutcome(outcome);
