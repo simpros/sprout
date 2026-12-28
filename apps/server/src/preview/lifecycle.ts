@@ -1,6 +1,7 @@
 import { previewAuthMode } from "@sprout/preview-env";
 import { and, eq, ne } from "drizzle-orm";
 import type { StateDb } from "../infrastructure/db/client.ts";
+import { isSqliteUniqueViolation } from "../infrastructure/db/constraint-errors.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { desiredPreviewAuthState } from "./auth.ts";
 import { completeBringUp, pullImagesOutsideLock } from "./bring-up.ts";
@@ -197,7 +198,6 @@ async function patchAccept(
     status: "provisioning" | "seeding";
     plan: BringUpPlan;
     remint?: boolean;
-    hostname?: string;
   },
 ): Promise<PreviewRow> {
   const now = utcIsoNow();
@@ -207,7 +207,7 @@ async function patchAccept(
     {
       status: fields.status,
       bringUpPlan: fields.plan,
-      ...(fields.hostname != null ? { hostname: fields.hostname } : {}),
+      hostname: input.hostname,
       mailFrom: input.plan.mailFrom ?? null,
       ...authColumnsFor(previewAuthMode(input.auth), row),
       lastError: null,
@@ -284,6 +284,20 @@ function planAcceptBringUp(
 }
 
 export async function claimDeployIntent(
+  deps: LifecycleDeps,
+  input: ProvisionInput,
+): Promise<Result<PreviewRow>> {
+  try {
+    return await claimDeployIntentUnlocked(deps, input);
+  } catch (err) {
+    if (isSqliteUniqueViolation(err, "previews.hostname")) {
+      return { ok: false, status: 409, error: "hostname_taken" };
+    }
+    throw err;
+  }
+}
+
+async function claimDeployIntentUnlocked(
   deps: LifecycleDeps,
   input: ProvisionInput,
 ): Promise<Result<PreviewRow>> {
@@ -372,7 +386,6 @@ export async function claimDeployIntent(
         status: "provisioning",
         plan: "full_replace",
         remint: true,
-        hostname: input.hostname,
       });
       return { ok: true, value: next };
     }

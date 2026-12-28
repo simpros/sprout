@@ -36,6 +36,7 @@ import {
   seedRequiresDatabaseMessage,
   validateHostname,
 } from "@sprout/preview-env";
+import { eq } from "drizzle-orm";
 import { t } from "elysia";
 import { resolveLabelCollisions } from "../app-deployment/label-collisions.ts";
 import { wildcardSuffix } from "../app-deployment/labels.ts";
@@ -47,6 +48,7 @@ import {
   postgresNotConfiguredDetail,
   previewAuthNotConfiguredDetail,
 } from "../config.ts";
+import { repos } from "../infrastructure/db/schema.ts";
 import { checkDeployAdmission } from "../preview/admission.ts";
 import { acceptAsyncDeploy, runAsyncDeploy } from "../preview/async-deploy.ts";
 import { parseBringUpPlan } from "../preview/bring-up.ts";
@@ -577,6 +579,26 @@ export function deploy(
     if (!validateHostname(hostname).ok) {
       set.status = 422;
       return { error: "invalid_hostname" };
+    }
+    const [registered] = await deps.db
+      .select({ slug: repos.slug })
+      .from(repos)
+      .where(eq(repos.canonicalId, target.value.repo))
+      .limit(1);
+    if (registered) {
+      if (registered.slug !== body.slug) {
+        set.status = 422;
+        return {
+          error: "slug_not_owned",
+          detail: `repo is registered with slug "${registered.slug}"`,
+        };
+      }
+    } else if (auth?.scope === "deploy") {
+      set.status = 500;
+      return {
+        error: "repo_not_registered",
+        detail: "deploy token has no registered repo slug",
+      };
     }
     const seed = resolveSeedRequest(body, deploySpecs.value.spec.provider);
     if (!seed.ok) {

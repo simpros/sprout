@@ -43,7 +43,7 @@ export function createDeployToken(db: StateDb) {
     });
     if (!result.ok) {
       set.status = 409;
-      return { error: "slug conflict" };
+      return { error: result.error === "slug_taken" ? "slug_taken" : "slug conflict" };
     }
     set.status = 201;
     return { ...tokenResponse(result.row), token: result.raw };

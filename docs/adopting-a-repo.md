@@ -56,6 +56,13 @@ value grammar, merge order) are the contract. Seeding order lives in
 | `seed.env` | no | — | Seed-only env (same grammar and layering as `preview.app_env`). |
 | `seed.args` | no | — | Seed container args (yaml first, then `--seed-arg` flags appended). |
 
+`slug` is immutable per repository. The deploy token binds a canonical repo to
+its slug: creating a token for an already registered repo with a different slug
+fails with `slug conflict`, and a second repo claiming an existing slug fails
+with `slug_taken`. A deploy whose `slug` differs from the repo's registered slug
+is rejected before any preview row or container is touched with
+`422 slug_not_owned` (the detail names the registered slug).
+
 ### Connection env: names, roles, reservation, port
 
 Read this before naming a connection variable. The gateway injects these

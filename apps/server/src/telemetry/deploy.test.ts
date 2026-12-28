@@ -186,7 +186,7 @@ describe("deploy telemetry", () => {
         const res = await postDeployAndSettle(h.testApp, h.deployToken, {
           canonical_repo_id: CANARY_REPO,
           pr_id: prId,
-          slug: `${CANARY_SLUG}${prId}`,
+          slug: CANARY_SLUG,
           hostname: `pr-${prId}.canaryhostname9f3a.invalid`,
           app_image: CANARY_IMAGE,
           db: { provider: "sqlite" },
