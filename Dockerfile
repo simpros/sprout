@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM oven/bun:1.5.0 AS builder
-ARG SPROUT_VERSION=0.9.1
+ARG SPROUT_VERSION=0.10.0
 WORKDIR /app
 
 COPY package.json bun.lock bunfig.toml turbo.json tsconfig.base.json tsconfig.json ./
@@ -28,7 +28,7 @@ RUN SPROUT_CLI_VERSION="${SPROUT_VERSION}" \
   && mkdir -p /data
 
 FROM oven/bun:1.5.0-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2
-ARG SPROUT_VERSION=0.9.1
+ARG SPROUT_VERSION=0.10.0
 ARG SPROUT_TELEMETRY_ENDPOINT=
 ARG SPROUT_TELEMETRY_AUTH=
 LABEL org.opencontainers.image.title="sprout"
