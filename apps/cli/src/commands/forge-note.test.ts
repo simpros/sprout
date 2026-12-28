@@ -70,6 +70,27 @@ describe("buildPreviewNote", () => {
     expect(body).toContain("sprout ci logs 17");
   });
 
+  test("basic access names the username and points at sprout access, never the password", () => {
+    const body = buildPreviewNote({
+      previewUrl: "https://pr-17.example.com",
+      prId: 17,
+      basicAccess: { username: "sprout" },
+    });
+    expect(body).toContain(
+      "- Access: basic auth — username `sprout`; password: run `sprout access 17`",
+    );
+    expect(body).not.toContain("note-password-DO-NOT-LEAK");
+  });
+
+  test("gated link access is unchanged", () => {
+    const body = buildPreviewNote({
+      previewUrl: "https://pr-17.example.com",
+      prId: 17,
+      gatedLink: true,
+    });
+    expect(body).toContain("- Access: gated — reviewers need a link: `sprout access 17`");
+  });
+
   test("shows mailbox and From only when configured", () => {
     const withMail = buildPreviewNote({
       previewUrl: "https://pr-17.example.com",

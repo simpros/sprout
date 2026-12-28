@@ -90,6 +90,101 @@ preview:
     }
   });
 
+  test("basic, link and none notes never carry the preview password", async () => {
+    const PASSWORD = "note-password-DO-NOT-LEAK";
+    const modes = ["basic", "link", "none"] as const;
+    for (const mode of modes) {
+      const forgeCalls: FetchCall[] = [];
+      const forgeFetch = async (url: string, init?: RequestInit) => {
+        forgeCalls.push({
+          url,
+          method: init?.method ?? "GET",
+          body: init?.body ? JSON.parse(String(init.body)) : null,
+        });
+        if ((init?.method ?? "GET") === "GET") return jsonResponse([]);
+        return jsonResponse({ id: 1 });
+      };
+      let server: ReturnType<typeof Bun.serve> | undefined;
+      const stderr: string[] = [];
+      try {
+        server = Bun.serve({
+          port: 0,
+          fetch(req) {
+            const url = new URL(req.url);
+            if (url.pathname === "/v1/deploy") {
+              return Response.json({
+                ok: true,
+                status: "running",
+                preview_url: "https://pr-17.myapp.preview.example.com",
+                canonical_repo_id: "https://gitlab.com/group/repo",
+                pr_id: 17,
+                slug: "myapp",
+                db_name: "sprout_myapp_pr17",
+                hostname: "pr-17.myapp.preview.example.com",
+              });
+            }
+            if (url.pathname === "/v1/previews/access") {
+              return Response.json({
+                ok: true,
+                auth: "basic",
+                username: "sprout",
+                password: PASSWORD,
+                hostname: "pr-17.myapp.preview.example.com",
+              });
+            }
+            return Response.json({ error: "not_found" }, { status: 404 });
+          },
+        });
+        const baseUrl = `http://127.0.0.1:${server.port}`;
+        const yaml = `slug: myapp
+preview:
+  hostname: "pr-{pr_id}.myapp.preview.example.com"
+  auth: ${mode}
+`;
+        const code = await runCli(["ci", "preview"], {
+          cwd: "/",
+          readTextFile: async (path) => (path.endsWith(".sprout.yaml") ? yaml : null),
+          getGitRemoteUrl: () => null,
+          createClient: (bu, tok) =>
+            createApiClient(bu, {
+              headers: tok ? { Authorization: `Bearer ${tok}` } : undefined,
+            }),
+          runCommand: async () => ({ exitCode: 0 }),
+          writeTextFile: async () => {},
+          fetchFn: forgeFetch,
+          io: { stdout: () => {}, stderr: (l) => stderr.push(l) },
+          env: {
+            SPROUT_URL: baseUrl,
+            SPROUT_TOKEN: "t",
+            CI_PROJECT_URL: "https://gitlab.com/group/repo",
+            CI_PROJECT_ID: "99",
+            CI_JOB_TOKEN: "job-token",
+            CI_MERGE_REQUEST_IID: "17",
+            CI_PIPELINE_SOURCE: "merge_request_event",
+            CI_REGISTRY_IMAGE: "registry.gitlab.com/group/repo",
+            CI_COMMIT_SHA: "abc123456",
+          },
+        });
+        expect(code).toBe(0);
+        expect(stderr).toEqual([]);
+        expect(forgeCalls).toHaveLength(2);
+        const posted = JSON.stringify(forgeCalls[1]?.body ?? "");
+        expect(posted).not.toContain(PASSWORD);
+        if (mode === "basic") {
+          expect(posted).toContain("username");
+          expect(posted).toContain("sprout access 17");
+        } else if (mode === "link") {
+          expect(posted).toContain("gated");
+          expect(posted).toContain("sprout access 17");
+        } else {
+          expect(posted).not.toContain("Access:");
+        }
+      } finally {
+        server?.stop(true);
+      }
+    }
+  });
+
   test("preview note failure is non-fatal with the forge body", async () => {
     let server: ReturnType<typeof Bun.serve> | undefined;
     const stderr: string[] = [];
