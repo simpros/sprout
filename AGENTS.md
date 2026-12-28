@@ -35,6 +35,7 @@ bun run db:migrate   # runtime migrator (apps/server; same as boot)
 
 ## Conventions
 
+- UI prototypes and mock rounds read the vendored `frontend-design` skill (`.agents/skills/frontend-design/SKILL.md`): state a deliberate visual direction (typography, colour roles, layout, atmosphere) before building; its banned generic defaults are binding, the repo's tokens still supply the palette and component facts.
 - Code and comment style: `CODE-STYLE.md`.
 - Domain vocabulary: `GLOSSARY.md`. Decisions: `docs/adr/` (only hard-to-reverse, hard-to-understand ones).
 - Issues: GitHub issues on `simpros/sprout` via `gh`; tracker spec and triage labels: `docs/agents/issue-tracker.md`.
