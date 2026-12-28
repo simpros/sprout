@@ -40,7 +40,7 @@ export async function startTempPostgres(
       "POSTGRES_PASSWORD=" + adminPassword,
       "-p",
       "127.0.0.1::5432",
-      "postgres:16-alpine",
+      "postgres:19-alpine",
     ],
     { stdout: "pipe", stderr: "pipe" },
   );

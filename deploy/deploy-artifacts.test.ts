@@ -24,6 +24,7 @@ type ComposeHealthcheck = {
 
 type ComposeService = {
   image?: string;
+  volumes?: string[];
   healthcheck?: ComposeHealthcheck;
   expose?: string[];
   environment?: string[] | Record<string, string | null | undefined>;
@@ -93,6 +94,18 @@ describe("deploy artifacts agree", () => {
     expect(coolPg?.test[1]).toContain("pg_isready");
     for (const key of ["interval", "timeout", "retries"] as const) {
       expect(coolPg?.[key]).toBe(refPg?.[key]);
+    }
+  });
+
+  test("postgres mounts its volume at the PG18+ data root", async () => {
+    const ref = await loadYaml(join(repoRoot, "docker-compose.yml"));
+    const coolify = await loadYaml(coolifyComposePath);
+    for (const doc of [ref, coolify]) {
+      const mounts = service(doc, "postgres").volumes ?? [];
+      expect(mounts).toContain("postgres-data:/var/lib/postgresql");
+      expect(
+        mounts.some((mount) => mount.includes("/var/lib/postgresql/data")),
+      ).toBe(false);
     }
   });
 
