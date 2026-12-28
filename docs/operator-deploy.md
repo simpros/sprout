@@ -56,16 +56,16 @@ external orchestrators:
 
 ```bash
 # From the repo root (reproducible with Bun 1.5.0 base + frozen lockfile)
-docker build -t ghcr.io/simpros/sprout:0.9.1 \
-  --build-arg SPROUT_VERSION=0.9.1 \
+docker build -t ghcr.io/simpros/sprout:0.10.0 \
+  --build-arg SPROUT_VERSION=0.10.0 \
   .
 # Optional: push after docker login to GHCR (or your registry)
-# docker push ghcr.io/simpros/sprout:0.9.1
+# docker push ghcr.io/simpros/sprout:0.10.0
 ```
 
 Image label `org.opencontainers.image.version` mirrors `SPROUT_VERSION`
 (Dockerfile default tracks the monorepo pin; prefer a published release tag
-such as `v0.9.1` / image `:0.9.1` in production). Pin operators and CI to a
+such as `v0.10.0` / image `:0.10.0` in production). Pin operators and CI to a
 release tag or GHCR digest — not an untagged local build — when publishing
 previews.
 
@@ -96,7 +96,7 @@ as well as the explicit path:
 docker compose --env-file compose.env exec gateway /usr/local/bin/sprout health
 docker compose --env-file compose.env exec gateway /usr/local/bin/sprout --version
 docker exec <gateway-container> /usr/local/bin/bun -e 'console.log("ok")'
-docker run --rm ghcr.io/simpros/sprout:0.9.1 /usr/local/bin/sprout --version
+docker run --rm ghcr.io/simpros/sprout:0.10.0 /usr/local/bin/sprout --version
 ```
 
 ## Architecture
