@@ -117,7 +117,6 @@ describe("createLiveSweepPorts", () => {
       updatedAt: "2026-09-02T12:00:00.000Z",
     });
 
-    const droppedDbs: string[] = [];
     const logs: string[] = [];
     const docker = createFakeDockerClient();
     const ports = createLiveSweepPorts({

@@ -502,7 +502,7 @@ db:
   });
 
   test("failed seed during polling exits non-zero with the cause", async () => {
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
         return Response.json({
           ok: true,
@@ -529,7 +529,7 @@ db:
   });
 
   test("poll timeout exits non-zero", async () => {
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
         return Response.json({ ok: true, status: "starting" });
       }

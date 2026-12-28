@@ -7,7 +7,6 @@ import { previews } from "../infrastructure/db/schema.ts";
 import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
   TEST_APP_IMAGE as APP_IMAGE,
-  bearer,
   createTestApp,
   deployBody,
   postDeployAndSettle,

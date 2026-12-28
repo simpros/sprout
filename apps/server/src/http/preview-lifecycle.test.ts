@@ -16,7 +16,6 @@ import {
 } from "./test-helpers.ts";
 
 const OTHER_REPO = "https://github.com/org/other";
-const DB = "sprout_myapp_pr42";
 
 let testApp: TestApp | undefined;
 let fakePreviewDb: FakePreviewDb | undefined;

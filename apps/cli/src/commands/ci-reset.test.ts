@@ -262,7 +262,7 @@ describe("sprout ci reset", () => {
   });
 
   test("deploy failure dumps logs then exits with the deploy error", async () => {
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/teardown") {
         return Response.json({ ok: true, status: "removed" });
       }

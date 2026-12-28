@@ -204,7 +204,7 @@ describe("upsertForgeNote (GitLab)", () => {
   });
 
   test("forge rejection carries the error body", async () => {
-    const fetchFn = async (url: string, init?: RequestInit) => {
+    const fetchFn = async (_url: string, init?: RequestInit) => {
       if ((init?.method ?? "GET") === "GET") return jsonResponse([]);
       return textResponse("forbidden: cannot comment", 403);
     };

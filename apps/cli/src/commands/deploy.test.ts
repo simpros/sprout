@@ -176,7 +176,7 @@ describe("sprout deploy async poll", () => {
 
   test("surfaces health_timeout from status poll", async () => {
     let polls = 0;
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
         return Response.json({ ...SNAPSHOT_BASE, status: "provisioning" }, { status: 202 });
       }
@@ -216,7 +216,7 @@ describe("sprout deploy async poll", () => {
 
   test("does not treat seed-resume 202 seeding as preview_failed", async () => {
     let polls = 0;
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
         return Response.json({ ...SNAPSHOT_BASE, status: "seeding" }, { status: 202 });
       }

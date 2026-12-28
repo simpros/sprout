@@ -180,7 +180,7 @@ describe("createDockerEngineClient", () => {
     const docker = createDockerEngineClient({
       fetch: async (_input, init) => {
         const signal = init?.signal;
-        await new Promise<void>((resolve, reject) => {
+        await new Promise<void>((_resolve, reject) => {
           if (!signal) {
             reject(new Error("missing signal"));
             return;

@@ -18,12 +18,7 @@ import {
 } from "../http/test-helpers.ts";
 import type { TelemetryDeployHook } from "./contract.ts";
 import { createTelemetryReporter } from "./reporter.ts";
-import {
-  startTelemetryReceiver,
-  type TelemetryReceiver,
-  tempTelemetryDir,
-  waitForTelemetry,
-} from "./test-receiver.ts";
+import { startTelemetryReceiver, tempTelemetryDir, waitForTelemetry } from "./test-receiver.ts";
 import { TRACER_NAME } from "./tracer-name.ts";
 import { createRedactingExporter, createTraces, shouldTraceRequest } from "./traces.ts";
 

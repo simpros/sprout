@@ -21,10 +21,14 @@ State the why only, and only when the code cannot say it.
 
 ## Enforced
 
-Formatting and linting are enforced with Biome (`biome.json` at the repo root)
-and checked in CI by `.github/workflows/lint.yml`.
+Formatting and linting are enforced with Biome 2.6.12 (`biome.json` at the repo
+root) and checked in CI by `.github/workflows/lint.yml`, which runs
+`bun run check`.
 
 - `bun run format` rewrites the tree; `bun run format:check` verifies it.
-- `bun run lint` runs the linter; `bun run check` runs both plus import organization.
-- Hide the format-only pass from blame:
-  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- `bun run lint` runs the linter; `bun run check` runs format, lint and import
+  organization.
+- Hide the format-only pass from blame by recording its post-merge commit hash
+  in `.git-blame-ignore-revs` and running
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`; branch SHAs are
+  rewritten on merge and a squash merge leaves no isolated format commit.

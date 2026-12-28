@@ -396,7 +396,7 @@ describe("sprout ci preview", () => {
   });
 
   test("log dump failure is a warning; the deploy error still exits", async () => {
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
         return Response.json({ ok: true, status: "starting" }, { status: 202 });
       }

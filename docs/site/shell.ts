@@ -92,7 +92,7 @@ function siteHeader(homeHref: string, markSrc: string): string {
 // Two documentation entries, nothing else: Docs (the grouped index) and the
 // onboarding prompt (the agent entry point). Leaf pages live in the sidebar,
 // never here.
-function siteFooter(toRoot: string, toDocs: string): string {
+function siteFooter(toDocs: string): string {
   return [
     `<footer id="docs">`,
     `  <p>`,
@@ -289,7 +289,7 @@ export function renderShell(opts: ShellOptions): string {
     "</main>",
     ...(rail === "" ? [] : [rail]),
     "</div>",
-    siteFooter(location.toRoot, location.toDocs),
+    siteFooter(location.toDocs),
     '<div class="codeblock-status" aria-live="polite"></div>',
     "<script>",
     `${codeBlockScript}\n${scrollSpyScript}`,
