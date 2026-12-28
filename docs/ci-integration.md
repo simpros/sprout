@@ -32,7 +32,10 @@ project is unavailable, use the `include: remote` fallback documented in
 
 What the three jobs do:
 
-- `sprout-preview` (merge-request pipelines only): installs the pinned,
+- `sprout-preview` (merge-request pipelines only; skipped when the MR
+  changes only dependency manifests/lockfiles: `package.json`, `bun.lock`,
+  `bun.lockb`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` at any
+  directory depth): installs the pinned,
   checksum-verified `sprout` binary (version = component version), builds +
   pushes the app image (`CI_REGISTRY_IMAGE:<SHA>`) and — when `.sprout.yaml`
   sets `seed` — the seed image (commit-scoped `<SHA>-seed` tag rebuilt on
@@ -50,12 +53,15 @@ What the three jobs do:
   and commit-scoped seed tags from the project registry, using the same CI
   job token / credentials the push used. Missing tags and missing delete
   permission only warn (the forge expiration policy remains the backstop).
+  Stays in every MR pipeline (no `changes` filter) so teardown remains
+  available for package-only MRs and earlier deploys.
 - `sprout-reset` (manual, instant): `sprout ci reset` — wipe the preview
   database and redeploy + seed from scratch (data wiped). Press **Run** on it
   inside the MR pipeline for the reset *now* (GitLab has no
   description-edit → pipeline trigger, and a fresh "Run pipeline" arrives as
   `CI_PIPELINE_SOURCE=web`, which `sprout ci` refuses — so the instant path
-  lives inside the existing MR pipeline).
+  lives inside the existing MR pipeline). Skipped by the same package-only
+  rule as `sprout-preview` (a reset reuses the already built commit image).
 - Prerequisites owned by the component: dind service, registry login,
   `apk` packages. Adopters declare no packages and no Docker setup.
 

@@ -18,6 +18,14 @@ const REQUIRED_INPUTS = [
   "tail",
 ] as const;
 
+const PACKAGE_ONLY_REGEXP =
+  "^(?!(?:.*/)?(?:package\\.json|bun\\.lockb?|package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml)$).+";
+
+const NON_PACKAGE_CHANGE_RULE = {
+  if: "$CI_MERGE_REQUEST_IID",
+  changes: { regexp: PACKAGE_ONLY_REGEXP },
+};
+
 describe("preview component contract", () => {
   test("spec inputs are exactly the contract set (no dockerfile guards, no extra-args hatch)", () => {
     const { spec } = componentDocs();
@@ -101,10 +109,77 @@ describe("preview component contract", () => {
     const { jobs } = componentDocs();
     const stop = jobs["sprout-stop-preview"];
     expect(stop.when).toBe("manual");
+    // Stop has no changes filter: teardown exists in every MR pipeline,
+    // including package-only MRs and after an earlier deploy.
     expect(stop.rules).toEqual([{ if: "$CI_MERGE_REQUEST_IID" }]);
+    expect(stop.rules[0]).not.toHaveProperty("changes");
     expect(stop).not.toHaveProperty("allow_failure");
-    expect(stop.rules).toEqual(jobs["sprout-preview"].rules);
     expect(jobs["sprout-preview"]).not.toHaveProperty("allow_failure");
+  });
+
+  test("preview and reset skip package-only MRs via the same rule", () => {
+    const { jobs } = componentDocs();
+    const previewRules = jobs["sprout-preview"].rules;
+    const resetRules = jobs["sprout-reset"].rules;
+    expect(previewRules).toEqual([NON_PACKAGE_CHANGE_RULE]);
+    expect(resetRules).toEqual([NON_PACKAGE_CHANGE_RULE]);
+    expect(resetRules).toEqual(previewRules);
+    expect(Object.keys(previewRules[0]).sort()).toEqual(["changes", "if"]);
+    expect(Object.keys(previewRules[0].changes)).toEqual(["regexp"]);
+    expect(previewRules[0].if).toBe("$CI_MERGE_REQUEST_IID");
+  });
+
+  test("package-only regexp fits GitLab's 255-character pattern limit", () => {
+    const { jobs } = componentDocs();
+    const regexp = jobs["sprout-preview"].rules[0].changes.regexp as string;
+    expect(regexp.length).toBeLessThanOrEqual(255);
+  });
+
+  test("package-only regexp matches non-package paths and skips manifest/lockfile-only MRs", () => {
+    const { jobs } = componentDocs();
+    const source = jobs["sprout-preview"].rules[0].changes.regexp as string;
+    const matches = new RegExp(source);
+
+    const packageOnly = [
+      "package.json",
+      "apps/api/package.json",
+      "bun.lock",
+      "bun.lockb",
+      "package-lock.json",
+      "yarn.lock",
+      "pnpm-lock.yaml",
+      "packages/ui/bun.lock",
+    ];
+    for (const path of packageOnly) {
+      expect(matches.test(path), `${path} should NOT trigger a preview`).toBe(false);
+    }
+
+    const nonPackage = [
+      "src/app.ts",
+      "Dockerfile",
+      "docs/readme.md",
+      "README.md",
+      "bunfig.toml",
+      "package.json.bak",
+      "apps/api/src/x.ts",
+      "renovate.json",
+    ];
+    for (const path of nonPackage) {
+      expect(matches.test(path), `${path} should trigger a preview`).toBe(true);
+    }
+
+    for (const changedPaths of [
+      ["package.json", "bun.lock", "apps/api/package.json", "yarn.lock"],
+    ]) {
+      expect(changedPaths.some((path) => matches.test(path))).toBe(false);
+    }
+    for (const changedPaths of [
+      ["src/app.ts", "package.json"],
+      ["yarn.lock", "docs/readme.md"],
+      ["package.json", "renovate.json"],
+    ]) {
+      expect(changedPaths.some((path) => matches.test(path))).toBe(true);
+    }
   });
 
   test("manual reset never blocks pipeline success (#163 trap)", () => {
@@ -112,7 +187,7 @@ describe("preview component contract", () => {
     const reset = jobs["sprout-reset"];
     expect(reset.when).toBe("manual");
     expect(reset.allow_failure).toBe(true);
-    expect(reset.rules).toEqual([{ if: "$CI_MERGE_REQUEST_IID" }]);
+    expect(reset.rules).toEqual([NON_PACKAGE_CHANGE_RULE]);
     expect(reset.rules).toEqual(jobs["sprout-preview"].rules);
     expect(reset.interruptible).toBe(false);
     expect(reset.stage).toBe("$[[ inputs.stage ]]");
