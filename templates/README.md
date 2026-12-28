@@ -24,13 +24,19 @@ instance. The component declares three jobs:
 
 - `sprout-preview` — builds + pushes images, deploys, writes
   `PREVIEW_URL=` to the dotenv artifact that feeds `environment:url`.
+  Skipped when the MR changes only dependency manifests/lockfiles
+  (`package.json`, `bun.lock`, `bun.lockb`, `package-lock.json`,
+  `yarn.lock`, `pnpm-lock.yaml` at any directory depth).
 - `sprout-stop-preview` — `on_stop` teardown (environment Stop button, MR
   close/merge, `auto_stop_in` expiry), deleting the commit's app + seed
   registry tags after the preview is gone (best-effort; missing tags or
-  delete permission only warn).
+  delete permission only warn). Always present in every MR pipeline (no
+  `changes` filter) so teardown/Stop remains available for package-only
+  MRs and earlier deploys.
 - `sprout-reset` — manual one-click wipe + redeploy + seed
   (`sprout ci reset`, data wiped). Play it from the MR pipeline when you
-  want the reset *now*.
+  want the reset *now*. Skipped by the same package-only rule as
+  `sprout-preview`, since a reset reuses the already built commit image.
 
 CI variables (project or group settings):
 
@@ -58,6 +64,10 @@ inside the existing MR pipeline.
 
 Prerequisites on the GitLab side:
 
+- GitLab 19.2 or later. The component skips package-only MRs with
+  `rules:changes:regexp` (Ruby-regular-expression matching for changed
+  paths), which was introduced in GitLab 19.2; older instances reject the
+  pipeline configuration.
 - Merge-request pipelines (`CI_PIPELINE_SOURCE=merge_request_event`; the jobs
   gate on `$CI_MERGE_REQUEST_IID`). Branch pipelines are refused by the CLI
   with a named error.
@@ -88,6 +98,10 @@ unlike `--reseed`, which re-runs the seed against the existing database).
   pipeline's own pinned CLI version with the same inputs as
   `sprout-preview` (no Docker daemon needed — a reset reuses the already
   pushed images, so the job shares only the CLI install like the stop job).
+  Like `sprout-preview`, it is omitted from pipelines whose MR changes only
+  dependency manifests/lockfiles (`package.json`, `bun.lock`, `bun.lockb`,
+  `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` at any directory
+  depth).
 
 Why the manual job exists: the obvious GitLab instant answers are dead ends.
 A fresh "Run pipeline" from the UI arrives as `CI_PIPELINE_SOURCE=web`,
