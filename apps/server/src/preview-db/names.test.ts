@@ -51,6 +51,15 @@ describe("previewDbName / parsePreviewDatabaseName", () => {
     expect(() => assertPreviewDbName(tooLong)).not.toThrow();
   });
 
+  test("rejects names longer than PG_IDENT_MAX", () => {
+    const overSingle = "a".repeat(
+      PREVIEW_DB_NAME_MAX_SINGLE - "sprout_".length - "_pr1".length + 1,
+    );
+    const tooLong = previewDbName(overSingle, 1);
+    expect(tooLong.length).toBeGreaterThan(PREVIEW_DB_NAME_MAX_SINGLE);
+    expect(parsePreviewDatabaseName(tooLong)).toBeNull();
+  });
+
   test("single allows names up to PG_IDENT_MAX; dual stays on the companion budget", () => {
     const dualSlug = "a".repeat(PREVIEW_DB_NAME_MAX - "sprout_".length - "_pr1".length + 1);
     expect(validatePreviewIdentity(dualSlug, 1, "dual")).toBe("invalid_slug");

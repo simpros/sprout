@@ -99,6 +99,7 @@ export {
   type DataVolumeRef,
   dataVolumeName,
   parseDataVolumeName,
+  parsePrefixedName,
   parseSqliteVolumeName,
   previewContainerName,
   sqliteVolumeName,

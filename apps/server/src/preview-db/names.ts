@@ -1,5 +1,5 @@
 import { COMPANION_ROLE_SUFFIX, PG_IDENT_MAX, previewDbName } from "@sprout/preview-db";
-import { type DbRolesMode, SERVICE_NAME_RE } from "@sprout/preview-env";
+import { type DbRolesMode, parsePrefixedName, SERVICE_NAME_RE } from "@sprout/preview-env";
 
 export { previewDbName };
 
@@ -59,8 +59,7 @@ export function assertPreviewDbName(dbName: string): void {
 
 /** Same permissive budget as isPreviewDbName (see above): reads take no mode. */
 export function parsePreviewDatabaseName(datname: string): { slug: string; prId: number } | null {
-  const match = PREVIEW_DB_NAME_RE.exec(datname);
-  if (!match) return null;
   if (datname.length > PREVIEW_DB_NAME_MAX_SINGLE) return null;
-  return { slug: match[1]!, prId: Number(match[2]) };
+  const parsed = parsePrefixedName(datname, PREVIEW_DB_NAME_RE);
+  return parsed && { slug: parsed.slug, prId: parsed.prId };
 }
