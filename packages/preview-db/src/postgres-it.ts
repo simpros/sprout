@@ -18,9 +18,7 @@ type TempPostgres = {
   stop: () => Promise<void>;
 };
 
-export async function startTempPostgres(
-  containerName: string,
-): Promise<TempPostgres> {
+export async function startTempPostgres(containerName: string): Promise<TempPostgres> {
   const adminPassword = "admin-secret";
 
   const rm = Bun.spawn(["docker", "rm", "-f", containerName], {
@@ -54,10 +52,10 @@ export async function startTempPostgres(
   let adminUrl: string;
 
   try {
-    const portProc = Bun.spawn(
-      ["docker", "port", containerName, "5432/tcp"],
-      { stdout: "pipe", stderr: "pipe" },
-    );
+    const portProc = Bun.spawn(["docker", "port", containerName, "5432/tcp"], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
     const portOut = (await new Response(portProc.stdout).text()).trim();
     if ((await portProc.exited) !== 0) {
       throw new Error(`docker port failed: ${portOut}`);

@@ -1,28 +1,22 @@
+import { eq } from "drizzle-orm";
 import { t } from "elysia";
 import type { AuthContext } from "../auth/middleware.ts";
-import { generatePreviewAuthSecret, generateBasicPassword } from "../preview/auth.ts";
+import { previews } from "../infrastructure/db/schema.ts";
 import {
   authDenyLog,
+  generateBasicPassword,
+  generatePreviewAuthSecret,
   mintPreviewLinkToken,
+  PREVIEW_AUTH_COOKIE,
+  PREVIEW_AUTH_PATH,
   parseLinkExpiry,
   safeEqualSecret,
   shareableLink,
   verifyPreviewLinkToken,
-  PREVIEW_AUTH_COOKIE,
-  PREVIEW_AUTH_PATH,
 } from "../preview/auth.ts";
-import {
-  getPreviewRow,
-  type LifecycleDeps,
-} from "../preview/lifecycle.ts";
+import { getPreviewRow, type LifecycleDeps } from "../preview/lifecycle.ts";
 import { updatePreviewRow } from "../preview/row.ts";
-import { previews } from "../infrastructure/db/schema.ts";
-import { eq } from "drizzle-orm";
-import {
-  mapResult,
-  requirePreviewTarget,
-  requireReadablePreviewRow,
-} from "./result-map.ts";
+import { mapResult, requirePreviewTarget, requireReadablePreviewRow } from "./result-map.ts";
 
 export const accessQuery = t.Object({
   canonical_repo_id: t.String({ minLength: 1 }),
@@ -52,16 +46,11 @@ export function verifyPreviewAccess(deps: AccessDeps) {
     headers: Record<string, string | undefined>;
     set: { status?: number | string };
   }) => {
-    const host = firstForwardedHost(
-      headers["x-forwarded-host"] ?? headers.host ?? "",
-    ).split(":")[0] ?? "";
+    const host =
+      firstForwardedHost(headers["x-forwarded-host"] ?? headers.host ?? "").split(":")[0] ?? "";
     const uri = headers["x-forwarded-uri"] ?? "/";
     const proto = (headers["x-forwarded-proto"] ?? "https").split(",")[0]?.trim() || "https";
-    const deny = (
-      reason: string,
-      status: number,
-      identity?: { repo: string; prId: number },
-    ) => {
+    const deny = (reason: string, status: number, identity?: { repo: string; prId: number }) => {
       console.warn(
         authDenyLog({
           host,
@@ -174,16 +163,13 @@ export function verifyPreviewAccess(deps: AccessDeps) {
         reason: "missing",
       }),
     );
-    return new Response(
-      JSON.stringify({ error: "preview_auth_required", reason: "missing" }),
-      {
-        status: 401,
-        headers: {
-          "content-type": "application/json",
-          "www-authenticate": 'Basic realm="preview"',
-        },
+    return new Response(JSON.stringify({ error: "preview_auth_required", reason: "missing" }), {
+      status: 401,
+      headers: {
+        "content-type": "application/json",
+        "www-authenticate": 'Basic realm="preview"',
       },
-    );
+    });
   };
 }
 
@@ -263,11 +249,7 @@ export function revokePreviewAccess(deps: AccessDeps) {
     auth: AuthContext | null;
     set: { status?: number | string };
   }) => {
-    const target = requirePreviewTarget(
-      auth,
-      body.canonical_repo_id,
-      body.pr_id,
-    );
+    const target = requirePreviewTarget(auth, body.canonical_repo_id, body.pr_id);
     if (!target.ok) return mapResult(target, set);
     const row = await getPreviewRow(deps.db, target.value.repo, target.value.prId);
     if (!row || row.status === "removed") {

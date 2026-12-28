@@ -1,5 +1,5 @@
-import { createApiClient } from "@sprout/api-client";
 import { describe, expect, test } from "bun:test";
+import { createApiClient } from "@sprout/api-client";
 import { e2eConfig } from "./harness/config.ts";
 import {
   containerEnv,
@@ -97,11 +97,7 @@ describe.skipIf(!enabled)("sqlite preview lifecycle", () => {
       expect(data?.Name).toBe(volume);
       expect(await volumeExists(volume)).toBe(true);
 
-      await execInContainer(name, [
-        "sh",
-        "-c",
-        "echo sqlite-survives > /data/probe.txt",
-      ]);
+      await execInContainer(name, ["sh", "-c", "echo sqlite-survives > /data/probe.txt"]);
 
       const replaced = await client.v1.deploy.post({
         canonical_repo_id: e2eConfig.canonicalRepoId,

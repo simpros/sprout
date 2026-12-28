@@ -1,26 +1,16 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
 import { and, eq } from "drizzle-orm";
-import {
-  deriveRestrictedPassword,
-  companionRoleName,
-} from "@sprout/preview-db";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
-import { previews } from "../infrastructure/db/schema.ts";
-import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
 import type { HealthProbe } from "../app-deployment/health.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
+import { previews } from "../infrastructure/db/schema.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
-  bearer,
+  TEST_APP_IMAGE as APP_IMAGE,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
@@ -57,9 +47,7 @@ async function setup(options?: {
   testApp = await createTestApp({
     previewDb: fakePreviewDb,
     docker: fakeDocker,
-    replaceDeps: options?.seedTimeoutMs
-      ? { seedTimeoutMs: options.seedTimeoutMs }
-      : undefined,
+    replaceDeps: options?.seedTimeoutMs ? { seedTimeoutMs: options.seedTimeoutMs } : undefined,
     healthProbe: options?.healthProbe,
     healthClock: options?.healthClock,
   });
@@ -86,10 +74,7 @@ async function postDeploy(token: string, body: Record<string, unknown>) {
 describe("POST /v1/deploy seed image", () => {
   test("requires health block when seed_image is present", async () => {
     const { deployToken } = await setup();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ seed_image: SEED_IMAGE }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ seed_image: SEED_IMAGE }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toEqual({ error: "health_required_for_seed" });
     expect(fakePreviewDb!.created).toEqual([]);
@@ -117,9 +102,7 @@ describe("POST /v1/deploy seed image", () => {
     });
     const originalCreate = fakeDocker!.createAndStart.bind(fakeDocker);
     fakeDocker!.createAndStart = async (spec) => {
-      timeline.push(
-        spec.name.endsWith("-seed") ? "seed:create" : "app:create",
-      );
+      timeline.push(spec.name.endsWith("-seed") ? "seed:create" : "app:create");
       return originalCreate(spec);
     };
 
@@ -131,12 +114,7 @@ describe("POST /v1/deploy seed image", () => {
       }),
     );
     expect(res.settleStatus).toBe(200);
-    expect(timeline).toEqual([
-      "app:create",
-      "health:503",
-      "health:200",
-      "seed:create",
-    ]);
+    expect(timeline).toEqual(["app:create", "health:503", "health:200", "seed:create"]);
   });
 
   test("after-healthy hook: seed does not run when health times out", async () => {
@@ -167,9 +145,7 @@ describe("POST /v1/deploy seed image", () => {
       status: "failed",
       last_error: "health_timeout",
     });
-    expect(
-      fakeDocker!.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(0);
+    expect(fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(0);
   });
 
   test("runs one-shot seed after healthy app; gateway replaces colliding seed_env", async () => {
@@ -185,9 +161,7 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(res.settleStatus).toBe(200);
     expect(res.body.status).toBe("running");
-    expect(res.body.preview_url).toBe(
-      "https://pr-42.myapp.preview.example.com",
-    );
+    expect(res.body.preview_url).toBe("https://pr-42.myapp.preview.example.com");
 
     expect(fakeDocker!.pulls).toEqual([APP_IMAGE, SEED_IMAGE]);
     expect(fakeDocker!.creates).toHaveLength(2);
@@ -208,16 +182,12 @@ describe("POST /v1/deploy seed image", () => {
     ]);
     expect(fakePreviewDb!.restrictedEnsured).toEqual([]);
     expect(seedCreate.labels).toEqual({});
-    expect(
-      Object.prototype.hasOwnProperty.call(seedCreate, "entrypoint"),
-    ).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(seedCreate, "entrypoint")).toBe(false);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("running");
     expect(row?.seededAt).toMatch(/Z$/);
@@ -254,10 +224,7 @@ describe("POST /v1/deploy seed image", () => {
       "DATABASE_NAME=sprout_myapp_pr42",
     ];
     expect(fakeDocker!.creates[0]!.env).toEqual(expectedConnection);
-    expect(fakeDocker!.creates[1]!.env).toEqual([
-      "FIXTURE_SET=demo",
-      ...expectedConnection,
-    ]);
+    expect(fakeDocker!.creates[1]!.env).toEqual(["FIXTURE_SET=demo", ...expectedConnection]);
   });
 
   test("dual seed receives the companion PGAPP* keys like the app", async () => {
@@ -296,9 +263,7 @@ describe("POST /v1/deploy seed image", () => {
     const [seeded] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(seeded?.seededSeedImage).toBe(SEED_IMAGE);
     const createsAfterFirst = fakeDocker!.creates.length;
@@ -315,20 +280,13 @@ describe("POST /v1/deploy seed image", () => {
     expect(second.settleStatus).toBe(200);
     expect(second.body.status).toBe("running");
     expect(fakeDocker!.creates.length).toBe(createsAfterFirst + 1);
-    expect(
-      fakeDocker!.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(1);
-    expect(fakeDocker!.pulls.slice(pullsAfterFirst)).toEqual([
-      APP_IMAGE,
-      SEED_IMAGE,
-    ]);
+    expect(fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(1);
+    expect(fakeDocker!.pulls.slice(pullsAfterFirst)).toEqual([APP_IMAGE, SEED_IMAGE]);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.seededSeedImage).toBe(SEED_IMAGE);
   });
@@ -346,9 +304,7 @@ describe("POST /v1/deploy seed image", () => {
     const [seeded] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(seeded?.seededAt).toMatch(/Z$/);
     const appCreatesAfterFirst = fakeDocker!.creates.filter(
@@ -365,19 +321,15 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(second.settleStatus).toBe(200);
     expect(second.body.status).toBe("running");
-    expect(
-      fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42"),
-    ).toHaveLength(appCreatesAfterFirst);
-    expect(
-      fakeDocker!.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(2);
+    expect(fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42")).toHaveLength(
+      appCreatesAfterFirst,
+    );
+    expect(fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(2);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.seededAt).toMatch(/Z$/);
     expect(row?.containerId).toBe(seeded?.containerId);
@@ -385,10 +337,7 @@ describe("POST /v1/deploy seed image", () => {
 
   test("reseed without seed_image is rejected", async () => {
     const { deployToken } = await setup();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ reseed: true, health: healthBlock() }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ reseed: true, health: healthBlock() }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toEqual({ error: "seed_image_required_for_reseed" });
   });
@@ -432,9 +381,7 @@ describe("POST /v1/deploy seed image", () => {
     const [failedRow] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(failedRow?.seededAt).toBeNull();
     expect(failedRow?.containerId).toBe("fake-1");
@@ -447,19 +394,13 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(resume.settleStatus).toBe(200);
     expect(resume.body.status).toBe("running");
-    expect(
-      fakeDocker.creates.filter((c) => c.name === "sprout-myapp-pr-42"),
-    ).toHaveLength(1);
-    expect(
-      fakeDocker.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(3);
+    expect(fakeDocker.creates.filter((c) => c.name === "sprout-myapp-pr-42")).toHaveLength(1);
+    expect(fakeDocker.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(3);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.seededAt).toMatch(/Z$/);
   });
@@ -488,12 +429,8 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(second.settleStatus).toBe(200);
     expect(second.body.status).toBe("running");
-    expect(
-      fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42"),
-    ).toHaveLength(2);
-    expect(
-      fakeDocker!.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(2);
+    expect(fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42")).toHaveLength(2);
+    expect(fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(2);
   });
 
   test("reseed pull failure keeps seeded_at and restores running", async () => {
@@ -509,9 +446,7 @@ describe("POST /v1/deploy seed image", () => {
     const [seeded] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(seeded?.seededAt).toMatch(/Z$/);
 
@@ -538,16 +473,12 @@ describe("POST /v1/deploy seed image", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("running");
     expect(row?.seededAt).toBe(seeded?.seededAt);
     expect(row?.containerId).toBe(seeded?.containerId);
-    expect(
-      fakeDocker!.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(1);
+    expect(fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(1);
   });
 
   test("seed Docker ops failure marks failed and keeps app container", async () => {
@@ -576,9 +507,7 @@ describe("POST /v1/deploy seed image", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("failed");
     expect(row?.seededAt).toBeNull();
@@ -637,18 +566,14 @@ describe("POST /v1/deploy seed image", () => {
       const [row] = await testApp!.db
         .select()
         .from(previews)
-        .where(
-          and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-        )
+        .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
         .limit(1);
       expect(row?.status).toBe("failed");
       expect(row?.seededAt).toBeNull();
       expect(row?.containerId).toBe("fake-1");
       expect(row?.seedLog).toBeNull();
       expect(fakeDocker!.running.has("sprout-myapp-pr-42")).toBe(true);
-      expect(warns.some((args) => args[0] === "seed:failed" && args[1] === 7)).toBe(
-        true,
-      );
+      expect(warns.some((args) => args[0] === "seed:failed" && args[1] === 7)).toBe(true);
     } finally {
       warnSpy.mockRestore();
     }
@@ -677,11 +602,7 @@ describe("POST /v1/deploy seed image", () => {
         last_error: "seed_failed",
         last_error_detail: "timeout",
       });
-      expect(
-        warns.some(
-          (args) => args[0] === "seed:failed" && args[1] === "timeout",
-        ),
-      ).toBe(true);
+      expect(warns.some((args) => args[0] === "seed:failed" && args[1] === "timeout")).toBe(true);
       expect(fakeDocker!.running.has("sprout-myapp-pr-42")).toBe(true);
     } finally {
       warnSpy.mockRestore();
@@ -722,19 +643,13 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(retry.settleStatus).toBe(200);
     expect(retry.body.status).toBe("running");
-    expect(
-      fakeDocker.creates.filter((c) => c.name === "sprout-myapp-pr-42"),
-    ).toHaveLength(1);
-    expect(
-      fakeDocker.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(2);
+    expect(fakeDocker.creates.filter((c) => c.name === "sprout-myapp-pr-42")).toHaveLength(1);
+    expect(fakeDocker.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(2);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.seededAt).toMatch(/Z$/);
     expect(row?.containerId).toBe("fake-1");
@@ -764,16 +679,14 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(res.settleStatus).toBe(200);
     expect(res.body.status).toBe("running");
-    expect(
-      fakeDocker!.creates.slice(createsBefore).map((c) => c.name),
-    ).toEqual(["sprout-myapp-pr-42-seed"]);
+    expect(fakeDocker!.creates.slice(createsBefore).map((c) => c.name)).toEqual([
+      "sprout-myapp-pr-42-seed",
+    ]);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("running");
     expect(row?.seededAt).toMatch(/Z$/);
@@ -794,10 +707,7 @@ describe("POST /v1/deploy seed image", () => {
       seededAt: null,
     });
 
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ health: healthBlock() }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ health: healthBlock() }));
     expect(res.acceptStatus).toBe(202);
     expect(res.outcome).toBe("failed");
     expect(res.body).toMatchObject({
@@ -808,9 +718,7 @@ describe("POST /v1/deploy seed image", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("failed");
     expect(row?.lastError).toBe("seed_image_required_to_resume_seeding");
@@ -843,21 +751,17 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(second.settleStatus).toBe(200);
     expect(second.body.status).toBe("running");
-    expect(
-      fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42"),
-    ).toHaveLength(appCreatesAfterFirst);
-    const seedCreates = fakeDocker!.creates.filter((c) =>
-      c.name.endsWith("-seed"),
+    expect(fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42")).toHaveLength(
+      appCreatesAfterFirst,
     );
+    const seedCreates = fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"));
     expect(seedCreates).toHaveLength(2);
     expect(seedCreates[1]!.image).toBe(NEW_SEED);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.seededAt).toMatch(/Z$/);
     expect(row?.seededSeedImage).toBe(NEW_SEED);
@@ -887,9 +791,7 @@ describe("POST /v1/deploy seed image", () => {
     const [failedRow] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(failedRow?.seededAt).toBeNull();
     expect(failedRow?.seededSeedImage).toBe(SEED_IMAGE);
@@ -903,19 +805,13 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(retry.settleStatus).toBe(200);
     expect(retry.body.status).toBe("running");
-    expect(
-      fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42"),
-    ).toHaveLength(1);
-    expect(
-      fakeDocker!.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(3);
+    expect(fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42")).toHaveLength(1);
+    expect(fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(3);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.seededAt).toMatch(/Z$/);
     expect(row?.seededSeedImage).toBe(NEW_SEED);
@@ -945,19 +841,13 @@ describe("POST /v1/deploy seed image", () => {
     );
     expect(second.settleStatus).toBe(200);
     expect(second.body.status).toBe("running");
-    expect(
-      fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42"),
-    ).toHaveLength(2);
-    expect(
-      fakeDocker!.creates.filter((c) => c.name.endsWith("-seed")),
-    ).toHaveLength(2);
+    expect(fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42")).toHaveLength(2);
+    expect(fakeDocker!.creates.filter((c) => c.name.endsWith("-seed"))).toHaveLength(2);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.seededAt).toMatch(/Z$/);
     expect(row?.seededSeedImage).toBe(NEW_SEED);

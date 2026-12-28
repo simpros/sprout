@@ -1,22 +1,19 @@
 import {
-  dataVolumeName,
-  mailIntent,
-  requiresDatabase,
-  sqliteDatabaseUrl,
-  sqliteVolumeName,
   type DbProvider,
   type DbRolesMode,
   type DbSpec,
+  dataVolumeName,
   type MailSpec,
+  mailIntent,
   type PreviewEnvMap,
+  requiresDatabase,
+  sqliteDatabaseUrl,
+  sqliteVolumeName,
 } from "@sprout/preview-env";
-import type {
-  TraefikForwardAuth,
-  TraefikTls,
-} from "../app-deployment/labels.ts";
+import type { TraefikForwardAuth, TraefikTls } from "../app-deployment/labels.ts";
 import { mailConnectionEnv } from "../app-deployment/mail-env.ts";
+import { type AppDeployPg, pgConnectionEnv } from "../app-deployment/pg-env.ts";
 import type { Config, MailConfig, PreviewAuthConfig } from "../config.ts";
-import { pgConnectionEnv, type AppDeployPg } from "../app-deployment/pg-env.ts";
 import { previewDbName } from "../preview-db/names.ts";
 
 /**
@@ -42,9 +39,7 @@ export type PreviewMaterializationCtx = {
  * container inputs read only the context, so a dropped capability here
  * fails closed at the gate instead of silently opening previews.
  */
-export function buildMaterializationCtx(
-  config: Config,
-): PreviewMaterializationCtx {
+export function buildMaterializationCtx(config: Config): PreviewMaterializationCtx {
   const pg = config.postgres;
   return {
     traefikNetwork: config.traefikNetwork,
@@ -64,9 +59,7 @@ export function buildMaterializationCtx(
     ...(config.mail ? { mail: config.mail } : {}),
     ...(config.previewAuth ? { previewAuth: config.previewAuth } : {}),
     ...(config.traefikTls ? { traefikTls: config.traefikTls } : {}),
-    ...(config.traefikForwardAuth
-      ? { traefikForwardAuth: config.traefikForwardAuth }
-      : {}),
+    ...(config.traefikForwardAuth ? { traefikForwardAuth: config.traefikForwardAuth } : {}),
   };
 }
 
@@ -140,8 +133,7 @@ export function resolvePreviewPlan(
   },
 ): PreviewDbPlan {
   const appDataVolumes = (input.dataVolumePaths ?? []).map(
-    (path, index) =>
-      `${dataVolumeName(input.slug, input.prId, index)}:${path}`,
+    (path, index) => `${dataVolumeName(input.slug, input.prId, index)}:${path}`,
   );
   const dbName =
     input.dbName !== undefined
@@ -157,15 +149,11 @@ export function resolvePreviewPlan(
   // provider none rejects seeds, so its empty seedNetworks stay empty
   // instead of widening isolation for no benefit.
   const seedJoinsMailNet = input.spec.provider !== "none";
-  const withMail = (
-    base: Omit<PreviewDbPlan, "mailFrom">,
-  ): PreviewDbPlan => ({
+  const withMail = (base: Omit<PreviewDbPlan, "mailFrom">): PreviewDbPlan => ({
     ...base,
     gatewayEnv: [...base.gatewayEnv, ...mail.env],
     appNetworks: [...base.appNetworks, ...mail.networks],
-    seedNetworks: seedJoinsMailNet
-      ? [...base.seedNetworks, ...mail.networks]
-      : base.seedNetworks,
+    seedNetworks: seedJoinsMailNet ? [...base.seedNetworks, ...mail.networks] : base.seedNetworks,
     ...(mail.mailFrom !== undefined ? { mailFrom: mail.mailFrom } : {}),
   });
   if (input.spec.provider === "none") {
@@ -185,9 +173,7 @@ export function resolvePreviewPlan(
       provider: "sqlite",
       dbName,
       roles,
-      gatewayEnv: [
-        `${target}=${sqliteDatabaseUrl(input.spec.path, input.spec.file)}`,
-      ],
+      gatewayEnv: [`${target}=${sqliteDatabaseUrl(input.spec.path, input.spec.file)}`],
       volumes: [
         `${sqliteVolumeName(input.slug, input.prId)}:${input.spec.path}`,
         ...appDataVolumes,
@@ -199,9 +185,7 @@ export function resolvePreviewPlan(
   }
   const postgres = ctx.postgres;
   if (!postgres) {
-    throw new Error(
-      `postgres plan requested for ${dbName} without postgres config`,
-    );
+    throw new Error(`postgres plan requested for ${dbName} without postgres config`);
   }
   if (dbName == null) {
     throw new Error("postgres plan requested without a database name");
@@ -210,9 +194,7 @@ export function resolvePreviewPlan(
     provider: "postgres",
     dbName,
     roles,
-    gatewayEnv: [
-      ...pgConnectionEnv(postgres.pg, dbName, input.connectionEnv, roles),
-    ],
+    gatewayEnv: [...pgConnectionEnv(postgres.pg, dbName, input.connectionEnv, roles)],
     volumes: appDataVolumes,
     appNetworks: [ctx.traefikNetwork, postgres.network],
     seedNetworks: [postgres.network],

@@ -39,15 +39,9 @@ export function formatAccess(data: AccessResponse): string {
     ].join("\n");
   }
   if (data.auth === "link") {
-    return [
-      `Shareable link (expires ${data.expires_at}):`,
-      data.url,
-    ].join("\n");
+    return [`Shareable link (expires ${data.expires_at}):`, data.url].join("\n");
   }
-  return [
-    `Preview has no access gate (preview.auth is none):`,
-    data.preview_url,
-  ].join("\n");
+  return [`Preview has no access gate (preview.auth is none):`, data.preview_url].join("\n");
 }
 
 export function formatRevoked(data: RevokeResponse): string {
@@ -74,10 +68,7 @@ export async function fetchPreviewAccess(
   const result = readEden<AccessResponse>(response);
   if (!result.ok) return { ok: false, error: result.message };
   const data = result.data;
-  if (
-    data.auth === "link" &&
-    (data.expires_at as unknown) instanceof Date
-  ) {
+  if (data.auth === "link" && (data.expires_at as unknown) instanceof Date) {
     return {
       ok: true,
       value: {
@@ -106,19 +97,13 @@ export function printAccess(io: CliIo, data: AccessResponse): void {
   io.stdout(formatAccess(data));
 }
 
-export async function runAccess(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runAccess(tokens: string[], ctx: CliContext): Promise<number> {
   const flags = parseFlags(tokens, ["--repo", "--expires", "--revoke"]);
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
 
   const [prRaw, ...extra] = flags.value.rest;
   if (!prRaw || extra.length > 0) {
-    return fail(
-      ctx.deps.io,
-      "usage: sprout access <pr_id> [--expires 7d] [--revoke] [--repo URL]",
-    );
+    return fail(ctx.deps.io, "usage: sprout access <pr_id> [--expires 7d] [--revoke] [--repo URL]");
   }
   const prId = Number(prRaw);
   if (!Number.isInteger(prId) || prId <= 0) {
@@ -144,9 +129,7 @@ export async function runAccess(
   const access = await fetchPreviewAccess(ctx.client, {
     repo: repo.value,
     prId,
-    ...(flags.value.expires !== undefined
-      ? { expires: flags.value.expires }
-      : {}),
+    ...(flags.value.expires !== undefined ? { expires: flags.value.expires } : {}),
   });
   if (!access.ok) return fail(ctx.deps.io, access.error);
 

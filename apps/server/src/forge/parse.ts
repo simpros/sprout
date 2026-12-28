@@ -1,9 +1,6 @@
 import { forgeApiError } from "./types.ts";
 
-export function finiteIdsFromArray(
-  body: unknown,
-  field: "number" | "iid",
-): number[] {
+export function finiteIdsFromArray(body: unknown, field: "number" | "iid"): number[] {
   if (!Array.isArray(body)) {
     throw forgeApiError(
       field === "number"

@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
-import { previewContainerName } from "../preview/naming.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import { previewContainerName } from "../preview/naming.ts";
+import { DEFAULT_LOG_TAIL, MAX_LOG_TAIL } from "./preview-logs.ts";
 import {
   bearer,
   createTestApp,
@@ -15,7 +13,6 @@ import {
   TEST_APP_IMAGE,
   type TestApp,
 } from "./test-helpers.ts";
-import { DEFAULT_LOG_TAIL, MAX_LOG_TAIL } from "./preview-logs.ts";
 
 const OTHER_REPO = "https://github.com/org/other";
 const SEED_IMAGE = "ghcr.io/org/seed:test";
@@ -27,9 +24,7 @@ describe("GET /v1/previews/:id/logs", () => {
     await testApp?.cleanup();
   });
 
-  async function setup(opts?: {
-    waitResults?: Record<string, { exitCode: number } | "timeout">;
-  }) {
+  async function setup(opts?: { waitResults?: Record<string, { exitCode: number } | "timeout"> }) {
     const docker = createFakeDockerClient({
       exposedPorts: { [TEST_APP_IMAGE]: 3000 },
       waitResults: opts?.waitResults,
@@ -45,11 +40,7 @@ describe("GET /v1/previews/:id/logs", () => {
     };
   }
 
-  async function getLogs(
-    token: string,
-    prId: number,
-    query: Record<string, string> = {},
-  ) {
+  async function getLogs(token: string, prId: number, query: Record<string, string> = {}) {
     const qs = new URLSearchParams({
       canonical_repo_id: "https://github.com/org/repo",
       ...query,
@@ -64,11 +55,7 @@ describe("GET /v1/previews/:id/logs", () => {
 
   test("returns live app logs and empty seed after a successful deploy", async () => {
     const { deployToken, docker } = await setup();
-    const settled = await postDeployAndSettle(
-      testApp,
-      deployToken,
-      deployBody(),
-    );
+    const settled = await postDeployAndSettle(testApp, deployToken, deployBody());
     expect(settled.outcome).toBe("ready");
 
     docker.logs.set(previewContainerName("myapp", 42), "app line 1\napp line 2\n");
@@ -174,10 +161,7 @@ describe("GET /v1/previews/:id/logs", () => {
       .update(previews)
       .set({ status: "removing" })
       .where(
-        and(
-          eq(previews.canonicalRepoId, "https://github.com/org/repo"),
-          eq(previews.prId, 42),
-        ),
+        and(eq(previews.canonicalRepoId, "https://github.com/org/repo"), eq(previews.prId, 42)),
       );
     const res = await getLogs(deployToken, 42);
     expect(res.status).toBe(409);

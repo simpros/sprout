@@ -23,10 +23,7 @@ function parseEntry(entry: string): ParsedEntry | null {
 function stripQuotes(value: string): string {
   if (value.length >= 2) {
     const first = value[0];
-    if (
-      (first === '"' || first === "'") &&
-      value[value.length - 1] === first
-    ) {
+    if ((first === '"' || first === "'") && value[value.length - 1] === first) {
       return value.slice(1, -1);
     }
   }
@@ -126,12 +123,7 @@ function serializeEnv(byKey: Map<string, string>): string[] | undefined {
 function mergeLayers(input: MergeLayersInput): Result<Map<string, string>> {
   const byKey = new Map(Object.entries(input.yamlValues ?? {}));
   for (const file of input.files) {
-    const applied = applyDotenv(
-      byKey,
-      file.content,
-      file.pathLabel,
-      input.fileFlagLabel,
-    );
+    const applied = applyDotenv(byKey, file.content, file.pathLabel, input.fileFlagLabel);
     if (!applied.ok) return applied;
   }
   const flagsResult = applyFlagEntries(byKey, input.flags, input.flagLabel);
@@ -215,14 +207,7 @@ export function mergeAppEnv(
   flags: string[],
   expand?: EnvValueExpander,
 ): Result<string[] | undefined> {
-  return mergeEnvSurface(
-    yamlValues,
-    required,
-    dotenvFiles,
-    flags,
-    expand,
-    APP_ENV_LABELS,
-  );
+  return mergeEnvSurface(yamlValues, required, dotenvFiles, flags, expand, APP_ENV_LABELS);
 }
 
 export function mergeSeedEnv(
@@ -232,12 +217,5 @@ export function mergeSeedEnv(
   flags: string[],
   expand?: EnvValueExpander,
 ): Result<string[] | undefined> {
-  return mergeEnvSurface(
-    yamlValues,
-    required,
-    dotenvFiles,
-    flags,
-    expand,
-    SEED_ENV_LABELS,
-  );
+  return mergeEnvSurface(yamlValues, required, dotenvFiles, flags, expand, SEED_ENV_LABELS);
 }

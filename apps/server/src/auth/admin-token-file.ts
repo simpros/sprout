@@ -5,9 +5,7 @@ import { dirname } from "node:path";
 
 const DEFAULT_ADMIN_TOKEN_PATH = "admin-token";
 
-export function resolveAdminTokenPath(
-  env: NodeJS.ProcessEnv = process.env,
-): string {
+export function resolveAdminTokenPath(env: NodeJS.ProcessEnv = process.env): string {
   return env.SPROUT_ADMIN_TOKEN_PATH?.trim() || DEFAULT_ADMIN_TOKEN_PATH;
 }
 

@@ -1,8 +1,8 @@
-import { createApiClient } from "@sprout/api-client";
 import { describe, expect, test } from "bun:test";
 import { mkdtemp, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createApiClient } from "@sprout/api-client";
 import { e2eConfig } from "./harness/config.ts";
 import {
   containerMounts,
@@ -145,9 +145,7 @@ describe.skipIf(!enabled)("preview app-data volumes", () => {
     const name = previewAppContainerName(e2eConfig.slug, prId);
     const appImage = await buildAndPushNonRootImage();
 
-    const deployed = await client.v1.deploy.post(
-      deployInput(prId, hostname, appImage),
-    );
+    const deployed = await client.v1.deploy.post(deployInput(prId, hostname, appImage));
     expect(deployed.error).toBeNull();
     expect(deployed.status).toBe(202);
 
@@ -168,17 +166,12 @@ describe.skipIf(!enabled)("preview app-data volumes", () => {
         "echo data-survives > /data/documents/probe.txt",
       ]);
 
-      const replaced = await client.v1.deploy.post(
-        deployInput(prId, hostname, appImage),
-      );
+      const replaced = await client.v1.deploy.post(deployInput(prId, hostname, appImage));
       expect(replaced.error).toBeNull();
       expect(replaced.status).toBe(202);
       await pollRunning(client, prId);
 
-      const probe = await execInContainer(name, [
-        "cat",
-        "/data/documents/probe.txt",
-      ]);
+      const probe = await execInContainer(name, ["cat", "/data/documents/probe.txt"]);
       expect(probe.trim()).toBe("data-survives");
       expect(await volumeExists(volume)).toBe(true);
 
@@ -190,21 +183,16 @@ describe.skipIf(!enabled)("preview app-data volumes", () => {
       expect(tornForReset.status).toBe(200);
       expect(await volumeExists(volume)).toBe(false);
 
-      const reset = await client.v1.deploy.post(
-        deployInput(prId, hostname, appImage),
-      );
+      const reset = await client.v1.deploy.post(deployInput(prId, hostname, appImage));
       expect(reset.error).toBeNull();
       expect(reset.status).toBe(202);
       await pollRunning(client, prId);
       expect(await volumeExists(volume)).toBe(true);
 
-      const afterReset = await execInContainer(name, [
-        "cat",
-        "/data/documents/probe.txt",
-      ]).catch(() => null);
-      expect(afterReset === null || afterReset.trim() !== "data-survives").toBe(
-        true,
+      const afterReset = await execInContainer(name, ["cat", "/data/documents/probe.txt"]).catch(
+        () => null,
       );
+      expect(afterReset === null || afterReset.trim() !== "data-survives").toBe(true);
     } finally {
       const torn = await client.v1.teardown.post({
         canonical_repo_id: e2eConfig.canonicalRepoId,

@@ -11,9 +11,7 @@ const AUTH_KEY = "SPROUT_TELEMETRY_AUTH";
 // A value assignment is KEY= followed by a non-space value. Quoted and
 // unquoted variable references ($..., "${...}") are the documented wiring,
 // not values; everything else is a leak.
-const ASSIGNMENT = new RegExp(
-  `SPROUT_TELEMETRY_(?:ENDPOINT|AUTH)=(\\S+)`,
-);
+const ASSIGNMENT = new RegExp(`SPROUT_TELEMETRY_(?:ENDPOINT|AUTH)=(\\S+)`);
 const REFERENCE = /^\$|^["']\$/;
 
 async function trackedFiles(): Promise<string[]> {
@@ -34,14 +32,10 @@ describe("telemetry destination hygiene", () => {
   test("Dockerfile declares both ARGs empty and re-exports them as ENV", async () => {
     const text = await Bun.file(join(repoRoot, "Dockerfile")).text();
     for (const key of [ENDPOINT_KEY, AUTH_KEY]) {
-      const arg = text
-        .split("\n")
-        .find((line) => line.startsWith(`ARG ${key}=`));
+      const arg = text.split("\n").find((line) => line.startsWith(`ARG ${key}=`));
       expect(arg, `missing ARG ${key}`).toBe(`ARG ${key}=`);
       expect(
-        text
-          .split("\n")
-          .some((line) => line.startsWith(`ENV ${key}`)),
+        text.split("\n").some((line) => line.startsWith(`ENV ${key}`)),
         `missing ENV ${key}`,
       ).toBe(true);
     }
@@ -50,21 +44,16 @@ describe("telemetry destination hygiene", () => {
   });
 
   test("release.yml passes both values as build-args", async () => {
-    const text = await Bun.file(
-      join(repoRoot, ".github/workflows/release.yml"),
-    ).text();
+    const text = await Bun.file(join(repoRoot, ".github/workflows/release.yml")).text();
     const doc = Bun.YAML.parse(text) as {
       jobs: Record<string, { steps?: Array<Record<string, unknown>> }>;
     };
     const steps = doc.jobs.docker?.steps ?? [];
     const build = steps.find(
-      (step) =>
-        typeof step.uses === "string" &&
-        step.uses.startsWith("docker/build-push-action@"),
+      (step) => typeof step.uses === "string" && step.uses.startsWith("docker/build-push-action@"),
     );
     const buildArgs = String(
-      (build?.with as Record<string, unknown> | undefined)?.["build-args"] ??
-        "",
+      (build?.with as Record<string, unknown> | undefined)?.["build-args"] ?? "",
     );
     expect(buildArgs).toContain(ENDPOINT_KEY);
     expect(buildArgs).toContain(AUTH_KEY);

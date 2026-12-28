@@ -15,21 +15,21 @@ import type { BringUpPlan, PreviewPhaseMs } from "../preview/types.ts";
  */
 export type TelemetryDeployOutcome =
   | {
-    outcome: "running";
-    plan: BringUpPlan;
-    seeded: boolean;
-    durationMs: number;
-    phaseMs: PreviewPhaseMs;
-  }
+      outcome: "running";
+      plan: BringUpPlan;
+      seeded: boolean;
+      durationMs: number;
+      phaseMs: PreviewPhaseMs;
+    }
   | {
-    outcome: "failed";
-    plan: BringUpPlan;
-    seeded: boolean;
-    durationMs: number;
-    phaseMs: PreviewPhaseMs;
-    failureClass: string | null;
-    failureFamily: string | null;
-  };
+      outcome: "failed";
+      plan: BringUpPlan;
+      seeded: boolean;
+      durationMs: number;
+      phaseMs: PreviewPhaseMs;
+      failureClass: string | null;
+      failureFamily: string | null;
+    };
 
 /** Deploy-path hook: runAsyncDeploy reports through this, never the reporter. */
 export type TelemetryDeployHook = {

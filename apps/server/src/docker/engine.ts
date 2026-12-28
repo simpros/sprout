@@ -1,17 +1,10 @@
-import {
-  parsePreviewContainerName,
-  toCatalogContainer,
-} from "../preview/naming.ts";
-import type {
-  CatalogContainer,
-  ContainerCreateSpec,
-  PreviewDocker,
-} from "./port.ts";
+import { parsePreviewContainerName, toCatalogContainer } from "../preview/naming.ts";
 import {
   imageNameWithoutTagOrDigest,
-  xRegistryAuthHeader,
   type RegistryPullAuth,
+  xRegistryAuthHeader,
 } from "../registry-auth.ts";
+import type { CatalogContainer, ContainerCreateSpec, PreviewDocker } from "./port.ts";
 
 export type DockerEngineOptions = {
   socketPath?: string;
@@ -91,8 +84,7 @@ function assertPullStreamOk(body: string, image: string): void {
     };
     const message =
       (typeof row.error === "string" && row.error) ||
-      (typeof row.errorDetail?.message === "string" &&
-        row.errorDetail.message) ||
+      (typeof row.errorDetail?.message === "string" && row.errorDetail.message) ||
       null;
     if (message) {
       throw new Error(`Docker pull ${image} failed: ${message}`);
@@ -100,9 +92,7 @@ function assertPullStreamOk(body: string, image: string): void {
   }
 }
 
-export function createDockerEngineClient(
-  options: DockerEngineOptions = {},
-): PreviewDocker {
+export function createDockerEngineClient(options: DockerEngineOptions = {}): PreviewDocker {
   const socketPath = options.socketPath ?? "/var/run/docker.sock";
   const fetchImpl = options.fetch ?? fetch;
   const registryPullAuth: RegistryPullAuth = options.registryPullAuth ?? {
@@ -120,10 +110,9 @@ export function createDockerEngineClient(
   }
 
   async function removeByName(name: string): Promise<void> {
-    const res = await engine(
-      `/containers/${encodeURIComponent(name)}?force=true`,
-      { method: "DELETE" },
-    );
+    const res = await engine(`/containers/${encodeURIComponent(name)}?force=true`, {
+      method: "DELETE",
+    });
     if (res.status !== 204 && res.status !== 404) {
       const body = await res.text();
       throw new Error(`Docker remove ${name} failed: ${res.status} ${body}`);
@@ -157,9 +146,7 @@ export function createDockerEngineClient(
       });
       if (!res.ok) {
         const body = await res.text();
-        throw new Error(
-          `Docker inspect image ${image} failed: ${res.status} ${body}`,
-        );
+        throw new Error(`Docker inspect image ${image} failed: ${res.status} ${body}`);
       }
       return firstExposedPortFromInspect((await res.json()) as ImageInspect);
     },
@@ -177,22 +164,17 @@ export function createDockerEngineClient(
       if (res.status === 409) return;
       if (!res.ok) {
         const body = await res.text();
-        throw new Error(
-          `Docker create volume ${name} failed: ${res.status} ${body}`,
-        );
+        throw new Error(`Docker create volume ${name} failed: ${res.status} ${body}`);
       }
     },
 
     async removeVolume(name) {
-      const res = await engine(
-        `/volumes/${encodeURIComponent(name)}?force=true`,
-        { method: "DELETE" },
-      );
+      const res = await engine(`/volumes/${encodeURIComponent(name)}?force=true`, {
+        method: "DELETE",
+      });
       if (res.status !== 204 && res.status !== 404) {
         const body = await res.text();
-        throw new Error(
-          `Docker remove volume ${name} failed: ${res.status} ${body}`,
-        );
+        throw new Error(`Docker remove volume ${name} failed: ${res.status} ${body}`);
       }
     },
 
@@ -222,50 +204,41 @@ export function createDockerEngineClient(
       for (const n of spec.networkNames) {
         endpoints[n!] = {};
       }
-      const createRes = await engine(
-        `/containers/create?name=${encodeURIComponent(spec.name)}`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            Image: spec.image,
-            Env: spec.env,
-            Labels: spec.labels,
-            ...(spec.cmd !== undefined ? { Cmd: spec.cmd } : {}),
-            ...(spec.volumes !== undefined && spec.volumes.length > 0
-              ? { HostConfig: { Binds: spec.volumes } }
-              : {}),
-            NetworkingConfig: {
-              EndpointsConfig: endpoints,
-            },
-          }),
-        },
-      );
+      const createRes = await engine(`/containers/create?name=${encodeURIComponent(spec.name)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          Image: spec.image,
+          Env: spec.env,
+          Labels: spec.labels,
+          ...(spec.cmd !== undefined ? { Cmd: spec.cmd } : {}),
+          ...(spec.volumes !== undefined && spec.volumes.length > 0
+            ? { HostConfig: { Binds: spec.volumes } }
+            : {}),
+          NetworkingConfig: {
+            EndpointsConfig: endpoints,
+          },
+        }),
+      });
       if (!createRes.ok) {
         const body = await createRes.text();
-        throw new Error(
-          `Docker create ${spec.name} failed: ${createRes.status} ${body}`,
-        );
+        throw new Error(`Docker create ${spec.name} failed: ${createRes.status} ${body}`);
       }
       const { Id: id } = (await createRes.json()) as { Id: string };
 
       try {
-        const startRes = await engine(
-          `/containers/${encodeURIComponent(id)}/start`,
-          { method: "POST" },
-        );
+        const startRes = await engine(`/containers/${encodeURIComponent(id)}/start`, {
+          method: "POST",
+        });
         if (!startRes.ok && startRes.status !== 304) {
           const body = await startRes.text();
-          throw new Error(
-            `Docker start ${spec.name} failed: ${startRes.status} ${body}`,
-          );
+          throw new Error(`Docker start ${spec.name} failed: ${startRes.status} ${body}`);
         }
         return { id };
       } catch (err) {
         try {
           await removeByName(spec.name);
-        } catch {
-        }
+        } catch {}
         throw err;
       }
     },
@@ -274,21 +247,17 @@ export function createDockerEngineClient(
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await engine(
-          `/containers/${encodeURIComponent(containerId)}/wait`,
-          { method: "POST", signal: controller.signal },
-        );
+        const res = await engine(`/containers/${encodeURIComponent(containerId)}/wait`, {
+          method: "POST",
+          signal: controller.signal,
+        });
         if (!res.ok) {
           const body = await res.text();
-          throw new Error(
-            `Docker wait ${containerId} failed: ${res.status} ${body}`,
-          );
+          throw new Error(`Docker wait ${containerId} failed: ${res.status} ${body}`);
         }
         const payload = (await res.json()) as { StatusCode?: number };
         if (typeof payload.StatusCode !== "number") {
-          throw new Error(
-            `Docker wait ${containerId} returned no StatusCode`,
-          );
+          throw new Error(`Docker wait ${containerId} returned no StatusCode`);
         }
         return { timedOut: false, exitCode: payload.StatusCode };
       } catch (err) {
@@ -302,24 +271,19 @@ export function createDockerEngineClient(
     },
 
     async containerIpOnNetwork(containerId, networkName) {
-      const res = await engine(
-        `/containers/${encodeURIComponent(containerId)}/json`,
-        { method: "GET" },
-      );
+      const res = await engine(`/containers/${encodeURIComponent(containerId)}/json`, {
+        method: "GET",
+      });
       if (!res.ok) {
         const body = await res.text();
-        throw new Error(
-          `Docker inspect ${containerId} failed: ${res.status} ${body}`,
-        );
+        throw new Error(`Docker inspect ${containerId} failed: ${res.status} ${body}`);
       }
       const inspect = (await res.json()) as {
         NetworkSettings?: {
           Networks?: Record<string, { IPAddress?: string }>;
         };
       };
-      const ip =
-        inspect.NetworkSettings?.Networks?.[networkName]?.IPAddress?.trim() ??
-        "";
+      const ip = inspect.NetworkSettings?.Networks?.[networkName]?.IPAddress?.trim() ?? "";
       return ip === "" ? null : ip;
     },
 
@@ -331,16 +295,13 @@ export function createDockerEngineClient(
         follow: "0",
         tail: String(options.tail),
       });
-      const res = await engine(
-        `/containers/${encodeURIComponent(nameOrId)}/logs?${qs}`,
-        { method: "GET" },
-      );
+      const res = await engine(`/containers/${encodeURIComponent(nameOrId)}/logs?${qs}`, {
+        method: "GET",
+      });
       if (res.status === 404) return null;
       if (!res.ok) {
         const body = await res.text();
-        throw new Error(
-          `Docker logs ${nameOrId} failed: ${res.status} ${body}`,
-        );
+        throw new Error(`Docker logs ${nameOrId} failed: ${res.status} ${body}`);
       }
       return demuxDockerLogs(new Uint8Array(await res.arrayBuffer()));
     },

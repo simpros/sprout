@@ -1,7 +1,7 @@
 import type { CliDeps, CliIo } from "../context.ts";
 import type { Result } from "../result.ts";
-import type { DeploySettled } from "./deploy-outcome.ts";
 import type { CiIdentity } from "./ci-identity.ts";
+import type { DeploySettled } from "./deploy-outcome.ts";
 import {
   fetchFor as fetchFn,
   githubHeaders as githubWriteHeaders,
@@ -44,9 +44,7 @@ export function buildPreviewNote(input: {
       `- Access: basic auth username \`${input.credential.username}\` password \`${input.credential.password}\``,
     );
   } else if (input.gatedLink) {
-    lines.push(
-      `- Access: gated — reviewers need a link: \`sprout access ${input.prId}\``,
-    );
+    lines.push(`- Access: gated — reviewers need a link: \`sprout access ${input.prId}\``);
   }
   if (input.expiresAt) lines.push(`- Expires: ${input.expiresAt}`);
   const short = shortSha(input.sha);
@@ -58,10 +56,7 @@ export function buildPreviewNote(input: {
   return lines.join("\n");
 }
 
-export function buildTeardownNote(input: {
-  prId: number;
-  sha?: string;
-}): string {
+export function buildTeardownNote(input: { prId: number; sha?: string }): string {
   const lines = [
     SPROUT_NOTE_MARKER,
     "🌱 **Sprout preview removed**",
@@ -75,16 +70,9 @@ export function buildTeardownNote(input: {
   return lines.join("\n");
 }
 
-export function resolveResetActor(
-  env: NodeJS.ProcessEnv,
-  forge: "gitlab" | "github",
-): string {
+export function resolveResetActor(env: NodeJS.ProcessEnv, forge: "gitlab" | "github"): string {
   if (forge === "github") {
-    return (
-      env.GITHUB_TRIGGERING_ACTOR?.trim() ||
-      env.GITHUB_ACTOR?.trim() ||
-      "ci"
-    );
+    return env.GITHUB_TRIGGERING_ACTOR?.trim() || env.GITHUB_ACTOR?.trim() || "ci";
   }
   return env.GITLAB_USER_LOGIN?.trim() || env.CI_COMMIT_AUTHOR?.trim() || "ci";
 }
@@ -108,9 +96,7 @@ type GithubTarget = {
 
 type ForgeTarget = GitlabTarget | GithubTarget;
 
-type ForgeTargetResolution =
-  | { skipped: true }
-  | { skipped: false; target: ForgeTarget };
+type ForgeTargetResolution = { skipped: true } | { skipped: false; target: ForgeTarget };
 
 function repoPathFromCanonical(repo: string, host: string): string | null {
   try {
@@ -131,9 +117,7 @@ function resolveForgeTarget(
     const pat = env.GITLAB_TOKEN?.trim();
     const token = pat || jobToken || "";
     if (!token) return { ok: true, value: { skipped: true } };
-    const base = stripTrailingSlash(
-      env.CI_API_V4_URL?.trim() || "https://gitlab.com/api/v4",
-    );
+    const base = stripTrailingSlash(env.CI_API_V4_URL?.trim() || "https://gitlab.com/api/v4");
     const projectId = env.CI_PROJECT_ID?.trim();
     const projectPath = env.CI_PROJECT_PATH?.trim();
     let project: string | null = null;
@@ -144,8 +128,7 @@ function resolveForgeTarget(
     } else {
       return {
         ok: false,
-        error:
-          "cannot derive GitLab project path (set CI_PROJECT_ID or CI_PROJECT_PATH)",
+        error: "cannot derive GitLab project path (set CI_PROJECT_ID or CI_PROJECT_PATH)",
       };
     }
     return {
@@ -166,12 +149,9 @@ function resolveForgeTarget(
 
   const token = env.GITHUB_TOKEN?.trim() || "";
   if (!token) return { ok: true, value: { skipped: true } };
-  const base = stripTrailingSlash(
-    env.GITHUB_API_URL?.trim() || "https://api.github.com",
-  );
+  const base = stripTrailingSlash(env.GITHUB_API_URL?.trim() || "https://api.github.com");
   const repoPath =
-    env.GITHUB_REPOSITORY?.trim() ||
-    repoPathFromCanonical(identity.repo, "github.com");
+    env.GITHUB_REPOSITORY?.trim() || repoPathFromCanonical(identity.repo, "github.com");
   if (!repoPath || !repoPath.includes("/")) {
     return {
       ok: false,
@@ -209,19 +189,14 @@ async function forgeRequest(
   return { ok: true, value: res };
 }
 
-async function parseNotesJson(
-  op: string,
-  res: Response,
-): Promise<Result<ForgeNote[]>> {
+async function parseNotesJson(op: string, res: Response): Promise<Result<ForgeNote[]>> {
   try {
     const data = (await res.json()) as Array<{ id?: unknown; body?: unknown }>;
     if (!Array.isArray(data)) return { ok: true, value: [] };
     return {
       ok: true,
       value: data.flatMap((n) =>
-        typeof n.id === "number" && typeof n.body === "string"
-          ? [{ id: n.id, body: n.body }]
-          : [],
+        typeof n.id === "number" && typeof n.body === "string" ? [{ id: n.id, body: n.body }] : [],
       ),
     };
   } catch {
@@ -244,15 +219,13 @@ function adapterForTarget(target: ForgeTarget): ForgeAdapter {
   if (target.forge === "gitlab") {
     const auth = { [target.tokenHeader]: target.token };
     const collection =
-      `${target.base}/projects/${target.project}` +
-      `/merge_requests/${target.iid}/notes`;
+      `${target.base}/projects/${target.project}` + `/merge_requests/${target.iid}/notes`;
     return {
       listOp: "GitLab notes list",
       writeOp: "GitLab note write",
       listBaseUrl: `${collection}?per_page=${NOTES_PER_PAGE}`,
       listHeaders: { ...auth },
-      writeUrl: (existingId) =>
-        existingId === null ? collection : `${collection}/${existingId}`,
+      writeUrl: (existingId) => (existingId === null ? collection : `${collection}/${existingId}`),
       writeMethod: (existingId) => (existingId === null ? "POST" : "PUT"),
       writeHeaders: { "Content-Type": "application/json", ...auth },
       hasMorePages: (headers, pageLength) => {
@@ -265,8 +238,7 @@ function adapterForTarget(target: ForgeTarget): ForgeAdapter {
     };
   }
   const headers = githubWriteHeaders(target.token);
-  const collection =
-    `${target.base}/repos/${target.repoPath}/issues/${target.prId}/comments`;
+  const collection = `${target.base}/repos/${target.repoPath}/issues/${target.prId}/comments`;
   return {
     listOp: "GitHub comments list",
     writeOp: "GitHub comment write",
@@ -301,18 +273,14 @@ async function findMarkedNoteId(
   adapter: ForgeAdapter,
 ): Promise<Result<number | null>> {
   for (let page = 1; page <= MAX_NOTE_PAGES; page++) {
-    const res = await forgeRequest(
-      doFetch,
-      adapter.listOp,
-      `${adapter.listBaseUrl}&page=${page}`,
-      { method: "GET", headers: adapter.listHeaders },
-    );
+    const res = await forgeRequest(doFetch, adapter.listOp, `${adapter.listBaseUrl}&page=${page}`, {
+      method: "GET",
+      headers: adapter.listHeaders,
+    });
     if (!res.ok) return res;
     const parsed = await parseNotesJson(adapter.listOp, res.value);
     if (!parsed.ok) return parsed;
-    const marked = parsed.value.find((n) =>
-      n.body.includes(SPROUT_NOTE_MARKER),
-    );
+    const marked = parsed.value.find((n) => n.body.includes(SPROUT_NOTE_MARKER));
     if (marked) return { ok: true, value: marked.id };
     if (!adapter.hasMorePages(res.value.headers, parsed.value.length)) {
       return { ok: true, value: null };

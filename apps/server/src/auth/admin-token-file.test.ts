@@ -2,10 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  persistAdminTokenFile,
-  resolveAdminTokenPath,
-} from "./admin-token-file.ts";
+import { persistAdminTokenFile, resolveAdminTokenPath } from "./admin-token-file.ts";
 
 describe("resolveAdminTokenPath", () => {
   test("defaults to well-known admin-token path", () => {
@@ -13,15 +10,15 @@ describe("resolveAdminTokenPath", () => {
   });
 
   test("uses SPROUT_ADMIN_TOKEN_PATH when set", () => {
-    expect(
-      resolveAdminTokenPath({ SPROUT_ADMIN_TOKEN_PATH: "/data/admin-token" }),
-    ).toBe("/data/admin-token");
+    expect(resolveAdminTokenPath({ SPROUT_ADMIN_TOKEN_PATH: "/data/admin-token" })).toBe(
+      "/data/admin-token",
+    );
   });
 
   test("does not derive path from SPROUT_STATE_DB_PATH", () => {
-    expect(
-      resolveAdminTokenPath({ SPROUT_STATE_DB_PATH: "/var/lib/sprout/data.db" }),
-    ).toBe("admin-token");
+    expect(resolveAdminTokenPath({ SPROUT_STATE_DB_PATH: "/var/lib/sprout/data.db" })).toBe(
+      "admin-token",
+    );
   });
 });
 

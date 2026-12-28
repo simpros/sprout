@@ -4,7 +4,9 @@ import { parseSproutYaml } from "./yaml.ts";
 describe("parseSproutYaml mail.from", () => {
   test("accepts string modes", () => {
     expect(
-      parseSproutYaml(`slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\nmail: enabled\n`),
+      parseSproutYaml(
+        `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\nmail: enabled\n`,
+      ),
     ).toMatchObject({ ok: true });
     expect(
       parseSproutYaml(`slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\nmail: none\n`),

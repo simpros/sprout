@@ -14,10 +14,8 @@ export function resolveEffectiveGovernanceMs(
   gateway: Pick<GovernanceConfig, "previewTtlMs" | "previewIdleMs">,
 ): EffectiveGovernanceMs {
   return {
-    ttlMs:
-      manifest?.ttlMs !== undefined ? manifest.ttlMs : gateway.previewTtlMs,
-    idleMs:
-      manifest?.idleMs !== undefined ? manifest.idleMs : gateway.previewIdleMs,
+    ttlMs: manifest?.ttlMs !== undefined ? manifest.ttlMs : gateway.previewTtlMs,
+    idleMs: manifest?.idleMs !== undefined ? manifest.idleMs : gateway.previewIdleMs,
   };
 }
 
@@ -42,10 +40,7 @@ export function resolvePreviewExpiry(input: {
   const ttlDeadline = input.ttlMs !== null ? base + input.ttlMs : null;
   const idleDeadline = input.idleMs !== null ? base + input.idleMs : null;
   if (ttlDeadline !== null || idleDeadline !== null) {
-    if (
-      ttlDeadline !== null &&
-      (idleDeadline === null || ttlDeadline <= idleDeadline)
-    ) {
+    if (ttlDeadline !== null && (idleDeadline === null || ttlDeadline <= idleDeadline)) {
       return { expiresAtMs: ttlDeadline, bound: "ttl" };
     }
     return { expiresAtMs: idleDeadline, bound: "idle" };
@@ -98,10 +93,7 @@ export function governanceStatus(
 ): GovernanceStatus {
   const byRepo = new Map<string, number>();
   for (const preview of previews) {
-    byRepo.set(
-      preview.canonicalRepoId,
-      (byRepo.get(preview.canonicalRepoId) ?? 0) + 1,
-    );
+    byRepo.set(preview.canonicalRepoId, (byRepo.get(preview.canonicalRepoId) ?? 0) + 1);
   }
   return { total: previews.length, byRepo };
 }

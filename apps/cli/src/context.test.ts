@@ -1,16 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   authedContext,
+  type CliDeps,
   isLocalGatewayHostname,
   requireToken,
   resolveAdminTokenPath,
-  type CliDeps,
 } from "./context.ts";
 
-function deps(
-  env: NodeJS.ProcessEnv,
-  overrides: Partial<CliDeps> = {},
-): CliDeps {
+function deps(env: NodeJS.ProcessEnv, overrides: Partial<CliDeps> = {}): CliDeps {
   return {
     env,
     cwd: "/",
@@ -42,15 +39,13 @@ describe("resolveAdminTokenPath", () => {
   });
 
   test("uses SPROUT_ADMIN_TOKEN_PATH when set", () => {
-    expect(
-      resolveAdminTokenPath({ SPROUT_ADMIN_TOKEN_PATH: "/data/admin-token" }),
-    ).toBe("/data/admin-token");
+    expect(resolveAdminTokenPath({ SPROUT_ADMIN_TOKEN_PATH: "/data/admin-token" })).toBe(
+      "/data/admin-token",
+    );
   });
 
   test("does not derive from SPROUT_STATE_DB_PATH", () => {
-    expect(
-      resolveAdminTokenPath({ SPROUT_STATE_DB_PATH: "/data/sprout.db" }),
-    ).toBe("admin-token");
+    expect(resolveAdminTokenPath({ SPROUT_STATE_DB_PATH: "/data/sprout.db" })).toBe("admin-token");
   });
 });
 
@@ -90,8 +85,7 @@ describe("requireToken", () => {
         deps(
           { SPROUT_ADMIN_TOKEN_PATH: "/data/admin-token" },
           {
-            readTextFile: async (path) =>
-              path === "/data/admin-token" ? "file-admin\n" : null,
+            readTextFile: async (path) => (path === "/data/admin-token" ? "file-admin\n" : null),
           },
         ),
       ),
@@ -112,10 +106,7 @@ describe("requireToken", () => {
   test("does not read admin token file against a remote URL", async () => {
     expect(
       await requireToken(
-        deps(
-          { SPROUT_URL: "https://sprout.example" },
-          { readTextFile: async () => "file-admin" },
-        ),
+        deps({ SPROUT_URL: "https://sprout.example" }, { readTextFile: async () => "file-admin" }),
       ),
     ).toEqual({ ok: false, error: "SPROUT_TOKEN is required" });
   });

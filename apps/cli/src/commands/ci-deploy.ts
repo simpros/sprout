@@ -1,15 +1,6 @@
 import type { ApiClient } from "@sprout/api-client";
-import {
-  requiresDatabase,
-  seedRequiresDatabaseMessage,
-} from "@sprout/preview-env";
-import {
-  defaultWriteTextFile,
-  fail,
-  loadYaml,
-  type CliContext,
-  type CliDeps,
-} from "../context.ts";
+import { requiresDatabase, seedRequiresDatabaseMessage } from "@sprout/preview-env";
+import { type CliContext, type CliDeps, defaultWriteTextFile, fail, loadYaml } from "../context.ts";
 import { parseFlags } from "../flags.ts";
 import type { Result } from "../result.ts";
 import type { SproutYaml } from "../yaml.ts";
@@ -17,9 +8,9 @@ import type { CiIdentity, CiPreviewIdentity } from "./ci-identity.ts";
 import {
   applyDeployEnv,
   buildDeployRequest,
+  type DeploySettled,
   postDeployAndWait,
   requireHealthWhenSeeding,
-  type DeploySettled,
 } from "./deploy-core.ts";
 import { warnForgeNote } from "./forge-note.ts";
 import { fetchPreviewLogs, parseTailFlag, printLogs } from "./logs.ts";
@@ -36,10 +27,7 @@ export type CiDeployPolicy = {
     yaml: SproutYaml,
     identity: CiPreviewIdentity,
   ) => Promise<Result<{ seedImage?: string }>>;
-  beforeDeploy?: (
-    client: ApiClient,
-    identity: CiPreviewIdentity,
-  ) => Promise<Result<unknown>>;
+  beforeDeploy?: (client: ApiClient, identity: CiPreviewIdentity) => Promise<Result<unknown>>;
   publishNote: (
     deps: CliDeps,
     identity: CiIdentity,
@@ -66,15 +54,13 @@ export async function runCiDeploy(
   ctx: CliContext,
   policy: CiDeployPolicy,
 ): Promise<number> {
-  const flags = parseFlags(tokens, policy.allowReseed
-    ? [...BASE_DEPLOY_FLAGS, "--reseed"]
-    : [...BASE_DEPLOY_FLAGS]);
+  const flags = parseFlags(
+    tokens,
+    policy.allowReseed ? [...BASE_DEPLOY_FLAGS, "--reseed"] : [...BASE_DEPLOY_FLAGS],
+  );
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
   if (flags.value.rest.length > 0) {
-    return fail(
-      ctx.deps.io,
-      `unexpected arguments: ${flags.value.rest.join(" ")}`,
-    );
+    return fail(ctx.deps.io, `unexpected arguments: ${flags.value.rest.join(" ")}`);
   }
 
   const tail = parseTailFlag(flags.value.tail);
@@ -82,23 +68,14 @@ export async function runCiDeploy(
   const tailN = tail.value ?? DEFAULT_CI_DEPLOY_TAIL;
 
   const dotenvRaw = flags.value.dotenvFile?.trim();
-  const dotenvFile =
-    dotenvRaw && dotenvRaw.length > 0
-      ? dotenvRaw
-      : DEFAULT_CI_DEPLOY_DOTENV_FILE;
-  const dotenvPath = dotenvFile.startsWith("/")
-    ? dotenvFile
-    : `${ctx.deps.cwd}/${dotenvFile}`;
+  const dotenvFile = dotenvRaw && dotenvRaw.length > 0 ? dotenvRaw : DEFAULT_CI_DEPLOY_DOTENV_FILE;
+  const dotenvPath = dotenvFile.startsWith("/") ? dotenvFile : `${ctx.deps.cwd}/${dotenvFile}`;
 
   const yaml = await loadYaml(ctx.deps);
   if (!yaml.ok) return fail(ctx.deps.io, yaml.error);
 
   // None previews have no database to reseed; fail before any image work.
-  if (
-    yaml.value.db != null &&
-    !requiresDatabase(yaml.value.db.provider) &&
-    flags.value.reseed
-  ) {
+  if (yaml.value.db != null && !requiresDatabase(yaml.value.db.provider) && flags.value.reseed) {
     return fail(ctx.deps.io, seedRequiresDatabaseMessage());
   }
 

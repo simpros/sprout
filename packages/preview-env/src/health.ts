@@ -42,9 +42,7 @@ export function healthIssueMessage(issue: HealthIssue): string {
 
 export function resolveHealthSpec(
   input?: HealthRequest,
-):
-  | { ok: true; value: HealthSpec }
-  | { ok: false; issue: HealthIssue } {
+): { ok: true; value: HealthSpec } | { ok: false; issue: HealthIssue } {
   if (!input) return { ok: true, value: { ...DEFAULT_HEALTH } };
 
   const intervalMs = parseDurationMs(input.interval);

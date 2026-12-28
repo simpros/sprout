@@ -59,13 +59,9 @@ function tlsDomainKeys(routerName: string): string[] {
   ];
 }
 
-const FORWARDAUTH_RESPONSE_HEADERS =
-  "Remote-User,Remote-Email,Remote-Groups";
+const FORWARDAUTH_RESPONSE_HEADERS = "Remote-User,Remote-Email,Remote-Groups";
 
-export function traefikRouterRule(input: {
-  hostname: string;
-  pathPrefix?: string;
-}): string {
+export function traefikRouterRule(input: { hostname: string; pathPrefix?: string }): string {
   const host = `Host(\`${input.hostname}\`)`;
   if (!input.pathPrefix) return host;
   return `${host} && PathPrefix(\`${input.pathPrefix}\`)`;
@@ -97,16 +93,13 @@ export function traefikLabels(input: {
       hostname,
       pathPrefix,
     }),
-    [`traefik.http.services.${routerName}.loadbalancer.server.port`]: String(
-      port,
-    ),
+    [`traefik.http.services.${routerName}.loadbalancer.server.port`]: String(port),
   };
   if (tls) {
     labels[`traefik.http.routers.${routerName}.tls`] = "true";
     labels[`traefik.http.routers.${routerName}.entrypoints`] = tls.entrypoints;
     if (tls.certResolver !== undefined) {
-      labels[`traefik.http.routers.${routerName}.tls.certresolver`] =
-        tls.certResolver;
+      labels[`traefik.http.routers.${routerName}.tls.certresolver`] = tls.certResolver;
     }
     if (tls.wildcard === true) {
       const domains = wildcardDomains(hostname);
@@ -121,33 +114,24 @@ export function traefikLabels(input: {
       basicAuth?.middleware,
       previewForwardAuth?.middleware,
     ].filter((name): name is string => name !== undefined);
-    labels[`traefik.http.routers.${routerName}.middlewares`] =
-      chain.join(",");
+    labels[`traefik.http.routers.${routerName}.middlewares`] = chain.join(",");
   }
   if (forwardAuth) {
     const { middleware, address } = forwardAuth;
-    labels[`traefik.http.middlewares.${middleware}.forwardauth.address`] =
-      address;
-    labels[
-      `traefik.http.middlewares.${middleware}.forwardauth.trustForwardHeader`
-    ] = "true";
-    labels[
-      `traefik.http.middlewares.${middleware}.forwardauth.authResponseHeaders`
-    ] = FORWARDAUTH_RESPONSE_HEADERS;
+    labels[`traefik.http.middlewares.${middleware}.forwardauth.address`] = address;
+    labels[`traefik.http.middlewares.${middleware}.forwardauth.trustForwardHeader`] = "true";
+    labels[`traefik.http.middlewares.${middleware}.forwardauth.authResponseHeaders`] =
+      FORWARDAUTH_RESPONSE_HEADERS;
   }
   if (basicAuth) {
     const { middleware, users } = basicAuth;
     labels[`traefik.http.middlewares.${middleware}.basicauth.users`] = users;
-    labels[`traefik.http.middlewares.${middleware}.basicauth.removeheader`] =
-      "true";
+    labels[`traefik.http.middlewares.${middleware}.basicauth.removeheader`] = "true";
   }
   if (previewForwardAuth) {
     const { middleware, address } = previewForwardAuth;
-    labels[`traefik.http.middlewares.${middleware}.forwardauth.address`] =
-      address;
-    labels[
-      `traefik.http.middlewares.${middleware}.forwardauth.trustForwardHeader`
-    ] = "true";
+    labels[`traefik.http.middlewares.${middleware}.forwardauth.address`] = address;
+    labels[`traefik.http.middlewares.${middleware}.forwardauth.trustForwardHeader`] = "true";
   }
   return labels;
 }
@@ -208,8 +192,7 @@ export function reservedKeyCollision(
   const effective = { ...preview, ...service?.labels };
   for (const key of Object.keys(effective)) {
     if (reserved.has(key)) {
-      const fromService =
-        service?.labels !== undefined && key in service.labels;
+      const fromService = service?.labels !== undefined && key in service.labels;
       return {
         manifestPath: fromService
           ? `preview.services[${service.index}].labels.${key}`

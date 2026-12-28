@@ -25,9 +25,7 @@ export type ContainerCreateSpec = {
   cmd?: string[];
 };
 
-export type ContainerWaitResult =
-  | { timedOut: false; exitCode: number }
-  | { timedOut: true };
+export type ContainerWaitResult = { timedOut: false; exitCode: number } | { timedOut: true };
 
 export type PreviewDocker = {
   pullImage(image: string): Promise<void>;
@@ -37,17 +35,8 @@ export type PreviewDocker = {
   createVolume(name: string): Promise<void>;
   removeVolume(name: string): Promise<void>;
   listVolumes(): Promise<string[]>;
-  waitForExit(
-    containerId: string,
-    timeoutMs: number,
-  ): Promise<ContainerWaitResult>;
-  containerIpOnNetwork(
-    containerId: string,
-    networkName: string,
-  ): Promise<string | null>;
-  containerLogs(
-    nameOrId: string,
-    options: { tail: number },
-  ): Promise<string | null>;
+  waitForExit(containerId: string, timeoutMs: number): Promise<ContainerWaitResult>;
+  containerIpOnNetwork(containerId: string, networkName: string): Promise<string | null>;
+  containerLogs(nameOrId: string, options: { tail: number }): Promise<string | null>;
   listPreviewContainers(): Promise<CatalogContainer[]>;
 };

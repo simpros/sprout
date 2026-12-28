@@ -18,10 +18,7 @@ export function resolveForgeKind(
   try {
     url = new URL(canonicalRepoId);
   } catch {
-    throw forgeApiError(
-      `Invalid canonical repo id: ${canonicalRepoId}`,
-      400,
-    );
+    throw forgeApiError(`Invalid canonical repo id: ${canonicalRepoId}`, 400);
   }
 
   const host = url.hostname.toLowerCase();

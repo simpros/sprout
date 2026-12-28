@@ -1,18 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, cpSync, appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SCRIPT = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "sync-gitlab-component.sh",
-);
-const TEMPLATES_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "templates",
-);
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "sync-gitlab-component.sh");
+const TEMPLATES_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "templates");
 
 function runScript(env: Record<string, string | undefined>) {
   return Bun.spawnSync(["bash", SCRIPT], {
@@ -36,9 +29,7 @@ function git(dir: string, args: string[]) {
     },
   });
   if (proc.exitCode !== 0) {
-    throw new Error(
-      `git ${args.join(" ")} failed: ${proc.stderr.toString().trim()}`,
-    );
+    throw new Error(`git ${args.join(" ")} failed: ${proc.stderr.toString().trim()}`);
   }
   return proc.stdout.toString().trim();
 }
@@ -66,10 +57,10 @@ function revParse(gitDir: string, rev: string): string {
 }
 
 function hasFile(gitDir: string, rev: string, path: string): boolean {
-  const proc = Bun.spawnSync(
-    ["git", "--git-dir", gitDir, "cat-file", "-e", `${rev}:${path}`],
-    { stdout: "pipe", stderr: "pipe" },
-  );
+  const proc = Bun.spawnSync(["git", "--git-dir", gitDir, "cat-file", "-e", `${rev}:${path}`], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
   return proc.exitCode === 0;
 }
 
@@ -146,9 +137,7 @@ describe("sync-gitlab-component.sh", () => {
     git(join(orphanSeed, "work"), ["push", "-q", "origin", "HEAD"]);
 
     const first = runScript(baseEnv);
-    expect(`${first.stdout.toString()} ${first.stderr.toString()}`).toContain(
-      "component sync ok",
-    );
+    expect(`${first.stdout.toString()} ${first.stderr.toString()}`).toContain("component sync ok");
     expect(first.exitCode).toBe(0);
     const published = showFile(remote, tag, "templates/preview.yml");
     expect(published).toContain(`default: "${tag}"`);

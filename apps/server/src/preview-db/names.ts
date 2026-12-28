@@ -1,5 +1,5 @@
 import { COMPANION_ROLE_SUFFIX, PG_IDENT_MAX, previewDbName } from "@sprout/preview-db";
-import { SERVICE_NAME_RE, type DbRolesMode } from "@sprout/preview-env";
+import { type DbRolesMode, SERVICE_NAME_RE } from "@sprout/preview-env";
 
 export { previewDbName };
 
@@ -11,10 +11,7 @@ export const PREVIEW_DB_NAME_MAX = PG_IDENT_MAX - COMPANION_ROLE_SUFFIX.length;
 /** Single mode has no _app suffix, so the full identifier budget applies. */
 export const PREVIEW_DB_NAME_MAX_SINGLE = PG_IDENT_MAX;
 
-export type IdentifierError =
-  | "invalid_slug"
-  | "invalid_pr_id"
-  | "invalid_service_name";
+export type IdentifierError = "invalid_slug" | "invalid_pr_id" | "invalid_service_name";
 
 function validateName(value: string, error: IdentifierError): IdentifierError | null {
   return SERVICE_NAME_RE.test(value) ? null : error;
@@ -42,8 +39,7 @@ export function validatePreviewIdentity(
   if (slugErr) return slugErr;
   const prErr = validatePrId(prId);
   if (prErr) return prErr;
-  const max =
-    roles === "single" ? PREVIEW_DB_NAME_MAX_SINGLE : PREVIEW_DB_NAME_MAX;
+  const max = roles === "single" ? PREVIEW_DB_NAME_MAX_SINGLE : PREVIEW_DB_NAME_MAX;
   if (previewDbName(slug, prId).length > max) {
     return "invalid_slug";
   }
@@ -52,10 +48,7 @@ export function validatePreviewIdentity(
 
 /** Reads take no mode: a row created while `single` may run to `PG_IDENT_MAX`, so list/teardown must accept the full budget or a later flip to `dual` strands it. */
 export function isPreviewDbName(dbName: string): boolean {
-  return (
-    PREVIEW_DB_NAME_RE.test(dbName) &&
-    dbName.length <= PREVIEW_DB_NAME_MAX_SINGLE
-  );
+  return PREVIEW_DB_NAME_RE.test(dbName) && dbName.length <= PREVIEW_DB_NAME_MAX_SINGLE;
 }
 
 export function assertPreviewDbName(dbName: string): void {
@@ -65,9 +58,7 @@ export function assertPreviewDbName(dbName: string): void {
 }
 
 /** Same permissive budget as isPreviewDbName (see above): reads take no mode. */
-export function parsePreviewDatabaseName(
-  datname: string,
-): { slug: string; prId: number } | null {
+export function parsePreviewDatabaseName(datname: string): { slug: string; prId: number } | null {
   const match = PREVIEW_DB_NAME_RE.exec(datname);
   if (!match) return null;
   if (datname.length > PREVIEW_DB_NAME_MAX_SINGLE) return null;

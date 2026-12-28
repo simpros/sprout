@@ -1,16 +1,8 @@
 #!/usr/bin/env bun
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  COMPOSE_E2E_ENV_PATH,
-  parseEnvFile,
-  requireComposeEnv,
-} from "./harness/config.ts";
-import {
-  composeDown,
-  composeUp,
-  waitForGateway,
-} from "./harness/stack.ts";
+import { COMPOSE_E2E_ENV_PATH, parseEnvFile, requireComposeEnv } from "./harness/config.ts";
+import { composeDown, composeUp, waitForGateway } from "./harness/stack.ts";
 
 const e2eDir = dirname(fileURLToPath(import.meta.url));
 

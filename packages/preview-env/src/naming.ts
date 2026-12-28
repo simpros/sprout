@@ -16,9 +16,7 @@ export function dataVolumeName(slug: string, prId: number, index: number): strin
 
 const SQLITE_VOLUME_RE = /^sprout-([a-zA-Z0-9]+)-pr-(\d+)-sqlite$/;
 
-export function parseSqliteVolumeName(
-  name: string,
-): { slug: string; prId: number } | null {
+export function parseSqliteVolumeName(name: string): { slug: string; prId: number } | null {
   const match = SQLITE_VOLUME_RE.exec(name);
   if (!match) return null;
   const prId = Number(match[2]);

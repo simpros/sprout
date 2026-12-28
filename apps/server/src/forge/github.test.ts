@@ -11,9 +11,7 @@ describe("createGitHubForge", () => {
       token: "gh-token",
       fetch: async (input) => {
         const url = String(input);
-        expect(url).toBe(
-          "https://api.github.com/repos/acme/widgets/pulls?state=open&per_page=100",
-        );
+        expect(url).toBe("https://api.github.com/repos/acme/widgets/pulls?state=open&per_page=100");
         return new Response(JSON.stringify(fixture), { status: 200 });
       },
     });
@@ -80,8 +78,7 @@ describe("createGitHubForge", () => {
   test("throws ForgeApiError when payload is not an array", async () => {
     const forge = createGitHubForge({
       token: "gh-token",
-      fetch: async () =>
-        new Response(JSON.stringify({ number: 1 }), { status: 200 }),
+      fetch: async () => new Response(JSON.stringify({ number: 1 }), { status: 200 }),
     });
 
     try {
@@ -139,14 +136,10 @@ describe("createGitHubForge", () => {
     const forge = createGitHubForge({
       token: "gh-token",
       fetch: async (input) => {
-        expect(String(input)).toContain(
-          "api.github.com/repos/acme/widgets/pulls",
-        );
+        expect(String(input)).toContain("api.github.com/repos/acme/widgets/pulls");
         return new Response(JSON.stringify([{ number: 5 }]), { status: 200 });
       },
     });
-    await expect(
-      forge.listOpenPrIds("https://www.github.com/acme/widgets"),
-    ).resolves.toEqual([5]);
+    await expect(forge.listOpenPrIds("https://www.github.com/acme/widgets")).resolves.toEqual([5]);
   });
 });

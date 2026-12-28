@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type DbRolesIssue,
   dbRolesIssueMessage,
   dbSpecIssueMessage,
   defaultDbSpec,
@@ -8,7 +9,6 @@ import {
   requiresDatabase,
   resolveDbRoles,
   sqliteDatabaseUrl,
-  type DbRolesIssue,
 } from "./db.ts";
 
 const _rolesIssueShape: DbRolesIssue = {
@@ -34,9 +34,7 @@ describe("parseDbSpec", () => {
   });
 
   test("parses a sqlite block", () => {
-    expect(
-      parseDbSpec({ provider: "sqlite", path: "/data", file: "app.db" }),
-    ).toEqual({
+    expect(parseDbSpec({ provider: "sqlite", path: "/data", file: "app.db" })).toEqual({
       ok: true,
       value: { provider: "sqlite", path: "/data", file: "app.db" },
     });
@@ -122,9 +120,9 @@ describe("parseDbSpec", () => {
       ok: false,
       issue: { code: "invalid_db_roles", roles: "triple" },
     });
-    expect(
-      dbSpecIssueMessage({ code: "invalid_db_roles", roles: "triple" }),
-    ).toBe('db.roles must be single or dual (got "triple")');
+    expect(dbSpecIssueMessage({ code: "invalid_db_roles", roles: "triple" })).toBe(
+      'db.roles must be single or dual (got "triple")',
+    );
   });
 });
 
@@ -135,20 +133,19 @@ describe("resolveDbRoles", () => {
       value: "single",
     });
     expect(
-      resolveDbRoles(
-        { provider: "postgres", path: "/data", file: "preview.db" },
-        { PGHOST: "H" },
-      ),
+      resolveDbRoles({ provider: "postgres", path: "/data", file: "preview.db" }, { PGHOST: "H" }),
     ).toEqual({ ok: true, value: "single" });
   });
 
   test("absent roles with a companion remap derives dual", () => {
-    expect(
-      resolveDbRoles(undefined, { PGAPPUSER: "APP_USER" }),
-    ).toEqual({ ok: true, value: "dual" });
-    expect(
-      resolveDbRoles(undefined, { PGAPPPASSWORD: "APP_PASS" }),
-    ).toEqual({ ok: true, value: "dual" });
+    expect(resolveDbRoles(undefined, { PGAPPUSER: "APP_USER" })).toEqual({
+      ok: true,
+      value: "dual",
+    });
+    expect(resolveDbRoles(undefined, { PGAPPPASSWORD: "APP_PASS" })).toEqual({
+      ok: true,
+      value: "dual",
+    });
   });
 
   test("explicit dual wins with or without a remap", () => {
@@ -176,9 +173,7 @@ describe("resolveDbRoles", () => {
       ok: false,
       issue: { code: "db_roles_conflict", key: "PGAPPUSER" },
     });
-    expect(
-      dbRolesIssueMessage({ code: "db_roles_conflict", key: "PGAPPUSER" }),
-    ).toBe(
+    expect(dbRolesIssueMessage({ code: "db_roles_conflict", key: "PGAPPUSER" })).toBe(
       "preview.env.PGAPPUSER conflicts with db.roles single (remove the remap or use db.roles dual)",
     );
   });
@@ -202,26 +197,21 @@ describe("resolveDbRoles", () => {
       ok: false,
       issue: { code: "db_roles_requires_provider", provider: "none" },
     });
-    expect(
-      dbRolesIssueMessage({ code: "db_roles_requires_provider", provider: "sqlite" }),
-    ).toBe('db.roles requires db.provider postgres (got "sqlite")');
+    expect(dbRolesIssueMessage({ code: "db_roles_requires_provider", provider: "sqlite" })).toBe(
+      'db.roles requires db.provider postgres (got "sqlite")',
+    );
   });
 
   test("no explicit roles on sqlite or none resolves single", () => {
     expect(
-      resolveDbRoles(
-        { provider: "sqlite", path: "/data", file: "preview.db" },
-        undefined,
-      ),
+      resolveDbRoles({ provider: "sqlite", path: "/data", file: "preview.db" }, undefined),
     ).toEqual({ ok: true, value: "single" });
   });
 });
 
 describe("sqlite connection string", () => {
   test("builds a file: URL from path and file", () => {
-    expect(sqliteDatabaseUrl("/data", "preview.db")).toBe(
-      "file:/data/preview.db",
-    );
+    expect(sqliteDatabaseUrl("/data", "preview.db")).toBe("file:/data/preview.db");
     expect(sqliteDatabaseUrl("/data", "app.db")).toBe("file:/data/app.db");
   });
 

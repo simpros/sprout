@@ -25,10 +25,7 @@ export type DeployOutcome =
 
 export function deployOutcome(data: DeploySnapshotFields): DeployOutcome {
   if (data.last_error) {
-    if (
-      typeof data.last_error_detail === "string" &&
-      data.last_error_detail.trim() !== ""
-    ) {
+    if (typeof data.last_error_detail === "string" && data.last_error_detail.trim() !== "") {
       return {
         kind: "failed",
         message: `${data.last_error}: ${data.last_error_detail.trim()}`,
@@ -44,12 +41,9 @@ export function deployOutcome(data: DeploySnapshotFields): DeployOutcome {
     typeof data.preview_url === "string" &&
     data.preview_url.length > 0
   ) {
-    const mailboxRaw =
-      typeof data.mailbox_url === "string" ? data.mailbox_url.trim() : "";
-    const fromRaw =
-      typeof data.mail_from === "string" ? data.mail_from.trim() : "";
-    const expiresRaw =
-      typeof data.expires_at === "string" ? data.expires_at.trim() : "";
+    const mailboxRaw = typeof data.mailbox_url === "string" ? data.mailbox_url.trim() : "";
+    const fromRaw = typeof data.mail_from === "string" ? data.mail_from.trim() : "";
+    const expiresRaw = typeof data.expires_at === "string" ? data.expires_at.trim() : "";
     return {
       kind: "ready",
       settled: {

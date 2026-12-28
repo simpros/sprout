@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createApiClient } from "@sprout/api-client";
-import { runCli, type CliDeps } from "../run.ts";
+import { type CliDeps, runCli } from "../run.ts";
 
 let stdout: string[] = [];
 let stderr: string[] = [];
@@ -15,9 +15,7 @@ preview:
   hostname: "pr-{pr_id}.example.com"
 `;
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? "/",
     readTextFile:

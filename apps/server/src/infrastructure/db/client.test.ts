@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runMigrations } from "../../scripts/migrate.ts";
 import { connectState } from "./client.ts";
 import { parseUnambiguousUtcMs } from "./instant.ts";
 import { apiTokens, previews, repos } from "./schema.ts";
-import { runMigrations } from "../../scripts/migrate.ts";
 
 let tmpDir: string;
 
@@ -106,12 +106,8 @@ describe("runMigrations", () => {
       expect(preview?.createdAt).toMatch(ISO_Z);
       expect(preview?.updatedAt).toMatch(ISO_Z);
 
-      expect(parseUnambiguousUtcMs(repo!.createdAt)).toBe(
-        Date.parse(repo!.createdAt),
-      );
-      expect(parseUnambiguousUtcMs(preview!.createdAt)).toBe(
-        Date.parse(preview!.createdAt),
-      );
+      expect(parseUnambiguousUtcMs(repo!.createdAt)).toBe(Date.parse(repo!.createdAt));
+      expect(parseUnambiguousUtcMs(preview!.createdAt)).toBe(Date.parse(preview!.createdAt));
 
       expect(parseUnambiguousUtcMs("2026-09-02 12:00:00")).toBeNull();
       expect(parseUnambiguousUtcMs("not-a-timestamp")).toBeNull();

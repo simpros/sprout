@@ -1,8 +1,6 @@
 // ADRs are maintainer internals and must never reach the consumer surface.
 export function isAdrPath(relPath: string): boolean {
-  return relPath
-    .split("/")
-    .some((segment) => segment.toLowerCase() === "adr");
+  return relPath.split("/").some((segment) => segment.toLowerCase() === "adr");
 }
 
 // Boundaries exclude `/` so `adr/` path segments never match as vocabulary.

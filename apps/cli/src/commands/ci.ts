@@ -1,9 +1,6 @@
 import type { CliContext } from "../context.ts";
 import { authedClient, fail } from "../context.ts";
-import {
-  resolveCiIdentity,
-  resolveCiPreviewIdentity,
-} from "./ci-identity.ts";
+import { resolveCiIdentity, resolveCiPreviewIdentity } from "./ci-identity.ts";
 import { runCiLogs } from "./ci-logs.ts";
 import { runCiPreview } from "./ci-preview.ts";
 import { runCiReseed } from "./ci-reseed.ts";
@@ -53,16 +50,9 @@ const CI_DEPLOY_COMMANDS = {
 } as const;
 
 /** Resolve identity before auth so outside-pipeline errors win over missing-token. */
-export async function runCi(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runCi(tokens: string[], ctx: CliContext): Promise<number> {
   const [subcommandToken = "", ...rest] = tokens;
-  if (
-    !subcommandToken ||
-    subcommandToken === "--help" ||
-    subcommandToken === "-h"
-  ) {
+  if (!subcommandToken || subcommandToken === "--help" || subcommandToken === "-h") {
     return printHelp(ctx);
   }
 

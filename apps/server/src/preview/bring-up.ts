@@ -4,19 +4,21 @@ import { resolvePreviewAccessLabels } from "../app-deployment/preview-auth.ts";
 import { extractPullDetail } from "../docker/pull-failure.ts";
 import { withDbNameLock } from "./locks.ts";
 import { markPreviewFailed, markStickyPreviewFailed } from "./mark-failed.ts";
+import type { Result } from "./result.ts";
+import {
+  needsBackendRemint,
+  type PreviewRow,
+  storedProvider,
+  updatePreviewRow,
+  utcIsoNow,
+} from "./row.ts";
 import {
   canSeedWithoutAppReplace,
   promoteAfterHealthy,
   resumeIncompleteSeed,
 } from "./seed-phase.ts";
-import type { Result } from "./result.ts";
-import {
-  updatePreviewRow,
-  utcIsoNow,
-  needsBackendRemint,
-  storedProvider,
-  type PreviewRow,
-} from "./row.ts";
+import { previewSnapshotFromRow } from "./snapshot.ts";
+import { timed } from "./timing.ts";
 import type {
   BringUpPlan,
   LifecycleDeps,
@@ -24,8 +26,6 @@ import type {
   PreviewSnapshot,
   ProvisionInput,
 } from "./types.ts";
-import { timed } from "./timing.ts";
-import { previewSnapshotFromRow } from "./snapshot.ts";
 
 const clearLastError = {
   lastError: null,
@@ -54,10 +54,7 @@ async function dropStaleDatabase(
   try {
     await deps.previewDb.forDrop(backend).dropDatabase(dbName);
   } catch (err) {
-    console.warn(
-      `stale ${backend} database drop failed for ${dbName}; continuing`,
-      err,
-    );
+    console.warn(`stale ${backend} database drop failed for ${dbName}; continuing`, err);
   }
 }
 
@@ -65,10 +62,7 @@ async function ensureDatabase(
   deps: LifecycleDeps,
   row: PreviewRow,
   input: ProvisionInput,
-): Promise<
-  | { ok: true; value: true }
-  | { ok: false; status: 500; error: PreviewFailureCode }
-> {
+): Promise<{ ok: true; value: true } | { ok: false; status: 500; error: PreviewFailureCode }> {
   const provider = input.plan.provider;
   const desiredDbName = input.plan.dbName;
   const remint = needsBackendRemint(row, provider);
@@ -122,16 +116,9 @@ async function failUnhealthyAttach(
   try {
     await deps.app.remove(row.slug, row.prId);
   } catch {
-    console.warn(
-      `preview container remove failed for ${row.slug} pr=${row.prId} after ${error}`,
-    );
+    console.warn(`preview container remove failed for ${row.slug} pr=${row.prId} after ${error}`);
   }
-  await markPreviewFailed(
-    deps.db,
-    row.canonicalRepoId,
-    row.prId,
-    error,
-  );
+  await markPreviewFailed(deps.db, row.canonicalRepoId, row.prId, error);
   return { ok: false, status: 500, error };
 }
 
@@ -275,12 +262,7 @@ async function attachAppContainer(
         previewAccess,
       }));
     } catch {
-      await markPreviewFailed(
-        deps.db,
-        row.canonicalRepoId,
-        row.prId,
-        "preview_app_deploy_failed",
-      );
+      await markPreviewFailed(deps.db, row.canonicalRepoId, row.prId, "preview_app_deploy_failed");
       return { ok: false, status: 500, error: "preview_app_deploy_failed" };
     }
 
@@ -322,11 +304,7 @@ async function attachThenPromote(
   const attached = await attachAppContainer(deps, row, input);
   if (!attached.ok) return attached;
   const starting = attached.value;
-  const promoted = await promoteAfterHealthy(
-    deps,
-    starting,
-    deployEphemerals(input),
-  );
+  const promoted = await promoteAfterHealthy(deps, starting, deployEphemerals(input));
   if (!promoted.ok) return promoted;
   return finishAfterPromote(deps, starting, input);
 }
@@ -342,12 +320,7 @@ async function ensureThenAttach(
       ? await timed(deps, "db", () => ensureDatabase(deps, row, input))
       : await ensureDatabase(deps, row, input);
   if (!ensured.ok) {
-    await markPreviewFailed(
-      deps.db,
-      row.canonicalRepoId,
-      row.prId,
-      ensured.error,
-    );
+    await markPreviewFailed(deps.db, row.canonicalRepoId, row.prId, ensured.error);
     return ensured;
   }
   return attachThenPromote(deps, row, input);
@@ -379,18 +352,10 @@ export async function pullImagesOutsideLock(
     pullImageOrFail(deps.app, input.appImage, "preview_app_pull_failed"),
   ];
   if (input.seed) {
-    pulls.push(
-      pullImageOrFail(deps.app, input.seed.image, "preview_seed_pull_failed"),
-    );
+    pulls.push(pullImageOrFail(deps.app, input.seed.image, "preview_seed_pull_failed"));
   }
   for (const service of input.services ?? []) {
-    pulls.push(
-      pullImageOrFail(
-        deps.app,
-        service.image,
-        "preview_service_pull_failed",
-      ),
-    );
+    pulls.push(pullImageOrFail(deps.app, service.image, "preview_service_pull_failed"));
   }
   const results = await Promise.all(pulls);
   for (const result of results) {
@@ -415,11 +380,7 @@ export async function completeBringUp(
           error: "preview_plan_conflict",
         };
       }
-      const seeded = await resumeIncompleteSeed(
-        deps,
-        row,
-        deployEphemerals(input),
-      );
+      const seeded = await resumeIncompleteSeed(deps, row, deployEphemerals(input));
       if (!seeded.ok) return seeded;
       return finishAfterPromote(deps, row, input);
     }

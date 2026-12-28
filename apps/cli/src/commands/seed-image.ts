@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { defaultRunCommand, type CliContext } from "../context.ts";
+import { type CliContext, defaultRunCommand } from "../context.ts";
 import type { Result } from "../result.ts";
 import type { SproutSeed } from "../yaml.ts";
 import { buildAndPush } from "./image-build.ts";
@@ -34,18 +34,13 @@ function splitTaggedImageRef(appImageRef: string): Result<string> {
   return { ok: true, value: appImageRef.slice(0, cut) };
 }
 
-export function resolveCommitSeedImageRef(
-  appImageRef: string,
-): Result<string> {
+export function resolveCommitSeedImageRef(appImageRef: string): Result<string> {
   const repo = splitTaggedImageRef(appImageRef);
   if (!repo.ok) return repo;
   return { ok: true, value: `${appImageRef}-seed` };
 }
 
-export function resolveContentSeedImageRef(
-  appImageRef: string,
-  shortHash: string,
-): Result<string> {
+export function resolveContentSeedImageRef(appImageRef: string, shortHash: string): Result<string> {
   const repo = splitTaggedImageRef(appImageRef);
   if (!repo.ok) return repo;
   return { ok: true, value: `${repo.value}:seed-${shortHash}` };
@@ -56,10 +51,7 @@ export async function readSeedContents(
   cwd: string,
   readFile: (path: string) => Promise<string | null>,
 ): Promise<Result<SeedContent[]>> {
-  const candidates = [
-    seed.dockerfile,
-    ...seed.inputs.filter((rel) => rel !== seed.dockerfile),
-  ];
+  const candidates = [seed.dockerfile, ...seed.inputs.filter((rel) => rel !== seed.dockerfile)];
   const out: SeedContent[] = [];
   for (const rel of candidates) {
     if (
@@ -87,10 +79,7 @@ export async function readSeedContents(
 }
 
 /** Any non-zero exit reads as not reusable, so the caller builds + pushes. */
-async function seedImageExists(
-  ctx: CliContext,
-  ref: string,
-): Promise<boolean> {
+async function seedImageExists(ctx: CliContext, ref: string): Promise<boolean> {
   const run = ctx.deps.runCommand ?? defaultRunCommand;
   try {
     const result = await run(["docker", "manifest", "inspect", ref], {
@@ -128,10 +117,7 @@ export async function resolveSeedTarget(
     readFile,
   );
   if (!contents.ok) return contents;
-  const ref = resolveContentSeedImageRef(
-    appImageRef,
-    shortSeedHash(contents.value),
-  );
+  const ref = resolveContentSeedImageRef(appImageRef, shortSeedHash(contents.value));
   if (!ref.ok) return ref;
   return { ok: true, value: { ref: ref.value, allowReuse: true } };
 }
@@ -143,12 +129,7 @@ export async function ensureSeedImage(
   seed: SproutSeed,
   appImageRef: string,
 ): Promise<Result<EnsuredSeedImage>> {
-  const target = await resolveSeedTarget(
-    seed,
-    appImageRef,
-    ctx.deps.cwd,
-    ctx.deps.readTextFile,
-  );
+  const target = await resolveSeedTarget(seed, appImageRef, ctx.deps.cwd, ctx.deps.readTextFile);
   if (!target.ok) return target;
   const { ref, allowReuse } = target.value;
   if (allowReuse && (await seedImageExists(ctx, ref))) {

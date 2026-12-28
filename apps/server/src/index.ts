@@ -9,11 +9,11 @@ import {
 import { createDockerEngineClient } from "./docker/engine.ts";
 import { startServer } from "./http/app.ts";
 import { connectState } from "./infrastructure/db/client.ts";
+import { bindPreviewDataVolumes } from "./preview/data-volumes.ts";
+import { buildMaterializationCtx } from "./preview/runtime.ts";
 import { createPostgresPreviewDb } from "./preview-db/postgres.ts";
 import { createRoutingPreviewDb } from "./preview-db/routing.ts";
 import { createSqlitePreviewDb } from "./preview-db/sqlite.ts";
-import { buildMaterializationCtx } from "./preview/runtime.ts";
-import { bindPreviewDataVolumes } from "./preview/data-volumes.ts";
 import { runMigrations } from "./scripts/migrate.ts";
 import { startGatewaySweep } from "./sweep/start.ts";
 import { createTelemetryReporter } from "./telemetry/reporter.ts";
@@ -80,6 +80,4 @@ startServer({
   ...(traces.plugin ? { tracesPlugin: traces.plugin } : {}),
 });
 startGatewaySweep({ config, db, previewDb, app, dataVolumes });
-console.log(
-  `sweep scheduled (${config.sweepCron}): first pass on the next boundary`,
-);
+console.log(`sweep scheduled (${config.sweepCron}): first pass on the next boundary`);

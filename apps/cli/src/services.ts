@@ -1,10 +1,10 @@
 import {
   copyServiceExtras,
   MAX_SERVICES,
-  SERVICE_NAME_RE,
   type PreviewServiceSpec,
+  SERVICE_NAME_RE,
 } from "@sprout/preview-env";
-import { expandAppEnvValue, type AppEnvResolveContext } from "./app-env-values.ts";
+import { type AppEnvResolveContext, expandAppEnvValue } from "./app-env-values.ts";
 import type { Result } from "./result.ts";
 import type { SproutYamlService } from "./yaml.ts";
 

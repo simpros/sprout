@@ -1,7 +1,7 @@
-import { migrate } from "drizzle-orm/bun-sql/migrator";
-import type { SQL } from "bun";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import type { SQL } from "bun";
+import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { connectState, createDrizzle } from "../infrastructure/db/client.ts";
 
 function resolveMigrationsFolder(): string {

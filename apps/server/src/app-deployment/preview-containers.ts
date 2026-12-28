@@ -1,15 +1,12 @@
-import {
-  mergePreviewLabels,
-  type ServiceLabelSource,
-} from "./labels.ts";
+import type { PreviewLabels } from "@sprout/preview-env";
+import type { PreviewDocker } from "../docker/port.ts";
+import { previewContainerName } from "../preview/naming.ts";
+import { mergePreviewLabels, type ServiceLabelSource } from "./labels.ts";
+import { withGatewayConnectionEnv } from "./pg-env.ts";
 import {
   gatewayLabels as gatewayLabelsForWorkload,
   type PreviewWorkloadRouting,
 } from "./workload-labels.ts";
-import { withGatewayConnectionEnv } from "./pg-env.ts";
-import type { PreviewDocker } from "../docker/port.ts";
-import { previewContainerName } from "../preview/naming.ts";
-import type { PreviewLabels } from "@sprout/preview-env";
 
 export type { PreviewWorkloadRouting } from "./workload-labels.ts";
 
@@ -32,15 +29,9 @@ export async function materializePreviewWorkload(
   input: MaterializePreviewWorkloadInput,
 ): Promise<{ containerId: string; port: number }> {
   const port =
-    input.portOverride ??
-    ((await docker.firstExposedPort(input.image)) ?? input.previewPortDefault);
-  const gatewayLabels =
-    gatewayLabelsForWorkload(input.name, input.routing, port);
-  const labels = mergePreviewLabels(
-    gatewayLabels,
-    input.previewLabels,
-    input.service,
-  );
+    input.portOverride ?? (await docker.firstExposedPort(input.image)) ?? input.previewPortDefault;
+  const gatewayLabels = gatewayLabelsForWorkload(input.name, input.routing, port);
+  const labels = mergePreviewLabels(gatewayLabels, input.previewLabels, input.service);
   const { id } = await docker.createAndStart({
     name: input.name,
     image: input.image,
@@ -74,9 +65,7 @@ export async function removePreviewServices(
   const catalog = await docker.listPreviewContainers();
   await Promise.all(
     catalog
-      .filter(
-        (c) => c.slug === slug && c.prId === prId && c.kind === "service",
-      )
+      .filter((c) => c.slug === slug && c.prId === prId && c.kind === "service")
       .map((c) => docker.removeByName(c.containerName)),
   );
 }

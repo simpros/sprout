@@ -1,15 +1,7 @@
-import {
-  SpanStatusCode,
-  trace,
-  type Span,
-} from "@opentelemetry/api";
+import { type Span, SpanStatusCode, trace } from "@opentelemetry/api";
 import { TRACER_NAME } from "../telemetry/tracer-name.ts";
 import type { Result } from "./result.ts";
-import type {
-  PhaseTimer,
-  PreviewPhase,
-  PreviewPhaseMs,
-} from "./types.ts";
+import type { PhaseTimer, PreviewPhase, PreviewPhaseMs } from "./types.ts";
 
 /**
  * Runs fn, records wall time, and wraps it in a preview.<phase> child span.

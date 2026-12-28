@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
+  COPY_COMMANDS_META,
   codeBlockExtension,
   codeBlockFigure,
   codeBlockScript,
-  COPY_COMMANDS_META,
-  promptFigure,
-  promptHeader,
   PROMPT_COPY_LABEL,
   PROMPT_LANG_LABEL,
   PROMPT_SOURCE_FILE,
+  promptFigure,
+  promptHeader,
 } from "./codeblock.ts";
 
 describe("codeBlockFigure", () => {
@@ -107,7 +107,11 @@ describe("codeBlockFigure", () => {
 
 type Listener = (event?: unknown) => unknown;
 
-function installStubDom(codeText: string, clipboard: boolean, dataCopy: string | null = null): {
+function installStubDom(
+  codeText: string,
+  clipboard: boolean,
+  dataCopy: string | null = null,
+): {
   button: {
     textContent: string;
     classes: Set<string>;
@@ -124,8 +128,12 @@ function installStubDom(codeText: string, clipboard: boolean, dataCopy: string |
     textContent: "Copy",
     classes,
     classList: {
-      add: (name: string) => { classes.add(name); },
-      remove: (name: string) => { classes.delete(name); },
+      add: (name: string) => {
+        classes.add(name);
+      },
+      remove: (name: string) => {
+        classes.delete(name);
+      },
     },
     closest: () => figure,
     addEventListener: (event: string, fn: Listener): void => {
@@ -145,10 +153,8 @@ function installStubDom(codeText: string, clipboard: boolean, dataCopy: string |
   const selected: { node: unknown } = { node: null };
   const timeouts: (() => void)[] = [];
   const sandboxDocument = {
-    querySelector: (selector: string) =>
-      selector === ".codeblock-status" ? status : null,
-    querySelectorAll: (selector: string) =>
-      selector === "button.codeblock-copy" ? [button] : [],
+    querySelector: (selector: string) => (selector === ".codeblock-status" ? status : null),
+    querySelectorAll: (selector: string) => (selector === "button.codeblock-copy" ? [button] : []),
     createRange: () => ({
       selectNodeContents: (node: unknown) => {
         selected.node = node;
@@ -163,24 +169,22 @@ function installStubDom(codeText: string, clipboard: boolean, dataCopy: string |
     },
   };
   const sandboxNavigator = clipboard
-    ? { clipboard: { writeText: async (value: string) => { written.push(value); } } }
+    ? {
+        clipboard: {
+          writeText: async (value: string) => {
+            written.push(value);
+          },
+        },
+      }
     : {};
-  const run = new Function(
-    "document",
-    "window",
-    "navigator",
-    `${codeBlockScript}\n`,
-  );
+  const run = new Function("document", "window", "navigator", `${codeBlockScript}\n`);
   run(sandboxDocument, sandboxWindow, sandboxNavigator);
   return { button, status, written, selected, timeouts };
 }
 
 describe("codeBlockScript", () => {
   test("copies the exact block text with a transient copied state", async () => {
-    const { button, status, written, timeouts } = installStubDom(
-      "hello <world> & friends",
-      true,
-    );
+    const { button, status, written, timeouts } = installStubDom("hello <world> & friends", true);
     await button.fire("click");
     expect(written).toEqual(["hello <world> & friends"]);
     expect(button.textContent).toBe("copied");
@@ -195,7 +199,11 @@ describe("codeBlockScript", () => {
   });
 
   test("strips the leading $ off tagged command blocks when copying", async () => {
-    const { button, written } = installStubDom("$ sprout doctor\n$ sprout ci preview\n", true, "commands");
+    const { button, written } = installStubDom(
+      "$ sprout doctor\n$ sprout ci preview\n",
+      true,
+      "commands",
+    );
     await button.fire("click");
     expect(written).toEqual(["sprout doctor\nsprout ci preview\n"]);
   });

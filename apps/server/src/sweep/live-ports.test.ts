@@ -1,21 +1,17 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { bindTestPreviewApp, createTestDb } from "../http/test-helpers.ts";
 import { previews, repos } from "../infrastructure/db/schema.ts";
-import type { PreviewDbRouter } from "../preview-db/routing.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
-import { createLiveSweepPorts } from "./live-ports.ts";
 import { offGovernanceConfig } from "../preview/governance-fixtures.ts";
+import type { PreviewDbRouter } from "../preview-db/routing.ts";
+import { createLiveSweepPorts } from "./live-ports.ts";
 import { runSweepPass } from "./reconcile.ts";
 
 const offGovernance = offGovernanceConfig();
 
 function stubPreviewDb(
-  partial: Partial<PreviewDbRouter> &
-    Pick<PreviewDbRouter, "listPreviewDatabases">,
+  partial: Partial<PreviewDbRouter> & Pick<PreviewDbRouter, "listPreviewDatabases">,
 ): PreviewDbRouter {
   return {
     forCreate: () => {
@@ -121,7 +117,6 @@ describe("createLiveSweepPorts", () => {
       updatedAt: "2026-09-02T12:00:00.000Z",
     });
 
-    const droppedDbs: string[] = [];
     const logs: string[] = [];
     const docker = createFakeDockerClient();
     const ports = createLiveSweepPorts({

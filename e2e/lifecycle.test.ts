@@ -1,17 +1,13 @@
+import { describe, expect, test } from "bun:test";
 import { createApiClient } from "@sprout/api-client";
 import { previewDbName } from "@sprout/preview-db";
-import { describe, expect, test } from "bun:test";
 import {
   COMPOSE_E2E_ENV_PATH,
   e2eConfig,
   parseEnvFile,
   requireComposeEnv,
 } from "./harness/config.ts";
-import {
-  containerEnv,
-  envMap,
-  previewAppContainerName,
-} from "./harness/docker.ts";
+import { containerEnv, envMap, previewAppContainerName } from "./harness/docker.ts";
 import { companionRoleExists, waitForPreviewRunning } from "./harness/stack.ts";
 
 const enabled = process.env.SPROUT_E2E_MANAGED === "1";

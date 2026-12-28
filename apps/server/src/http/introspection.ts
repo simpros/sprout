@@ -1,18 +1,14 @@
+import type { DataVolumeRef } from "@sprout/preview-env";
 import { and, eq, ne } from "drizzle-orm";
 import { t } from "elysia";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import { type LifecycleDeps, purgePreview, toDisplayStatus } from "../preview/lifecycle.ts";
 import {
-  purgePreview,
-  toDisplayStatus,
-  type LifecycleDeps,
-} from "../preview/lifecycle.ts";
-import {
+  type ListedPreview,
   parsePreviewStatus,
   presentListedPreview,
-  type ListedPreview,
 } from "../preview/snapshot.ts";
-import type { DataVolumeRef } from "@sprout/preview-env";
 import { validatePrId } from "../preview-db/names.ts";
 import { planOrphans } from "../sweep/reconcile.ts";
 
@@ -50,16 +46,9 @@ export type DropBody = {
   yes?: boolean;
 };
 
-export function listPreviews(
-  db: StateDb,
-  mailboxUrl: string | undefined,
-  legacyTtlMs: number,
-) {
+export function listPreviews(db: StateDb, mailboxUrl: string | undefined, legacyTtlMs: number) {
   return async ({ set }: { set: { status?: number | string } }) => {
-    const rows = await db
-      .select()
-      .from(previews)
-      .where(ne(previews.status, "removed"));
+    const rows = await db.select().from(previews).where(ne(previews.status, "removed"));
 
     const listed: ListedPreview[] = [];
     for (const row of rows) {
@@ -69,12 +58,7 @@ export function listPreviews(
         return { error: status.error };
       }
       listed.push(
-        presentListedPreview(
-          row,
-          mailboxUrl,
-          toDisplayStatus(status.value),
-          legacyTtlMs,
-        ),
+        presentListedPreview(row, mailboxUrl, toDisplayStatus(status.value), legacyTtlMs),
       );
     }
 
@@ -102,13 +86,7 @@ export function doctor(deps: IntrospectionDeps) {
 }
 
 export function drop(deps: IntrospectionDeps) {
-  return async ({
-    body,
-    set,
-  }: {
-    body: DropBody;
-    set: { status?: number | string };
-  }) => {
+  return async ({ body, set }: { body: DropBody; set: { status?: number | string } }) => {
     const prErr = validatePrId(body.pr_id);
     if (prErr) {
       set.status = 422;
@@ -119,10 +97,7 @@ export function drop(deps: IntrospectionDeps) {
       .select()
       .from(previews)
       .where(
-        and(
-          eq(previews.canonicalRepoId, body.canonical_repo_id),
-          eq(previews.prId, body.pr_id),
-        ),
+        and(eq(previews.canonicalRepoId, body.canonical_repo_id), eq(previews.prId, body.pr_id)),
       )
       .limit(1);
 
@@ -192,9 +167,7 @@ function toDoctorOrphans(input: {
         };
       default: {
         const _exhaustive: never = deletion;
-        throw new Error(
-          `unexpected orphan reason: ${JSON.stringify(_exhaustive)}`,
-        );
+        throw new Error(`unexpected orphan reason: ${JSON.stringify(_exhaustive)}`);
       }
     }
   });
@@ -205,19 +178,17 @@ async function collectDoctorFindings(deps: IntrospectionDeps): Promise<{
   docker: "ok" | "unreachable";
   orphans: DoctorOrphan[];
 }> {
-  const rows = await deps.db
-    .select()
-    .from(previews)
-    .where(ne(previews.status, "removed"));
+  const rows = await deps.db.select().from(previews).where(ne(previews.status, "removed"));
   const previewKeys = new Set<string>(rows.map((r) => `${r.slug}:${r.prId}`));
 
-  const [pingResult, catalogResult, containersResult, dataVolumesResult] =
-    await Promise.allSettled([
+  const [pingResult, catalogResult, containersResult, dataVolumesResult] = await Promise.allSettled(
+    [
       deps.previewDb.ping(),
       deps.previewDb.listPreviewDatabases(),
       deps.app.list(),
       deps.dataVolumes.listDataVolumes(),
-    ]);
+    ],
+  );
 
   const postgres: "ok" | "unreachable" =
     pingResult.status === "fulfilled" && catalogResult.status === "fulfilled"
@@ -225,23 +196,17 @@ async function collectDoctorFindings(deps: IntrospectionDeps): Promise<{
       : "unreachable";
 
   const catalog =
-    postgres === "ok" && catalogResult.status === "fulfilled"
-      ? catalogResult.value
-      : [];
+    postgres === "ok" && catalogResult.status === "fulfilled" ? catalogResult.value : [];
 
   const docker: "ok" | "unreachable" =
-    containersResult.status === "fulfilled" &&
-    dataVolumesResult.status === "fulfilled"
+    containersResult.status === "fulfilled" && dataVolumesResult.status === "fulfilled"
       ? "ok"
       : "unreachable";
   const containers =
     containersResult.status === "fulfilled"
       ? containersResult.value.map(({ slug, prId }) => ({ slug, prId }))
       : [];
-  const dataVolumes =
-    dataVolumesResult.status === "fulfilled"
-      ? dataVolumesResult.value
-      : [];
+  const dataVolumes = dataVolumesResult.status === "fulfilled" ? dataVolumesResult.value : [];
 
   return {
     postgres,

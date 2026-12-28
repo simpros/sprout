@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createApiClient } from "@sprout/api-client";
-import { runCli, type CliDeps } from "../run.ts";
+import { type CliDeps, runCli } from "../run.ts";
 import { formatAccess, formatRevoked } from "./access.ts";
 
 let server: ReturnType<typeof Bun.serve> | undefined;
@@ -14,9 +14,7 @@ afterEach(() => {
   stderr = [];
 });
 
-function startGateway(
-  handler: (req: Request, url: URL) => Response | Promise<Response>,
-) {
+function startGateway(handler: (req: Request, url: URL) => Response | Promise<Response>) {
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -27,9 +25,7 @@ function startGateway(
   return `http://127.0.0.1:${server.port}`;
 }
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? process.cwd(),
     readTextFile: overrides.readTextFile ?? (async () => null),
@@ -79,10 +75,7 @@ describe("sprout access", () => {
 
   test("revoke posts and prints the no-redeploy note for links", async () => {
     const baseUrl = startGateway(async (req, url) => {
-      if (
-        url.pathname === "/v1/previews/access/revoke" &&
-        req.method === "POST"
-      ) {
+      if (url.pathname === "/v1/previews/access/revoke" && req.method === "POST") {
         return Response.json({ ok: true, auth: "link", revoked: true });
       }
       return new Response("no", { status: 404 });
@@ -98,15 +91,7 @@ describe("sprout access", () => {
   test("rejects revoke combined with expires", async () => {
     const baseUrl = startGateway(async () => new Response("no", { status: 404 }));
     const code = await runCli(
-      [
-        "access",
-        "42",
-        "--revoke",
-        "--expires",
-        "1h",
-        "--repo",
-        "https://github.com/org/repo",
-      ],
+      ["access", "42", "--revoke", "--expires", "1h", "--repo", "https://github.com/org/repo"],
       deps({ env: { SPROUT_URL: baseUrl, SPROUT_TOKEN: "t" } }),
     );
     expect(code).toBe(1);

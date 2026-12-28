@@ -28,7 +28,6 @@ spec:
       description: "Gateway log lines printed when sprout ci preview fails."
       default: "200"
 ---
-
 .sprout-cli:
   image: alpine:3.20
   before_script:

@@ -5,9 +5,7 @@ import * as schema from "./schema.ts";
 
 const DEFAULT_SQLITE_PATH = "sprout.db";
 
-export function resolveStateDbPath(
-  env: NodeJS.ProcessEnv = process.env,
-): string {
+export function resolveStateDbPath(env: NodeJS.ProcessEnv = process.env): string {
   return env.SPROUT_STATE_DB_PATH?.trim() || DEFAULT_SQLITE_PATH;
 }
 

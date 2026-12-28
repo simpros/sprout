@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import type { DataVolumeRef } from "@sprout/preview-env";
 import { createForgeClient } from "../forge/client.ts";
 import { forgeApiError } from "../forge/types.ts";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
 import {
-  runSweepPass,
   type CatalogDbRef,
   type PreviewRef,
+  runSweepPass,
   type SweepDeletion,
   type SweepPorts,
   type SweepPreview,
 } from "./reconcile.ts";
-import type { DataVolumeRef } from "@sprout/preview-env";
 
 function memoryPorts(seed: {
   previews?: SweepPreview[];
@@ -264,9 +264,7 @@ describe("runSweepPass", () => {
         slug: "widgets",
       },
     ]);
-    expect(logs.filter((l) => l.includes("sweep:orphan-container"))).toHaveLength(
-      1,
-    );
+    expect(logs.filter((l) => l.includes("sweep:orphan-container"))).toHaveLength(1);
   });
 
   test("emits separate orphan-db and orphan-container for the same slug:prId", async () => {
@@ -328,9 +326,7 @@ describe("runSweepPass", () => {
     ports.listOpenPrIds = (repo) => forge.listOpenPrIds(repo);
 
     const result = await runSweepPass(ports);
-    expect(result.forgeRepoFailures).toEqual([
-      "https://github.com/acme/widgets",
-    ]);
+    expect(result.forgeRepoFailures).toEqual(["https://github.com/acme/widgets"]);
     expect(deletions).toEqual([
       {
         reason: "sweep:ttl-expired",
@@ -385,9 +381,7 @@ describe("runSweepPass", () => {
     });
 
     const result = await runSweepPass(ports);
-    expect(result.forgeRepoFailures).toEqual([
-      "https://github.com/acme/widgets",
-    ]);
+    expect(result.forgeRepoFailures).toEqual(["https://github.com/acme/widgets"]);
     expect(deletions).toEqual([
       {
         reason: "sweep:ttl-expired",
@@ -441,9 +435,7 @@ describe("runSweepPass", () => {
     });
 
     const result = await runSweepPass(ports);
-    expect(result.forgeRepoFailures).toEqual([
-      "https://github.com/acme/repo-a",
-    ]);
+    expect(result.forgeRepoFailures).toEqual(["https://github.com/acme/repo-a"]);
     expect(deletions).toEqual([
       {
         reason: "sweep:pr-not-open",
@@ -572,9 +564,7 @@ describe("runSweepPass", () => {
     });
 
     const result = await runSweepPass(ports);
-    expect(result.forgeRepoFailures).toEqual([
-      "https://github.com/acme/widgets",
-    ]);
+    expect(result.forgeRepoFailures).toEqual(["https://github.com/acme/widgets"]);
     expect(deletions).toEqual([]);
   });
 
@@ -599,9 +589,7 @@ describe("runSweepPass", () => {
       },
     });
 
-    await expect(runSweepPass(ports)).rejects.toThrow(
-      "programmer invariant boom",
-    );
+    await expect(runSweepPass(ports)).rejects.toThrow("programmer invariant boom");
   });
 
   test("container catalog failure soft-fails; TTL and pr-not-open still run", async () => {
@@ -638,9 +626,7 @@ describe("runSweepPass", () => {
 
     const result = await runSweepPass(ports);
     expect(result.forgeRepoFailures).toEqual([]);
-    expect(logs.some((m) => m.includes("sweep preview containers failed"))).toBe(
-      true,
-    );
+    expect(logs.some((m) => m.includes("sweep preview containers failed"))).toBe(true);
     expect(deletions).toEqual([
       {
         reason: "sweep:ttl-expired",
@@ -690,9 +676,7 @@ describe("runSweepPass", () => {
     });
 
     await runSweepPass(ports);
-    expect(logs.some((m) => m.includes("sweep catalog databases failed"))).toBe(
-      true,
-    );
+    expect(logs.some((m) => m.includes("sweep catalog databases failed"))).toBe(true);
     expect(deletions).toEqual([
       {
         reason: "sweep:ttl-expired",
@@ -774,8 +758,7 @@ describe("runSweepPass", () => {
           idleMs: null,
         },
       ],
-      dropErrorFor: (deletion) =>
-        deletion.prId === 1 ? new Error("drop boom") : undefined,
+      dropErrorFor: (deletion) => (deletion.prId === 1 ? new Error("drop boom") : undefined),
     });
 
     const result = await runSweepPass(ports);

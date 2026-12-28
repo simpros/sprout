@@ -1,5 +1,5 @@
-import { createApiClient } from "@sprout/api-client";
 import { describe, expect, test } from "bun:test";
+import { createApiClient } from "@sprout/api-client";
 import { e2eConfig } from "./harness/config.ts";
 import { composeExec } from "./harness/stack.ts";
 
@@ -55,9 +55,7 @@ describe.skipIf(!enabled)("compose stack", () => {
     expect(list.data).not.toBeNull();
     expect(
       list.data?.tokens.some(
-        (t) =>
-          t.scope === "deploy" &&
-          t.canonical_repo_id === e2eConfig.canonicalRepoId,
+        (t) => t.scope === "deploy" && t.canonical_repo_id === e2eConfig.canonicalRepoId,
       ),
     ).toBe(true);
   });

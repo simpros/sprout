@@ -1,21 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
-import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
@@ -108,9 +102,7 @@ describe("POST /v1/deploy preview.volumes", () => {
     expect(fakeDocker!.volumesCreated).toEqual([]);
     expect([...fakeDocker!.volumes]).toEqual([DATA_VOLUME]);
     const byName = new Map(fakeDocker!.creates.map((c) => [c.name, c]));
-    expect(byName.get("sprout-myapp-pr-42")?.volumes).toEqual([
-      `${DATA_VOLUME}:/data/documents`,
-    ]);
+    expect(byName.get("sprout-myapp-pr-42")?.volumes).toEqual([`${DATA_VOLUME}:/data/documents`]);
     expect(byName.get("sprout-myapp-pr-42-svc-api")?.volumes).toEqual([
       `${DATA_VOLUME}:/data/documents`,
     ]);
@@ -120,21 +112,13 @@ describe("POST /v1/deploy preview.volumes", () => {
 
   test("replace keeps the volume: no removal between deploys", async () => {
     const { deployToken } = await setup();
-    const first = await postDeploy(
-      deployToken,
-      deployBody({ volumes: ["/data/documents"] }),
-    );
+    const first = await postDeploy(deployToken, deployBody({ volumes: ["/data/documents"] }));
     expect(first.settleStatus).toBe(200);
-    const second = await postDeploy(
-      deployToken,
-      deployBody({ volumes: ["/data/documents"] }),
-    );
+    const second = await postDeploy(deployToken, deployBody({ volumes: ["/data/documents"] }));
     expect(second.settleStatus).toBe(200);
     expect(fakeDocker!.volumesRemoved).toEqual([]);
     expect([...fakeDocker!.volumes]).toEqual([DATA_VOLUME]);
-    const appCreates = fakeDocker!.creates.filter(
-      (c) => c.name === "sprout-myapp-pr-42",
-    );
+    const appCreates = fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42");
     expect(appCreates).toHaveLength(2);
     for (const create of appCreates) {
       expect(create.volumes).toEqual([`${DATA_VOLUME}:/data/documents`]);
@@ -143,18 +127,13 @@ describe("POST /v1/deploy preview.volumes", () => {
 
   test("teardown removes data volumes, including for failed previews", async () => {
     const { deployToken } = await setup();
-    const deployed = await postDeploy(
-      deployToken,
-      deployBody({ volumes: ["/data/documents"] }),
-    );
+    const deployed = await postDeploy(deployToken, deployBody({ volumes: ["/data/documents"] }));
     expect(deployed.settleStatus).toBe(200);
     expect([...fakeDocker!.volumes]).toEqual([DATA_VOLUME]);
     await testApp!.db
       .update(previews)
       .set({ status: "failed", containerId: null })
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     const torn = await postTeardown(deployToken);
     expect(torn.status).toBe(200);
     expect(fakeDocker!.volumesRemoved).toEqual([DATA_VOLUME]);
@@ -163,18 +142,12 @@ describe("POST /v1/deploy preview.volumes", () => {
 
   test("reset (teardown then deploy) reuses the same volume name", async () => {
     const { deployToken } = await setup();
-    const first = await postDeploy(
-      deployToken,
-      deployBody({ volumes: ["/data/documents"] }),
-    );
+    const first = await postDeploy(deployToken, deployBody({ volumes: ["/data/documents"] }));
     expect(first.settleStatus).toBe(200);
     const torn = await postTeardown(deployToken);
     expect(torn.status).toBe(200);
     expect(fakeDocker!.volumesRemoved).toEqual([DATA_VOLUME]);
-    const second = await postDeploy(
-      deployToken,
-      deployBody({ volumes: ["/data/documents"] }),
-    );
+    const second = await postDeploy(deployToken, deployBody({ volumes: ["/data/documents"] }));
     expect(second.settleStatus).toBe(200);
     expect(fakeDocker!.volumesCreated).toEqual([]);
     expect([...fakeDocker!.volumes]).toEqual([DATA_VOLUME]);
@@ -182,17 +155,11 @@ describe("POST /v1/deploy preview.volumes", () => {
 
   test("malformed entries fail with invalid_volumes naming preview.volumes", async () => {
     const { deployToken } = await setup();
-    for (const volumes of [
-      ["relative/path"],
-      ["/data", "/data/"],
-      ["/a/../b"],
-    ]) {
+    for (const volumes of [["relative/path"], ["/data", "/data/"], ["/a/../b"]]) {
       const res = await postDeploy(deployToken, deployBody({ volumes }));
       expect(res.settleStatus).toBe(422);
       expect(res.body).toMatchObject({ error: "invalid_volumes" });
-      expect(String((res.body as { detail?: string }).detail ?? "")).toContain(
-        "preview.volumes",
-      );
+      expect(String((res.body as { detail?: string }).detail ?? "")).toContain("preview.volumes");
     }
     const collision = await postDeploy(
       deployToken,
@@ -203,9 +170,7 @@ describe("POST /v1/deploy preview.volumes", () => {
     );
     expect(collision.settleStatus).toBe(422);
     expect(collision.body).toMatchObject({ error: "invalid_volumes" });
-    expect(
-      String((collision.body as { detail?: string }).detail ?? ""),
-    ).toContain("db.path");
+    expect(String((collision.body as { detail?: string }).detail ?? "")).toContain("db.path");
     expect(fakeDocker!.creates).toEqual([]);
   });
 });

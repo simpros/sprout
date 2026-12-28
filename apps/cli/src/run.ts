@@ -1,4 +1,4 @@
-import { createApiClient, type ApiClient } from "@sprout/api-client";
+import { type ApiClient, createApiClient } from "@sprout/api-client";
 import { runAccess } from "./commands/access.ts";
 import { runAdmin } from "./commands/admin.ts";
 import { runCi } from "./commands/ci.ts";
@@ -13,11 +13,11 @@ import { runTeardown } from "./commands/teardown.ts";
 import { runWorktreeDb } from "./commands/worktree-db.ts";
 import {
   authedContext,
-  fail,
-  unauthedContext,
   type CliContext,
   type CliDeps,
   type CliIo,
+  fail,
+  unauthedContext,
 } from "./context.ts";
 import { cliVersion } from "./version.ts";
 
@@ -49,10 +49,7 @@ const COMMANDS: Record<string, Command> = {
   },
 };
 
-export async function runCli(
-  argv: string[],
-  deps: CliDeps,
-): Promise<number> {
+export async function runCli(argv: string[], deps: CliDeps): Promise<number> {
   const [name = "", ...tokens] = argv;
   if (!name) {
     return fail(
@@ -80,10 +77,7 @@ export async function runCli(
   return command.run(tokens, ctx.value);
 }
 
-export function createDefaultClient(
-  baseUrl: string,
-  token: string,
-): ApiClient {
+export function createDefaultClient(baseUrl: string, token: string): ApiClient {
   return createApiClient(baseUrl, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });

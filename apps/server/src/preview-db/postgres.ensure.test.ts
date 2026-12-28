@@ -1,10 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { SQL } from "bun";
-import {
-  deriveRestrictedPassword,
-  companionRoleName,
-} from "@sprout/preview-db";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
 import { dockerAvailable, startTempPostgres } from "@sprout/preview-db/testing";
+import { SQL } from "bun";
 import { createPostgresPreviewDb } from "./postgres.ts";
 
 const hasDocker = await dockerAvailable();
@@ -191,11 +188,7 @@ describe.skipIf(!hasDocker)("ensurePreviewRole (postgres)", () => {
       previewPassword: password,
     });
 
-    await Promise.all([
-      db.ensurePreviewRole(),
-      db.ensurePreviewRole(),
-      db.ensurePreviewRole(),
-    ]);
+    await Promise.all([db.ensurePreviewRole(), db.ensurePreviewRole(), db.ensurePreviewRole()]);
 
     const preview = new SQL(
       `postgres://sprout_race_it:${encodeURIComponent(password)}@127.0.0.1:${hostPort}/postgres`,

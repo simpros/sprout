@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
-import { previewContainerName, previewServiceContainerName } from "../preview/naming.ts";
 import type { FakeDockerClient } from "../docker/fake.ts";
+import { previewContainerName, previewServiceContainerName } from "../preview/naming.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
   bearer,
   createTestApp,
@@ -42,12 +39,7 @@ function seedOrphanContainer(slug: string, prId: number, id = "orphan") {
   });
 }
 
-function seedOrphanService(
-  slug: string,
-  prId: number,
-  serviceName: string,
-  id: string,
-) {
+function seedOrphanService(slug: string, prId: number, serviceName: string, id: string) {
   const name = previewServiceContainerName(slug, prId, serviceName);
   fakeDocker().running.set(name, {
     id,

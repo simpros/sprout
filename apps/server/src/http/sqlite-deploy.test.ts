@@ -1,20 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { createFakePreviewDb } from "../preview-db/fake.ts";
 import { createRoutingPreviewDb } from "../preview-db/routing.ts";
 import { createSqlitePreviewDb } from "../preview-db/sqlite.ts";
 import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
@@ -67,10 +64,7 @@ async function teardown(token: string, prId = 42) {
 describe("sqlite previews", () => {
   test("deploy provisions a volume and injects DATABASE_URL without PG* keys", async () => {
     const { deployToken } = await setupSqliteOnly();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "sqlite" } }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ db: { provider: "sqlite" } }));
     expect(res.settleStatus).toBe(200);
     expect(res.outcome).toBe("ready");
 
@@ -93,17 +87,12 @@ describe("sqlite previews", () => {
       }),
     );
     expect(res.settleStatus).toBe(200);
-    expect(fakeDocker!.creates[0]!.env).toEqual([
-      "APP_DATABASE_URL=file:/data/preview.db",
-    ]);
+    expect(fakeDocker!.creates[0]!.env).toEqual(["APP_DATABASE_URL=file:/data/preview.db"]);
   });
 
   test("app-image replace keeps the volume; teardown drops it", async () => {
     const { deployToken } = await setupSqliteOnly();
-    const first = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "sqlite" } }),
-    );
+    const first = await postDeploy(deployToken, deployBody({ db: { provider: "sqlite" } }));
     expect(first.outcome).toBe("ready");
 
     const second = await postDeploy(
@@ -116,9 +105,7 @@ describe("sqlite previews", () => {
     expect(second.outcome).toBe("ready");
     expect(fakeDocker!.creates).toHaveLength(2);
     expect(fakeDocker!.volumesRemoved).toEqual([]);
-    expect([...(fakeDocker as FakeDockerClient).volumes]).toEqual([
-      "sprout-myapp-pr-42-sqlite",
-    ]);
+    expect([...(fakeDocker as FakeDockerClient).volumes]).toEqual(["sprout-myapp-pr-42-sqlite"]);
 
     const torn = await teardown(deployToken);
     expect(torn.status).toBe(200);
@@ -128,9 +115,7 @@ describe("sqlite previews", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("removed");
   });
@@ -146,9 +131,7 @@ describe("sqlite previews", () => {
       }),
     );
     expect(res.outcome).toBe("ready");
-    const seed = fakeDocker!.creates.find(
-      (c) => c.name === "sprout-myapp-pr-42-seed",
-    )!;
+    const seed = fakeDocker!.creates.find((c) => c.name === "sprout-myapp-pr-42-seed")!;
     expect(seed.env).toEqual(["DATABASE_URL=file:/sqlite/app.db"]);
     expect(seed.volumes).toEqual(["sprout-myapp-pr-42-sqlite:/sqlite"]);
     expect(seed.networkNames).toEqual(["sprout-traefik"]);
@@ -185,10 +168,7 @@ describe("sqlite previews", () => {
     });
     const deployToken = body.token as string;
 
-    const first = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "sqlite" } }),
-    );
+    const first = await postDeploy(deployToken, deployBody({ db: { provider: "sqlite" } }));
     expect(first.outcome).toBe("ready");
     expect([...fakeDocker.volumes]).toEqual(["sprout-myapp-pr-42-sqlite"]);
 
@@ -203,9 +183,7 @@ describe("sqlite previews", () => {
         await testApp!.db
           .select()
           .from(previews)
-          .where(
-            and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-          )
+          .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
           .limit(1)
       )[0];
     expect((await row())?.dbProvider).toBe("postgres");

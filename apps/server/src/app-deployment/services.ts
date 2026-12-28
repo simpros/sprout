@@ -1,12 +1,9 @@
 import type { PreviewLabels, PreviewServiceSpec } from "@sprout/preview-env";
-import type { TraefikForwardAuth, TraefikTls } from "./labels.ts";
 import type { PreviewDocker } from "../docker/port.ts";
 import { previewServiceContainerName } from "../preview/naming.ts";
 import type { PreviewDbPlan } from "../preview/runtime.ts";
-import {
-  materializePreviewWorkload,
-  removePreviewServices,
-} from "./preview-containers.ts";
+import type { TraefikForwardAuth, TraefikTls } from "./labels.ts";
+import { materializePreviewWorkload, removePreviewServices } from "./preview-containers.ts";
 import { serviceRouting } from "./workload-labels.ts";
 
 export type { PreviewServiceSpec };
@@ -40,11 +37,7 @@ export async function replacePreviewServices(
   try {
     await Promise.all(
       input.services.map(async (service, index) => {
-        const name = previewServiceContainerName(
-          input.slug,
-          input.prId,
-          service.name,
-        );
+        const name = previewServiceContainerName(input.slug, input.prId, service.name);
         const userEnv = toEnvList(service.env);
         await materializePreviewWorkload(deps.docker, {
           name,
@@ -56,9 +49,7 @@ export async function replacePreviewServices(
           networkNames: input.plan.appNetworks,
           previewPortDefault: deps.previewPortDefault,
           portOverride: service.port,
-          ...(input.previewLabels !== undefined
-            ? { previewLabels: input.previewLabels }
-            : {}),
+          ...(input.previewLabels !== undefined ? { previewLabels: input.previewLabels } : {}),
           service: { labels: service.labels, index },
         });
       }),

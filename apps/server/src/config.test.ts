@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { testConfig } from "./config.fixtures.ts";
 import {
   configSummary,
   isPostgresConfigured,
@@ -8,15 +9,14 @@ import {
   missingPostgresEnv,
   OPTIONAL_ENV_DEFAULTS,
   POSTGRES_REQUIRED_ENV,
-  postgresNotConfiguredDetail,
   parseExtraGitlabHosts,
   parseGatewayCap,
   parseGatewayDurationMs,
   parseOtlpHeaders,
+  postgresNotConfiguredDetail,
   previewAuthNotConfiguredDetail,
   REQUIRED_ENV,
 } from "./config.ts";
-import { testConfig } from "./config.fixtures.ts";
 import { formatOtlpDestination } from "./telemetry/destination.ts";
 
 const TEST_POSTGRES_VALUES: Record<(typeof POSTGRES_REQUIRED_ENV)[number], string> = {
@@ -108,18 +108,12 @@ describe("parseExtraGitlabHosts", () => {
   });
 
   test("rejects custom host mapped to github", () => {
-    expect(() => parseExtraGitlabHosts("gh.example.com=github")).toThrow(
-      "expected host=gitlab",
-    );
+    expect(() => parseExtraGitlabHosts("gh.example.com=github")).toThrow("expected host=gitlab");
   });
 
   test("rejects remapping built-in GitHub hosts", () => {
-    expect(() => parseExtraGitlabHosts("github.com=gitlab")).toThrow(
-      "built-in GitHub host",
-    );
-    expect(() => parseExtraGitlabHosts("www.github.com=gitlab")).toThrow(
-      "built-in GitHub host",
-    );
+    expect(() => parseExtraGitlabHosts("github.com=gitlab")).toThrow("built-in GitHub host");
+    expect(() => parseExtraGitlabHosts("www.github.com=gitlab")).toThrow("built-in GitHub host");
   });
 });
 
@@ -139,12 +133,12 @@ describe("loadConfig", () => {
     expect(config.postgres).toBeUndefined();
     expect(isPostgresConfigured(config.postgres)).toBe(false);
     expect(missingPostgresEnv(config.postgres)).toEqual([...POSTGRES_REQUIRED_ENV]);
-    expect(
-      postgresNotConfiguredDetail(config.postgres, "https://github.com/org/repo"),
-    ).toContain("https://github.com/org/repo");
-    expect(
-      postgresNotConfiguredDetail(config.postgres, "https://github.com/org/repo"),
-    ).toContain("SPROUT_PREVIEW_POSTGRES_URL");
+    expect(postgresNotConfiguredDetail(config.postgres, "https://github.com/org/repo")).toContain(
+      "https://github.com/org/repo",
+    );
+    expect(postgresNotConfiguredDetail(config.postgres, "https://github.com/org/repo")).toContain(
+      "SPROUT_PREVIEW_POSTGRES_URL",
+    );
   });
 
   test("reports Postgres configured when all provider vars are set", () => {
@@ -174,9 +168,7 @@ describe("loadConfig", () => {
     });
     expect(config.ttlHours).toBe(OPTIONAL_ENV_DEFAULTS.SPROUT_TTL_HOURS);
     expect(config.sweepCron).toBe(OPTIONAL_ENV_DEFAULTS.SPROUT_SWEEP_CRON);
-    expect(config.previewPortDefault).toBe(
-      OPTIONAL_ENV_DEFAULTS.SPROUT_PREVIEW_PORT_DEFAULT,
-    );
+    expect(config.previewPortDefault).toBe(OPTIONAL_ENV_DEFAULTS.SPROUT_PREVIEW_PORT_DEFAULT);
     expect(config.seedTimeout).toBe(OPTIONAL_ENV_DEFAULTS.SPROUT_SEED_TIMEOUT);
     expect(config.port).toBe(OPTIONAL_ENV_DEFAULTS.SPROUT_PORT);
     expect(config.traefikTls).toBeUndefined();
@@ -226,9 +218,7 @@ describe("loadConfig", () => {
       certResolver: "letsencrypt",
       wildcard: true,
     });
-    expect(configSummary(config).traefikTls).toBe(
-      "https (certresolver=letsencrypt, wildcard)",
-    );
+    expect(configSummary(config).traefikTls).toBe("https (certresolver=letsencrypt, wildcard)");
   });
 
   test("wildcard flag off keeps the existing summary line", () => {
@@ -240,9 +230,7 @@ describe("loadConfig", () => {
       entrypoints: "https",
       certResolver: "letsencrypt",
     });
-    expect(configSummary(config).traefikTls).toBe(
-      "https (certresolver=letsencrypt)",
-    );
+    expect(configSummary(config).traefikTls).toBe("https (certresolver=letsencrypt)");
   });
 
   test("wildcard flag rejects non-boolean values", () => {
@@ -263,8 +251,7 @@ describe("loadConfig", () => {
   test("loads Traefik forwardAuth policy when both middleware name and address are set", () => {
     setRequiredEnv();
     process.env.SPROUT_TRAEFIK_MIDDLEWARES = "voidauth";
-    process.env.SPROUT_FORWARDAUTH_ADDRESS =
-      "https://auth.example.com/api/authz/forward-auth";
+    process.env.SPROUT_FORWARDAUTH_ADDRESS = "https://auth.example.com/api/authz/forward-auth";
     const config = loadConfig();
     expect(config.traefikForwardAuth).toEqual({
       middleware: "voidauth",
@@ -282,8 +269,7 @@ describe("loadConfig", () => {
 
   test("fails when only forwardAuth address is set", () => {
     setRequiredEnv();
-    process.env.SPROUT_FORWARDAUTH_ADDRESS =
-      "https://auth.example.com/api/authz/forward-auth";
+    process.env.SPROUT_FORWARDAUTH_ADDRESS = "https://auth.example.com/api/authz/forward-auth";
     expect(() => loadConfig()).toThrow(
       "SPROUT_TRAEFIK_MIDDLEWARES and SPROUT_FORWARDAUTH_ADDRESS must both be set",
     );
@@ -292,8 +278,7 @@ describe("loadConfig", () => {
   test("rejects comma-separated middleware names", () => {
     setRequiredEnv();
     process.env.SPROUT_TRAEFIK_MIDDLEWARES = "voidauth,extra";
-    process.env.SPROUT_FORWARDAUTH_ADDRESS =
-      "https://auth.example.com/api/authz/forward-auth";
+    process.env.SPROUT_FORWARDAUTH_ADDRESS = "https://auth.example.com/api/authz/forward-auth";
     expect(() => loadConfig()).toThrow(
       "SPROUT_TRAEFIK_MIDDLEWARES must be a single Traefik middleware name (no commas)",
     );
@@ -302,8 +287,7 @@ describe("loadConfig", () => {
   test("rejects trailing-comma middleware name", () => {
     setRequiredEnv();
     process.env.SPROUT_TRAEFIK_MIDDLEWARES = "voidauth,";
-    process.env.SPROUT_FORWARDAUTH_ADDRESS =
-      "https://auth.example.com/api/authz/forward-auth";
+    process.env.SPROUT_FORWARDAUTH_ADDRESS = "https://auth.example.com/api/authz/forward-auth";
     expect(() => loadConfig()).toThrow(
       "SPROUT_TRAEFIK_MIDDLEWARES must be a single Traefik middleware name (no commas)",
     );
@@ -319,9 +303,7 @@ describe("loadConfig", () => {
   test("rejects non-numeric optional env vars", () => {
     setRequiredEnv();
     process.env.SPROUT_PORT = "7331x";
-    expect(() => loadConfig()).toThrow(
-      "Invalid SPROUT_PORT: must be a positive integer",
-    );
+    expect(() => loadConfig()).toThrow("Invalid SPROUT_PORT: must be a positive integer");
   });
 
   test("rejects whitespace-only required env vars", () => {
@@ -460,9 +442,7 @@ describe("loadConfig", () => {
           network: "postgres",
         },
         registryPullAuth: {
-          byHost: new Map([
-            ["ghcr.io", { username: "gh", password: "secret" }],
-          ]),
+          byHost: new Map([["ghcr.io", { username: "gh", password: "secret" }]]),
           fallback: { username: "puller", password: "registry-secret" },
         },
         githubToken: "gh",
@@ -490,9 +470,7 @@ describe("loadConfig", () => {
     expect(summary.gitlabToken).toBe("[set]");
     expect(summary.extraGitlabHosts).toBe(1);
     expect(summary.traefikTls).toBe("https (certresolver=letsencrypt)");
-    expect(summary.traefikForwardAuth).toBe(
-      "voidauth → https://auth.example.com/forward",
-    );
+    expect(summary.traefikForwardAuth).toBe("voidauth → https://auth.example.com/forward");
     expect(summary.dashboardEnabled).toBe("true");
     expect(summary.dashboardHost).toBe("dashboard.internal");
     expect(summary.dashboardUser).toBe("[set]");
@@ -522,41 +500,31 @@ describe("loadConfig", () => {
     process.env.SPROUT_TRAEFIK_NETWORK = "traefik";
     const config = loadConfig();
     expect(config.mail).toBeUndefined();
-    expect(mailNotConfiguredDetail("https://github.com/org/repo")).toContain(
-      "mail",
-    );
+    expect(mailNotConfiguredDetail("https://github.com/org/repo")).toContain("mail");
   });
 
   test("mail port or domain alone count as intent and fail naming the host", () => {
     clearGatewayEnv();
     process.env.SPROUT_TRAEFIK_NETWORK = "traefik";
     process.env.SPROUT_MAIL_PORT = "1025";
-    expect(() => loadConfig()).toThrow(
-      "Incomplete mail configuration: missing SPROUT_MAIL_HOST",
-    );
+    expect(() => loadConfig()).toThrow("Incomplete mail configuration: missing SPROUT_MAIL_HOST");
     delete process.env.SPROUT_MAIL_PORT;
     process.env.SPROUT_MAIL_FROM_DOMAIN = "preview.invalid";
-    expect(() => loadConfig()).toThrow(
-      "Incomplete mail configuration: missing SPROUT_MAIL_HOST",
-    );
+    expect(() => loadConfig()).toThrow("Incomplete mail configuration: missing SPROUT_MAIL_HOST");
   });
 
   test("mail intent without host fails fast naming the host", () => {
     clearGatewayEnv();
     process.env.SPROUT_TRAEFIK_NETWORK = "traefik";
     process.env.SPROUT_MAIL_USER = "u";
-    expect(() => loadConfig()).toThrow(
-      "Incomplete mail configuration: missing SPROUT_MAIL_HOST",
-    );
+    expect(() => loadConfig()).toThrow("Incomplete mail configuration: missing SPROUT_MAIL_HOST");
   });
 
   test("mail custom from-domain alone counts as intent and fails naming the host", () => {
     clearGatewayEnv();
     process.env.SPROUT_TRAEFIK_NETWORK = "traefik";
     process.env.SPROUT_MAIL_FROM_DOMAIN = "example.test";
-    expect(() => loadConfig()).toThrow(
-      "Incomplete mail configuration: missing SPROUT_MAIL_HOST",
-    );
+    expect(() => loadConfig()).toThrow("Incomplete mail configuration: missing SPROUT_MAIL_HOST");
   });
 
   test("mail host alone parses with port/secure defaults and no credentials", () => {
@@ -613,15 +581,11 @@ describe("preview governance env", () => {
   test("gateway durations accept off and reject garbage", () => {
     expect(parseGatewayDurationMs("SPROUT_PREVIEW_TTL", undefined)).toBeNull();
     expect(parseGatewayDurationMs("SPROUT_PREVIEW_TTL", "off")).toBeNull();
-    expect(parseGatewayDurationMs("SPROUT_PREVIEW_TTL", "7d")).toBe(
-      7 * 24 * 60 * 60 * 1000,
+    expect(parseGatewayDurationMs("SPROUT_PREVIEW_TTL", "7d")).toBe(7 * 24 * 60 * 60 * 1000);
+    expect(parseGatewayDurationMs("SPROUT_PREVIEW_TTL", "2h")).toBe(2 * 60 * 60 * 1000);
+    expect(() => parseGatewayDurationMs("SPROUT_PREVIEW_TTL", "forever")).toThrow(
+      "Invalid SPROUT_PREVIEW_TTL",
     );
-    expect(parseGatewayDurationMs("SPROUT_PREVIEW_TTL", "2h")).toBe(
-      2 * 60 * 60 * 1000,
-    );
-    expect(() =>
-      parseGatewayDurationMs("SPROUT_PREVIEW_TTL", "forever"),
-    ).toThrow("Invalid SPROUT_PREVIEW_TTL");
   });
 
   test("gateway caps accept off and reject garbage", () => {
@@ -637,9 +601,7 @@ describe("preview governance env", () => {
     setRequiredEnv();
     const config = loadConfig();
     expect(config.ttlHours).toBe(OPTIONAL_ENV_DEFAULTS.SPROUT_TTL_HOURS);
-    expect(config.legacyTtlMs).toBe(
-      OPTIONAL_ENV_DEFAULTS.SPROUT_TTL_HOURS * 3600_000,
-    );
+    expect(config.legacyTtlMs).toBe(OPTIONAL_ENV_DEFAULTS.SPROUT_TTL_HOURS * 3600_000);
     expect(config.governance).toEqual({
       previewTtlMs: null,
       previewIdleMs: null,
@@ -693,8 +655,7 @@ describe("preview auth capability", () => {
     clearGatewayEnv();
     process.env.SPROUT_TRAEFIK_NETWORK = "traefik";
     process.env.SPROUT_PREVIEW_AUTH_SECRET = "sekrit";
-    process.env.SPROUT_PREVIEW_AUTH_ADDRESS =
-      "http://gateway:7331/v1/internal/preview-auth";
+    process.env.SPROUT_PREVIEW_AUTH_ADDRESS = "http://gateway:7331/v1/internal/preview-auth";
     const config = loadConfig();
     expect(config.previewAuth).toEqual({
       secret: "sekrit",
@@ -710,17 +671,16 @@ describe("preview auth capability", () => {
       "Incomplete preview auth configuration: missing SPROUT_PREVIEW_AUTH_ADDRESS",
     );
     delete process.env.SPROUT_PREVIEW_AUTH_SECRET;
-    process.env.SPROUT_PREVIEW_AUTH_ADDRESS =
-      "http://gateway:7331/v1/internal/preview-auth";
+    process.env.SPROUT_PREVIEW_AUTH_ADDRESS = "http://gateway:7331/v1/internal/preview-auth";
     expect(() => loadConfig()).toThrow(
       "Incomplete preview auth configuration: missing SPROUT_PREVIEW_AUTH_SECRET",
     );
   });
 
   test("link on an unconfigured gateway names the missing key", () => {
-    expect(
-      previewAuthNotConfiguredDetail("https://github.com/org/repo"),
-    ).toContain("SPROUT_PREVIEW_AUTH_SECRET");
+    expect(previewAuthNotConfiguredDetail("https://github.com/org/repo")).toContain(
+      "SPROUT_PREVIEW_AUTH_SECRET",
+    );
   });
 });
 
@@ -820,8 +780,7 @@ describe("telemetry config", () => {
 
   test("destination pair resolves and never prints the credential", () => {
     setRequiredEnv();
-    process.env.SPROUT_TELEMETRY_ENDPOINT =
-      "https://telemetry.example.com/api/o/s/_json";
+    process.env.SPROUT_TELEMETRY_ENDPOINT = "https://telemetry.example.com/api/o/s/_json";
     process.env.SPROUT_TELEMETRY_AUTH = "Basic secret";
     const config = loadConfig();
     expect(config.telemetry).toEqual({
@@ -844,9 +803,7 @@ describe("otlp config", () => {
       Authorization: "Basic cm9vdEBleGFtcGxlLmNvbTpDb21wbGV4cGFzcyMxMjM=",
       "stream-name": "default",
     });
-    expect(headers["Authorization"]).toBe(
-      "Basic cm9vdEBleGFtcGxlLmNvbTpDb21wbGV4cGFzcyMxMjM=",
-    );
+    expect(headers["Authorization"]).toBe("Basic cm9vdEBleGFtcGxlLmNvbTpDb21wbGV4cGFzcyMxMjM=");
   });
 
   test("rejects entry without = and empty name", () => {

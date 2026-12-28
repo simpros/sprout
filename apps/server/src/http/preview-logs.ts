@@ -58,12 +58,7 @@ export function getPreviewLogs(deps: LifecycleDeps) {
     auth: AuthContext | null;
     set: { status?: number | string };
   }): Promise<PreviewLogsSnapshot | { error: string; detail?: string }> => {
-    const preview = await requireReadablePreviewRow(
-      deps,
-      auth,
-      query.canonical_repo_id,
-      params.id,
-    );
+    const preview = await requireReadablePreviewRow(deps, auth, query.canonical_repo_id, params.id);
     if (!preview.ok) return mapResult(preview, set);
 
     const tail = parseTail(query.tail);

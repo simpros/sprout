@@ -3,8 +3,8 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { provisionTempDb } from "@sprout/preview-db";
-import { runDb, resolveAdminUrl, type DbDeps } from "./db.ts";
 import type { CliDeps } from "../context.ts";
+import { type DbDeps, resolveAdminUrl, runDb } from "./db.ts";
 
 function makeDeps(
   dir: string,
@@ -59,17 +59,23 @@ function makeDbDeps(overrides: Partial<DbDeps> = {}): DbDeps {
 
 describe("resolveAdminUrl", () => {
   test("prefers flag, then SPROUT_DB_ADMIN_URL, then SPROUT_WORKTREE_ADMIN_URL", () => {
-    expect(resolveAdminUrl("postgres://flag", {
-      SPROUT_DB_ADMIN_URL: "postgres://db",
-      SPROUT_WORKTREE_ADMIN_URL: "postgres://wt",
-    })).toEqual({ ok: true, value: "postgres://flag" });
-    expect(resolveAdminUrl(undefined, {
-      SPROUT_DB_ADMIN_URL: "postgres://db",
-      SPROUT_WORKTREE_ADMIN_URL: "postgres://wt",
-    })).toEqual({ ok: true, value: "postgres://db" });
-    expect(resolveAdminUrl(undefined, {
-      SPROUT_WORKTREE_ADMIN_URL: "postgres://wt",
-    })).toEqual({ ok: true, value: "postgres://wt" });
+    expect(
+      resolveAdminUrl("postgres://flag", {
+        SPROUT_DB_ADMIN_URL: "postgres://db",
+        SPROUT_WORKTREE_ADMIN_URL: "postgres://wt",
+      }),
+    ).toEqual({ ok: true, value: "postgres://flag" });
+    expect(
+      resolveAdminUrl(undefined, {
+        SPROUT_DB_ADMIN_URL: "postgres://db",
+        SPROUT_WORKTREE_ADMIN_URL: "postgres://wt",
+      }),
+    ).toEqual({ ok: true, value: "postgres://db" });
+    expect(
+      resolveAdminUrl(undefined, {
+        SPROUT_WORKTREE_ADMIN_URL: "postgres://wt",
+      }),
+    ).toEqual({ ok: true, value: "postgres://wt" });
   });
 
   test("names all three sources when missing", () => {
@@ -96,11 +102,7 @@ describe("sprout db", () => {
       },
     });
 
-    const code = await runDb(
-      ["create", "--name", "my-db", "--ttl", "4h"],
-      deps,
-      dbDeps,
-    );
+    const code = await runDb(["create", "--name", "my-db", "--ttl", "4h"], deps, dbDeps);
     expect(code).toBe(0);
     expect(calls).toEqual([
       {
@@ -144,9 +146,7 @@ describe("sprout db", () => {
         return {
           ...conn,
           password: pass,
-          databaseUrl:
-            `postgres://sprout_tmp_my_db:${pass}` +
-            `@127.0.0.1:5433/sprout_tmp_my_db`,
+          databaseUrl: `postgres://sprout_tmp_my_db:${pass}` + `@127.0.0.1:5433/sprout_tmp_my_db`,
         };
       },
     });
@@ -168,9 +168,7 @@ describe("sprout db", () => {
     expect(body).toContain("FOO=keep\n");
     expect(body).toContain("PGPASSWORD=pass-1\n");
     expect(body).toContain("PGUSER=sprout_tmp_my_db\n");
-    expect(body).toContain(
-      "DATABASE_URL=postgres://sprout_tmp_my_db:pass-1@",
-    );
+    expect(body).toContain("DATABASE_URL=postgres://sprout_tmp_my_db:pass-1@");
     expect(passwords).toEqual([undefined, "pass-1"]);
     expect(io.stderr).toEqual([]);
   });
@@ -236,11 +234,7 @@ describe("sprout db", () => {
 
   test("missing admin DSN fails with guidance", async () => {
     const io = { stdout: [] as string[], stderr: [] as string[] };
-    const code = await runDb(
-      ["list"],
-      makeDeps(process.cwd(), io),
-      makeDbDeps(),
-    );
+    const code = await runDb(["list"], makeDeps(process.cwd(), io), makeDbDeps());
     expect(code).toBe(1);
     expect(io.stderr[0]).toContain("SPROUT_DB_ADMIN_URL");
     expect(io.stderr[0]).toContain("SPROUT_WORKTREE_ADMIN_URL");
@@ -279,9 +273,9 @@ describe("sprout db", () => {
       },
     });
 
-    expect(
-      await runDb(["drop", "my-db", "--admin-url", "postgres://x@h:1/p"], deps, dbDeps),
-    ).toBe(0);
+    expect(await runDb(["drop", "my-db", "--admin-url", "postgres://x@h:1/p"], deps, dbDeps)).toBe(
+      0,
+    );
     expect(JSON.parse(io.stdout[0]!)).toEqual({
       ok: true,
       name: "my-db",

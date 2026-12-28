@@ -6,9 +6,9 @@ import {
   buildDeployEvent,
   buildInstallEvent,
   capabilitiesFromConfig,
-  dbProviderFromConfig,
   DEPLOY_FAILED_EVENT_KEYS,
   DEPLOY_SUCCESS_EVENT_KEYS,
+  dbProviderFromConfig,
   INSTALL_EVENT_KEYS,
   sproutVersion,
   TELEMETRY_CAPABILITY_VOCABULARY,
@@ -35,9 +35,7 @@ describe("telemetry payload", () => {
       deploysTotal: 1,
       now: NOW,
     });
-    expect([...Object.keys(event)].sort()).toEqual(
-      [...INSTALL_EVENT_KEYS].sort(),
-    );
+    expect([...Object.keys(event)].sort()).toEqual([...INSTALL_EVENT_KEYS].sort());
     expect(event.event).toBe("install");
     expect(event.install_id).toBe(INSTALL_ID);
     expect(event.previews_total).toBe(2);
@@ -61,9 +59,7 @@ describe("telemetry payload", () => {
       },
       now: NOW,
     });
-    expect([...Object.keys(event)].sort()).toEqual(
-      [...DEPLOY_SUCCESS_EVENT_KEYS].sort(),
-    );
+    expect([...Object.keys(event)].sort()).toEqual([...DEPLOY_SUCCESS_EVENT_KEYS].sort());
     expect(event.outcome).toBe("running");
     expect(event.plan).toBe("full_replace");
     expect(event.seeded).toBe(false);
@@ -88,16 +84,15 @@ describe("telemetry payload", () => {
       },
       now: NOW,
     });
-    expect([...Object.keys(event)].sort()).toEqual(
-      [...DEPLOY_FAILED_EVENT_KEYS].sort(),
-    );
+    expect([...Object.keys(event)].sort()).toEqual([...DEPLOY_FAILED_EVENT_KEYS].sort());
     expect(event.failure_class).toBe("seed_failed");
     expect(event.failure_family).toBe("seed_incomplete");
     expect("lastErrorDetail" in event).toBe(false);
     expect(JSON.stringify(event)).not.toContain("lastErrorDetail");
   });
 
-  test("failed deploy without a stored code reports unknown", () => {    const event = buildDeployEvent({
+  test("failed deploy without a stored code reports unknown", () => {
+    const event = buildDeployEvent({
       installId: INSTALL_ID,
       config: testConfig(),
       outcome: {

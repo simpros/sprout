@@ -41,9 +41,7 @@ type ServiceEnvIssue =
 
 export function parseServiceEnvMap(
   raw: unknown,
-):
-  | { ok: true; value: Record<string, string> | undefined }
-  | { ok: false; issue: ServiceEnvIssue } {
+): { ok: true; value: Record<string, string> | undefined } | { ok: false; issue: ServiceEnvIssue } {
   if (raw === undefined) return { ok: true, value: undefined };
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     return { ok: false, issue: { code: "not_a_mapping" } };
@@ -66,10 +64,7 @@ export function parseServiceEnvMap(
   return { ok: true, value: out };
 }
 
-export function copyServiceExtras(
-  src: ServiceFields,
-  dst: ServiceFields,
-): void {
+export function copyServiceExtras(src: ServiceFields, dst: ServiceFields): void {
   if (src.port !== undefined) dst.port = src.port;
   if (src.env !== undefined) dst.env = { ...src.env };
   if (src.labels !== undefined) dst.labels = { ...src.labels };

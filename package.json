@@ -10,6 +10,10 @@
   "scripts": {
     "dev": "turbo dev --filter=@sprout/server",
     "build": "turbo build && bun run docs:check",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "check": "biome check .",
     "docs:check": "bun run docs/site/check.ts",
     "docs:typecheck": "tsc --noEmit -p docs/site/tsconfig.json",
     "scripts:typecheck": "tsc --noEmit -p scripts/tsconfig.json",
@@ -25,11 +29,12 @@
     "db:studio": "bun run --cwd apps/server db:studio"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@tanstack/markdown": "1.2.4",
+    "@types/bun": "1.5.0",
     "turbo": "^2.5.4",
     "typescript": "^7.0.0",
-    "typescript-api": "npm:typescript@5.9.3",
-    "@tanstack/markdown": "1.2.4",
-    "@types/bun": "1.5.0"
+    "typescript-api": "npm:typescript@5.9.3"
   },
   "packageManager": "bun@1.5.0",
   "patchedDependencies": {

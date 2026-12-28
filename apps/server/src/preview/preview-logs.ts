@@ -1,17 +1,11 @@
-import type {
-  LiveContainerLogs,
-  PreviewAppOps,
-} from "../app-deployment/ops.ts";
+import type { LiveContainerLogs, PreviewAppOps } from "../app-deployment/ops.ts";
 
 export type PreviewLogsBundle = {
   app: string;
   seed: string;
 };
 
-export function mergeSeedText(
-  liveSeed: string | null,
-  storedSeedLog: string | null,
-): string {
+export function mergeSeedText(liveSeed: string | null, storedSeedLog: string | null): string {
   return liveSeed !== null ? liveSeed : (storedSeedLog ?? "");
 }
 

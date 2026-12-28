@@ -1,17 +1,17 @@
-import { ne } from "drizzle-orm";
 import {
   type EffectiveGovernanceMs,
   type GovernanceConfig,
   type GovernanceManifest,
 } from "@sprout/preview-env";
+import { ne } from "drizzle-orm";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import {
   evaluateGovernance,
+  type GovernanceStatus,
   governanceStatus,
   resolveEffectiveGovernanceMs,
   violationMessage,
-  type GovernanceStatus,
 } from "./governance.ts";
 import type { Result } from "./result.ts";
 
@@ -41,9 +41,7 @@ export async function checkDeployAdmission(
     })
     .from(previews)
     .where(ne(previews.status, "removed"));
-  const isNew = !rows.some(
-    (row) => row.canonicalRepoId === input.repo && row.prId === input.prId,
-  );
+  const isNew = !rows.some((row) => row.canonicalRepoId === input.repo && row.prId === input.prId);
   const status: GovernanceStatus = governanceStatus(rows);
 
   if (isNew) {

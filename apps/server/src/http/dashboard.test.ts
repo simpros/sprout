@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import {
-  DASHBOARD_ENV_KEYS,
-  loadConfig,
-} from "../config.ts";
+import { DASHBOARD_ENV_KEYS, loadConfig } from "../config.ts";
+import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
-import type { StateDb } from "../infrastructure/db/client.ts";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
 import { NO_TELEMETRY } from "../telemetry/contract.ts";
 import { createRoutes } from "./routes.ts";
@@ -161,9 +158,7 @@ describe("GET /dashboard (flag off)", () => {
 describe("GET /dashboard (flag on)", () => {
   test("unauthenticated requests get a Basic challenge", async () => {
     testApp = await createTestApp({ dashboard: { ...ENABLED } });
-    const res = await testApp.app.handle(
-      new Request("http://localhost/dashboard"),
-    );
+    const res = await testApp.app.handle(new Request("http://localhost/dashboard"));
     expect(res.status).toBe(401);
     expect(res.headers.get("www-authenticate")).toContain("Basic");
   });
@@ -176,9 +171,7 @@ describe("GET /dashboard (flag on)", () => {
       bearer(testApp.adminToken),
       { authorization: "Basic not-base64!!" },
     ]) {
-      const res = await testApp.app.handle(
-        new Request("http://localhost/dashboard", { headers }),
-      );
+      const res = await testApp.app.handle(new Request("http://localhost/dashboard", { headers }));
       expect(res.status).toBe(401);
     }
   });
@@ -222,9 +215,7 @@ describe("GET /dashboard (flag on)", () => {
     expect(html).toContain("sprout_myapp_pr42");
     expect(html).toContain("https://github.com/org/repo/pull/42");
     const rendered = [...html.matchAll(/data-pr="(\d+)"/g)].map((m) => Number(m[1])).sort();
-    expect(rendered).toEqual(
-      listedBody.previews.map((p) => p.pr_id).sort(),
-    );
+    expect(rendered).toEqual(listedBody.previews.map((p) => p.pr_id).sort());
   });
 
   test("links gitlab merge requests for gitlab repos", async () => {
@@ -244,9 +235,7 @@ describe("GET /dashboard (flag on)", () => {
     const res = await testApp.app.handle(
       new Request("http://localhost/dashboard", { headers: dashboardAuth() }),
     );
-    expect(await res.text()).toContain(
-      "https://gitlab.com/org/repo/-/merge_requests/7",
-    );
+    expect(await res.text()).toContain("https://gitlab.com/org/repo/-/merge_requests/7");
   });
 
   test("rendered page leaks no write surface or credential material", async () => {
@@ -422,7 +411,7 @@ describe("GET /dashboard (flag on)", () => {
     expect(html.includes("<script>")).toBe(false);
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain('name="viewport"');
-    expect(html.includes('<script src=')).toBe(false);
+    expect(html.includes("<script src=")).toBe(false);
     expect(html.includes('rel="stylesheet"')).toBe(false);
   });
 
@@ -440,9 +429,7 @@ describe("GET /dashboard (flag on)", () => {
       }),
     );
     expect(home.status).toBe(200);
-    const anonymous = await testApp.app.handle(
-      new Request("http://dashboard.internal/dashboard"),
-    );
+    const anonymous = await testApp.app.handle(new Request("http://dashboard.internal/dashboard"));
     expect(anonymous.status).toBe(401);
   });
 });

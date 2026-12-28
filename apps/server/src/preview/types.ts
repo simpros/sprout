@@ -4,14 +4,8 @@ import type {
   PreviewAuthSpec,
   PreviewLabels,
 } from "@sprout/preview-env";
-import type {
-  PreviewAppOps,
-  PreviewServiceSpec,
-} from "../app-deployment/ops.ts";
-import type {
-  TraefikForwardAuth,
-  TraefikTls,
-} from "../app-deployment/labels.ts";
+import type { TraefikForwardAuth, TraefikTls } from "../app-deployment/labels.ts";
+import type { PreviewAppOps, PreviewServiceSpec } from "../app-deployment/ops.ts";
 import type { SeedImageSpec } from "../app-deployment/seed.ts";
 import type { PreviewAuthConfig } from "../config.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";
@@ -20,26 +14,11 @@ import type { PreviewDataVolumes } from "./data-volumes.ts";
 import type { PreviewDbPlan } from "./runtime.ts";
 
 export type PreviewStatus =
-  | "provisioning"
-  | "starting"
-  | "seeding"
-  | "running"
-  | "failed"
-  | "removing"
-  | "removed";
+  "provisioning" | "starting" | "seeding" | "running" | "failed" | "removing" | "removed";
 
-export type BringUpPlan =
-  | "seed_resume"
-  | "sync_close"
-  | "close"
-  | "full_replace";
+export type BringUpPlan = "seed_resume" | "sync_close" | "close" | "full_replace";
 
-export type DisplayPreviewStatus =
-  | "provisioning"
-  | "running"
-  | "failed"
-  | "removing"
-  | "removed";
+export type DisplayPreviewStatus = "provisioning" | "running" | "failed" | "removing" | "removed";
 
 export type TeardownDeps = {
   db: StateDb;
@@ -90,16 +69,11 @@ export const PREVIEW_FAILURE_CODES = [
   "seed_image_required_to_resume_seeding",
 ] as const;
 
-export type PreviewFailureCode =
-  (typeof PREVIEW_FAILURE_CODES)[number];
+export type PreviewFailureCode = (typeof PREVIEW_FAILURE_CODES)[number];
 
-export const PREVIEW_FAILURE_FAMILIES = [
-  "seed_incomplete",
-  "post_healthy",
-] as const;
+export const PREVIEW_FAILURE_FAMILIES = ["seed_incomplete", "post_healthy"] as const;
 
-export type PreviewFailureFamily =
-  (typeof PREVIEW_FAILURE_FAMILIES)[number];
+export type PreviewFailureFamily = (typeof PREVIEW_FAILURE_FAMILIES)[number];
 
 export type PhaseTimer = {
   record(phase: PreviewPhase, ms: number): void;
@@ -133,10 +107,7 @@ export type TeardownInput = {
 /** Removal cause recorded on the tombstone. Eviction ("sweep:pr-not-open")
  * and expiry share the tombstone shape with manual teardown; only the
  * recorded reason differs. See destroyPreviewRow. */
-export type PreviewExpiryReason =
-  | "sweep:ttl-expired"
-  | "sweep:idle-expired"
-  | "sweep:pr-not-open";
+export type PreviewExpiryReason = "sweep:ttl-expired" | "sweep:idle-expired" | "sweep:pr-not-open";
 
 export type RemovePreviewInput = {
   repo: string;

@@ -1,15 +1,6 @@
 #!/usr/bin/env bun
-import {
-  createDefaultClient,
-  readGitRemoteUrl,
-  readTextFile,
-  runCli,
-} from "./run.ts";
-import {
-  defaultRunCommand,
-  defaultWriteTextFile,
-  resolveGatewayUrl,
-} from "./context.ts";
+import { defaultRunCommand, defaultWriteTextFile, resolveGatewayUrl } from "./context.ts";
+import { createDefaultClient, readGitRemoteUrl, readTextFile, runCli } from "./run.ts";
 
 export { resolveGatewayUrl };
 

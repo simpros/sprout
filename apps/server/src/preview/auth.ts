@@ -71,12 +71,7 @@ export function mintPreviewLinkToken(input: {
 }
 
 export type LinkVerifyReason =
-  | "missing"
-  | "malformed"
-  | "invalid_signature"
-  | "wrong_preview"
-  | "revoked"
-  | "expired";
+  "missing" | "malformed" | "invalid_signature" | "wrong_preview" | "revoked" | "expired";
 
 export function verifyPreviewLinkToken(input: {
   gatewaySecret: string;
@@ -107,10 +102,7 @@ export function verifyPreviewLinkToken(input: {
   ) {
     return { ok: false, reason: "malformed" };
   }
-  const expected = signPayload(
-    input.gatewaySecret,
-    `${payload.v}.${payloadB64}`,
-  );
+  const expected = signPayload(input.gatewaySecret, `${payload.v}.${payloadB64}`);
   if (!safeEqualHex(sig, expected)) {
     return { ok: false, reason: "invalid_signature" };
   }

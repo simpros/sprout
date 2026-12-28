@@ -4,15 +4,12 @@ import { parseFlags } from "../flags.ts";
 import { resolveCommitShaAny } from "../identity.ts";
 import {
   applyDeployEnv,
+  type BuildDeployRequestInputs,
   buildDeployRequest,
   postDeployAndWait,
-  type BuildDeployRequestInputs,
 } from "./deploy-core.ts";
 
-export async function runDeploy(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runDeploy(tokens: string[], ctx: CliContext): Promise<number> {
   const flags = parseFlags(tokens, [
     "-i",
     "-s",
@@ -35,10 +32,7 @@ export async function runDeploy(
     return fail(ctx.deps.io, "--reseed requires -s <seed-image>");
   }
   if (flags.value.rest.length > 0) {
-    return fail(
-      ctx.deps.io,
-      `unexpected arguments: ${flags.value.rest.join(" ")}`,
-    );
+    return fail(ctx.deps.io, `unexpected arguments: ${flags.value.rest.join(" ")}`);
   }
 
   const yaml = await loadYaml(ctx.deps);

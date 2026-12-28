@@ -1,10 +1,6 @@
-import { describe, expect, setSystemTime, test, afterEach } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
-import {
-  planGovernanceExpiry,
-  runSweepPass,
-  type SweepPreview,
-} from "./reconcile.ts";
+import { planGovernanceExpiry, runSweepPass, type SweepPreview } from "./reconcile.ts";
 
 function preview(over: Partial<SweepPreview> = {}): SweepPreview {
   return {
@@ -38,9 +34,7 @@ describe("governance expiry", () => {
     });
     // now is past 7d
     setSystemTime(new Date(base + 8 * 86400_000));
-    expect(
-      planGovernanceExpiry(p, Date.now(), 72 * 3600_000),
-    ).toBe("sweep:ttl-expired");
+    expect(planGovernanceExpiry(p, Date.now(), 72 * 3600_000)).toBe("sweep:ttl-expired");
   });
 
   test("expires by idle with idle reason", () => {
@@ -50,9 +44,7 @@ describe("governance expiry", () => {
       ttlMs: null,
       idleMs: 2 * 3600_000,
     });
-    expect(
-      planGovernanceExpiry(p, base + 3 * 3600_000, 72 * 3600_000),
-    ).toBe("sweep:idle-expired");
+    expect(planGovernanceExpiry(p, base + 3 * 3600_000, 72 * 3600_000)).toBe("sweep:idle-expired");
     expect(planGovernanceExpiry(p, base + 3600_000, 72 * 3600_000)).toBeNull();
   });
 
@@ -73,12 +65,8 @@ describe("governance expiry", () => {
     const base = Date.parse("2026-09-02T12:00:00.000Z");
     const legacyTtlMs = 72 * 3600_000;
     const p = preview();
-    expect(planGovernanceExpiry(p, base + legacyTtlMs, legacyTtlMs)).toBe(
-      "sweep:ttl-expired",
-    );
-    expect(
-      planGovernanceExpiry(p, base + legacyTtlMs - 1, legacyTtlMs),
-    ).toBeNull();
+    expect(planGovernanceExpiry(p, base + legacyTtlMs, legacyTtlMs)).toBe("sweep:ttl-expired");
+    expect(planGovernanceExpiry(p, base + legacyTtlMs - 1, legacyTtlMs)).toBeNull();
   });
 
   test("refreshed activity postpones expiry", () => {
@@ -89,12 +77,10 @@ describe("governance expiry", () => {
       ttlMs: 7 * 86400_000,
       idleMs: null,
     });
-    expect(
-      planGovernanceExpiry(stale, base + 8 * 86400_000, 72 * 3600_000),
-    ).toBeNull();
-    expect(
-      planGovernanceExpiry(stale, refreshed + 7 * 86400_000, 72 * 3600_000),
-    ).toBe("sweep:ttl-expired");
+    expect(planGovernanceExpiry(stale, base + 8 * 86400_000, 72 * 3600_000)).toBeNull();
+    expect(planGovernanceExpiry(stale, refreshed + 7 * 86400_000, 72 * 3600_000)).toBe(
+      "sweep:ttl-expired",
+    );
   });
 
   test("sweep removes expired preview without forge call", async () => {
@@ -124,9 +110,7 @@ describe("governance expiry", () => {
       legacyTtlMs: 72 * 365 * 3600_000,
       governance: governanceConfig(),
     });
-    expect(deletions).toEqual([
-      expect.objectContaining({ reason: "sweep:ttl-expired", prId: 5 }),
-    ]);
+    expect(deletions).toEqual([expect.objectContaining({ reason: "sweep:ttl-expired", prId: 5 })]);
     expect(forgeCalls).toEqual([]);
     expect(result.deletions).toHaveLength(1);
   });

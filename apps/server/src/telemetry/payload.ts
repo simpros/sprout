@@ -2,15 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Config } from "../config.ts";
 import {
+  type BringUpPlan,
   PREVIEW_FAILURE_CODES,
   PREVIEW_FAILURE_FAMILIES,
   PREVIEW_PHASES,
-  type BringUpPlan,
   type PreviewPhaseMs,
 } from "../preview/types.ts";
-import type {
-  TelemetryDeployOutcome,
-} from "./contract.ts";
+import type { TelemetryDeployOutcome } from "./contract.ts";
 
 export type { TelemetryDeployOutcome } from "./contract.ts";
 
@@ -31,8 +29,7 @@ export const TELEMETRY_CAPABILITY_VOCABULARY = [
   "custom_forge_hosts",
 ] as const;
 
-export type TelemetryCapability =
-  (typeof TELEMETRY_CAPABILITY_VOCABULARY)[number];
+export type TelemetryCapability = (typeof TELEMETRY_CAPABILITY_VOCABULARY)[number];
 
 export type TelemetryDbProvider = "postgres" | "sqlite";
 
@@ -53,26 +50,27 @@ export type TelemetryInstallEvent = TelemetryEnvelope & {
   deploys_total: number;
 };
 
-export type TelemetryDeployEvent = TelemetryEnvelope & (
-  | {
-    event: "deploy";
-    outcome: "running";
-    plan: BringUpPlan;
-    seeded: boolean;
-    duration_ms: number;
-    phase_ms: PreviewPhaseMs;
-  }
-  | {
-    event: "deploy";
-    outcome: "failed";
-    plan: BringUpPlan;
-    seeded: boolean;
-    duration_ms: number;
-    phase_ms: PreviewPhaseMs;
-    failure_class: string;
-    failure_family: string | null;
-  }
-);
+export type TelemetryDeployEvent = TelemetryEnvelope &
+  (
+    | {
+        event: "deploy";
+        outcome: "running";
+        plan: BringUpPlan;
+        seeded: boolean;
+        duration_ms: number;
+        phase_ms: PreviewPhaseMs;
+      }
+    | {
+        event: "deploy";
+        outcome: "failed";
+        plan: BringUpPlan;
+        seeded: boolean;
+        duration_ms: number;
+        phase_ms: PreviewPhaseMs;
+        failure_class: string;
+        failure_family: string | null;
+      }
+  );
 
 export type TelemetryEvent = TelemetryInstallEvent | TelemetryDeployEvent;
 
@@ -119,9 +117,11 @@ let cachedVersion: string | null = null;
 /** Embedded at build time; source runs read the root package.json. */
 export function sproutVersion(): string {
   if (typeof __SPROUT_VERSION__ !== "undefined") return __SPROUT_VERSION__;
-  cachedVersion ??= (JSON.parse(
-    readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8"),
-  ) as { version: string }).version;
+  cachedVersion ??= (
+    JSON.parse(readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8")) as {
+      version: string;
+    }
+  ).version;
   return cachedVersion;
 }
 
@@ -138,9 +138,7 @@ export function dbProviderFromConfig(config: Config): TelemetryDbProvider {
 }
 
 /** Gateway-level capabilities: mail/TLS/forwardAuth/forge from config. */
-export function capabilitiesFromConfig(
-  config: Config,
-): TelemetryCapability[] {
+export function capabilitiesFromConfig(config: Config): TelemetryCapability[] {
   const out: TelemetryCapability[] = [];
   if (config.mail) out.push("mail");
   if (config.traefikTls) out.push("tls");
@@ -236,9 +234,7 @@ export function buildDeployEvent(options: {
     ...shared,
     outcome: "failed" as const,
     failure_class: failureClass ?? "unknown",
-    failure_family: failureClass == null
-      ? "unknown"
-      : sanitizeFailureFamily(outcome.failureFamily),
+    failure_family: failureClass == null ? "unknown" : sanitizeFailureFamily(outcome.failureFamily),
   };
 }
 

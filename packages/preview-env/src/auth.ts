@@ -21,9 +21,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 export function parsePreviewAuthSpec(
   raw: unknown,
-):
-  | { ok: true; value: PreviewAuthSpec | undefined }
-  | { ok: false; issue: PreviewAuthIssue } {
+): { ok: true; value: PreviewAuthSpec | undefined } | { ok: false; issue: PreviewAuthIssue } {
   if (raw === undefined) return { ok: true, value: undefined };
   const obj: unknown = typeof raw === "string" ? { mode: raw } : raw;
   if (!isPlainObject(obj)) {

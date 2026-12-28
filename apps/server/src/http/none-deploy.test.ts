@@ -1,21 +1,18 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { createFakePreviewDb } from "../preview-db/fake.ts";
-import { createRoutingPreviewDb } from "../preview-db/routing.ts";
 import type { PreviewDbRouter } from "../preview-db/routing.ts";
+import { createRoutingPreviewDb } from "../preview-db/routing.ts";
 import { createSqlitePreviewDb } from "../preview-db/sqlite.ts";
 import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
@@ -97,10 +94,7 @@ async function previewRow() {
 describe("none previews", () => {
   test("deploy runs with no env, no volumes, traefik only, null db_name", async () => {
     const { deployToken } = await setupNoneOnly();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "none" } }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ db: { provider: "none" } }));
     expect(res.settleStatus).toBe(200);
     expect(res.outcome).toBe("ready");
     expect(res.body).toMatchObject({ db_name: null, status: "running" });
@@ -119,10 +113,7 @@ describe("none previews", () => {
 
   test("teardown removes containers without touching the PreviewDb port", async () => {
     const { deployToken } = await setupNoneOnly();
-    const first = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "none" } }),
-    );
+    const first = await postDeploy(deployToken, deployBody({ db: { provider: "none" } }));
     expect(first.outcome).toBe("ready");
 
     const torn = await teardown(deployToken);
@@ -197,8 +188,7 @@ describe("none previews", () => {
     expect(seeded.settleStatus).toBe(422);
     expect(seeded.body).toEqual({
       error: "seed_requires_database",
-      detail:
-        "seed requires db.provider postgres or sqlite (db.provider is none)",
+      detail: "seed requires db.provider postgres or sqlite (db.provider is none)",
     });
 
     const reseeded = await postDeploy(
@@ -212,8 +202,7 @@ describe("none previews", () => {
     expect(reseeded.settleStatus).toBe(422);
     expect(reseeded.body).toEqual({
       error: "seed_requires_database",
-      detail:
-        "seed requires db.provider postgres or sqlite (db.provider is none)",
+      detail: "seed requires db.provider postgres or sqlite (db.provider is none)",
     });
     expect(fakeDocker!.creates).toEqual([]);
   });
@@ -270,10 +259,7 @@ describe("none previews", () => {
     expect(first.outcome).toBe("ready");
     expect(postgres.created).toEqual(["sprout_myapp_pr42"]);
 
-    const second = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "none" } }),
-    );
+    const second = await postDeploy(deployToken, deployBody({ db: { provider: "none" } }));
     expect(second.outcome).toBe("ready");
     expect(second.body).toMatchObject({ db_name: null });
     expect(postgres.dropped).toEqual(["sprout_myapp_pr42"]);
@@ -301,17 +287,11 @@ describe("none previews", () => {
     });
     const deployToken = body.token as string;
 
-    const first = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "none" } }),
-    );
+    const first = await postDeploy(deployToken, deployBody({ db: { provider: "none" } }));
     expect(first.outcome).toBe("ready");
     expect((await previewRow())?.dbName).toBeNull();
 
-    const second = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "sqlite" } }),
-    );
+    const second = await postDeploy(deployToken, deployBody({ db: { provider: "sqlite" } }));
     expect(second.outcome).toBe("ready");
     expect(fakeDocker!.volumesCreated).toEqual(["sprout-myapp-pr-42-sqlite"]);
     expect((await previewRow())?.dbProvider).toBe("sqlite");
@@ -319,10 +299,7 @@ describe("none previews", () => {
 
   test("gateway boot matrix: none needs no Postgres env, postgres still fails fast", async () => {
     const { deployToken } = await setupNoneOnly();
-    const none = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "none" } }),
-    );
+    const none = await postDeploy(deployToken, deployBody({ db: { provider: "none" } }));
     expect(none.outcome).toBe("ready");
 
     const pg = await postDeploy(deployToken, deployBody({}));

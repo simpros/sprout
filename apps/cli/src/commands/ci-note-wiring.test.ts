@@ -54,34 +54,30 @@ preview:
         },
       });
       const baseUrl = `http://127.0.0.1:${server.port}`;
-      const code = await runCli(
-        ["ci", "preview"],
-        {
-          cwd: "/",
-          readTextFile: async (path) =>
-            path.endsWith(".sprout.yaml") ? MINIMAL_YAML : null,
-          getGitRemoteUrl: () => null,
-          createClient: (bu, tok) =>
-            createApiClient(bu, {
-              headers: tok ? { Authorization: `Bearer ${tok}` } : undefined,
-            }),
-          runCommand: async () => ({ exitCode: 0 }),
-          writeTextFile: async () => {},
-          fetchFn: forgeFetch,
-          io: { stdout: (l) => stdout.push(l), stderr: (l) => stderr.push(l) },
-          env: {
-            SPROUT_URL: baseUrl,
-            SPROUT_TOKEN: "t",
-            CI_PROJECT_URL: "https://gitlab.com/group/repo",
-            CI_PROJECT_ID: "99",
-            CI_JOB_TOKEN: "job-token",
-            CI_MERGE_REQUEST_IID: "17",
-            CI_PIPELINE_SOURCE: "merge_request_event",
-            CI_REGISTRY_IMAGE: "registry.gitlab.com/group/repo",
-            CI_COMMIT_SHA: "abc123456",
-          },
+      const code = await runCli(["ci", "preview"], {
+        cwd: "/",
+        readTextFile: async (path) => (path.endsWith(".sprout.yaml") ? MINIMAL_YAML : null),
+        getGitRemoteUrl: () => null,
+        createClient: (bu, tok) =>
+          createApiClient(bu, {
+            headers: tok ? { Authorization: `Bearer ${tok}` } : undefined,
+          }),
+        runCommand: async () => ({ exitCode: 0 }),
+        writeTextFile: async () => {},
+        fetchFn: forgeFetch,
+        io: { stdout: (l) => stdout.push(l), stderr: (l) => stderr.push(l) },
+        env: {
+          SPROUT_URL: baseUrl,
+          SPROUT_TOKEN: "t",
+          CI_PROJECT_URL: "https://gitlab.com/group/repo",
+          CI_PROJECT_ID: "99",
+          CI_JOB_TOKEN: "job-token",
+          CI_MERGE_REQUEST_IID: "17",
+          CI_PIPELINE_SOURCE: "merge_request_event",
+          CI_REGISTRY_IMAGE: "registry.gitlab.com/group/repo",
+          CI_COMMIT_SHA: "abc123456",
         },
-      );
+      });
       expect(code).toBe(0);
       expect(stderr).toEqual([]);
       expect(forgeCalls).toHaveLength(2);
@@ -118,37 +114,33 @@ preview:
         },
       });
       const baseUrl = `http://127.0.0.1:${server.port}`;
-      const code = await runCli(
-        ["ci", "preview"],
-        {
-          cwd: "/",
-          readTextFile: async (path) =>
-            path.endsWith(".sprout.yaml") ? MINIMAL_YAML : null,
-          getGitRemoteUrl: () => null,
-          createClient: (bu, tok) =>
-            createApiClient(bu, {
-              headers: tok ? { Authorization: `Bearer ${tok}` } : undefined,
-            }),
-          runCommand: async () => ({ exitCode: 0 }),
-          writeTextFile: async () => {},
-          fetchFn: async (_url, init) => {
-            if ((init?.method ?? "GET") === "GET") return jsonResponse([]);
-            return textResponse("rate limited", 429);
-          },
-          io: { stdout: () => {}, stderr: (l) => stderr.push(l) },
-          env: {
-            SPROUT_URL: baseUrl,
-            SPROUT_TOKEN: "t",
-            CI_PROJECT_URL: "https://gitlab.com/group/repo",
-            CI_PROJECT_ID: "99",
-            CI_JOB_TOKEN: "job-token",
-            CI_MERGE_REQUEST_IID: "17",
-            CI_PIPELINE_SOURCE: "merge_request_event",
-            CI_REGISTRY_IMAGE: "registry.gitlab.com/group/repo",
-            CI_COMMIT_SHA: "abc",
-          },
+      const code = await runCli(["ci", "preview"], {
+        cwd: "/",
+        readTextFile: async (path) => (path.endsWith(".sprout.yaml") ? MINIMAL_YAML : null),
+        getGitRemoteUrl: () => null,
+        createClient: (bu, tok) =>
+          createApiClient(bu, {
+            headers: tok ? { Authorization: `Bearer ${tok}` } : undefined,
+          }),
+        runCommand: async () => ({ exitCode: 0 }),
+        writeTextFile: async () => {},
+        fetchFn: async (_url, init) => {
+          if ((init?.method ?? "GET") === "GET") return jsonResponse([]);
+          return textResponse("rate limited", 429);
         },
-      );
+        io: { stdout: () => {}, stderr: (l) => stderr.push(l) },
+        env: {
+          SPROUT_URL: baseUrl,
+          SPROUT_TOKEN: "t",
+          CI_PROJECT_URL: "https://gitlab.com/group/repo",
+          CI_PROJECT_ID: "99",
+          CI_JOB_TOKEN: "job-token",
+          CI_MERGE_REQUEST_IID: "17",
+          CI_PIPELINE_SOURCE: "merge_request_event",
+          CI_REGISTRY_IMAGE: "registry.gitlab.com/group/repo",
+          CI_COMMIT_SHA: "abc",
+        },
+      });
       expect(code).toBe(0);
       expect(stderr).toHaveLength(1);
       expect(stderr[0]).toContain("warning: MR note update failed");
@@ -176,40 +168,37 @@ preview:
         },
       });
       const baseUrl = `http://127.0.0.1:${server.port}`;
-      const code = await runCli(
-        ["ci", "teardown"],
-        {
-          cwd: "/",
-          readTextFile: async () => null,
-          getGitRemoteUrl: () => null,
-          createClient: (bu, tok) =>
-            createApiClient(bu, {
-              headers: tok ? { Authorization: `Bearer ${tok}` } : undefined,
-            }),
-          fetchFn: async (url, init) => {
-            const method = init?.method ?? "GET";
-            forgeCalls.push({
-              url,
-              method,
-              body: init?.body ? JSON.parse(String(init.body)) : null,
-            });
-            if (method === "GET") {
-              return jsonResponse([{ id: 5, body: `${SPROUT_NOTE_MARKER}\nold` }]);
-            }
-            return jsonResponse({ id: 5 });
-          },
-          io: { stdout: () => {}, stderr: (l) => stderr.push(l) },
-          env: {
-            SPROUT_URL: baseUrl,
-            SPROUT_TOKEN: "t",
-            CI_PROJECT_URL: "https://gitlab.com/group/repo",
-            CI_PROJECT_ID: "99",
-            CI_JOB_TOKEN: "job-token",
-            CI_MERGE_REQUEST_IID: "17",
-            CI_PIPELINE_SOURCE: "merge_request_event",
-          },
+      const code = await runCli(["ci", "teardown"], {
+        cwd: "/",
+        readTextFile: async () => null,
+        getGitRemoteUrl: () => null,
+        createClient: (bu, tok) =>
+          createApiClient(bu, {
+            headers: tok ? { Authorization: `Bearer ${tok}` } : undefined,
+          }),
+        fetchFn: async (url, init) => {
+          const method = init?.method ?? "GET";
+          forgeCalls.push({
+            url,
+            method,
+            body: init?.body ? JSON.parse(String(init.body)) : null,
+          });
+          if (method === "GET") {
+            return jsonResponse([{ id: 5, body: `${SPROUT_NOTE_MARKER}\nold` }]);
+          }
+          return jsonResponse({ id: 5 });
         },
-      );
+        io: { stdout: () => {}, stderr: (l) => stderr.push(l) },
+        env: {
+          SPROUT_URL: baseUrl,
+          SPROUT_TOKEN: "t",
+          CI_PROJECT_URL: "https://gitlab.com/group/repo",
+          CI_PROJECT_ID: "99",
+          CI_JOB_TOKEN: "job-token",
+          CI_MERGE_REQUEST_IID: "17",
+          CI_PIPELINE_SOURCE: "merge_request_event",
+        },
+      });
       expect(code).toBe(0);
       expect(stderr).toEqual([
         "warning: registry cleanup: image ref not resolved (cannot derive image ref (set CI_REGISTRY_IMAGE and CI_COMMIT_SHA))",

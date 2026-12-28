@@ -10,16 +10,12 @@ import {
 
 describe("mail.from template", () => {
   test("derives default From and display name", () => {
-    expect(deriveMailFrom("myapp", 42, "preview.invalid")).toBe(
-      "myapp-pr42@preview.invalid",
-    );
+    expect(deriveMailFrom("myapp", 42, "preview.invalid")).toBe("myapp-pr42@preview.invalid");
     expect(deriveMailFromName("myapp", 42)).toBe("myapp PR 42");
   });
 
   test("accepts {pr_id} address templates", () => {
-    expect(
-      validateMailFromTemplate("noreply+{pr_id}@preview.invalid"),
-    ).toEqual({ ok: true });
+    expect(validateMailFromTemplate("noreply+{pr_id}@preview.invalid")).toEqual({ ok: true });
   });
 
   test("rejects templates without {pr_id} or with other placeholders", () => {
@@ -37,9 +33,7 @@ describe("mail.from template", () => {
       ok: true,
       value: { mode: "none" },
     });
-    expect(
-      parseMailSpec({ mode: "enabled", from: "noreply+{pr_id}@preview.invalid" }),
-    ).toEqual({
+    expect(parseMailSpec({ mode: "enabled", from: "noreply+{pr_id}@preview.invalid" })).toEqual({
       ok: true,
       value: { mode: "enabled", from: "noreply+{pr_id}@preview.invalid" },
     });
@@ -93,12 +87,7 @@ describe("mail.from template", () => {
       name: "myapp PR 42",
     });
     expect(
-      resolveMailIdentity(
-        "preview.invalid",
-        "myapp",
-        42,
-        "noreply+{pr_id}@preview.invalid",
-      ),
+      resolveMailIdentity("preview.invalid", "myapp", 42, "noreply+{pr_id}@preview.invalid"),
     ).toEqual({ address: "noreply+42@preview.invalid", name: "myapp PR 42" });
   });
 });

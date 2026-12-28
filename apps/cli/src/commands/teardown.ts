@@ -23,17 +23,11 @@ export async function teardownPreview(
   return { ok: true, value: result.data };
 }
 
-export async function runTeardown(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runTeardown(tokens: string[], ctx: CliContext): Promise<number> {
   const flags = parseFlags(tokens, ["--repo"]);
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
   if (flags.value.rest.length > 0) {
-    return fail(
-      ctx.deps.io,
-      `unexpected arguments: ${flags.value.rest.join(" ")}`,
-    );
+    return fail(ctx.deps.io, `unexpected arguments: ${flags.value.rest.join(" ")}`);
   }
 
   const identity = await resolveIdentity(ctx.deps, flags.value.repo);

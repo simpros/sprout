@@ -9,10 +9,7 @@ type ApiClientOptions = {
   headers?: HeadersInit;
 };
 
-export const createApiClient = (
-  baseUrl: string,
-  options: ApiClientOptions = {},
-) =>
+export const createApiClient = (baseUrl: string, options: ApiClientOptions = {}) =>
   treaty<SproutApi>(baseUrl, {
     headers: options.headers,
   });

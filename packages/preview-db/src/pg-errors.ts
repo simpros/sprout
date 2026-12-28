@@ -1,7 +1,4 @@
-function pgErrorMatches(
-  err: unknown,
-  opts: { codes: string[]; messageRe?: RegExp },
-): boolean {
+function pgErrorMatches(err: unknown, opts: { codes: string[]; messageRe?: RegExp }): boolean {
   if (!err || typeof err !== "object") return false;
   const code = "code" in err ? String(err.code) : "";
   if (opts.codes.includes(code)) return true;

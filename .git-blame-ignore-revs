@@ -1,0 +1,7 @@
+# Format-only tree pass; hide from git blame with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Fill in the post-merge commit hash(es) after merging with rebase:
+# branch commit SHAs are rewritten on merge and are never reachable from main.
+# A squash merge collapses the format pass into the feature commit, so there
+# is no isolated format-only commit to record.

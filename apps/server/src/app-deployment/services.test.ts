@@ -1,17 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import {
-  deriveRestrictedPassword,
-  companionRoleName,
-} from "@sprout/preview-db";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
 import { defaultDbSpec } from "@sprout/preview-env";
 import { createFakeDockerClient } from "../docker/fake.ts";
-import { removePreviewFleet } from "./preview-containers.ts";
-import { replacePreviewServices } from "./services.ts";
 import {
-  resolvePreviewPlan,
   type PreviewDbPlan,
   type PreviewMaterializationCtx,
+  resolvePreviewPlan,
 } from "../preview/runtime.ts";
+import { removePreviewFleet } from "./preview-containers.ts";
+import { replacePreviewServices } from "./services.ts";
 
 const PG_PASSWORD = "sekrit";
 
@@ -94,8 +91,7 @@ describe("replacePreviewServices", () => {
       "traefik.enable": "true",
       "traefik.http.routers.sprout-myapp-pr-42-svc-api.rule":
         "Host(`api-pr-42.myapp.preview.example.com`)",
-      "traefik.http.services.sprout-myapp-pr-42-svc-api.loadbalancer.server.port":
-        "4000",
+      "traefik.http.services.sprout-myapp-pr-42-svc-api.loadbalancer.server.port": "4000",
     });
 
     const worker = docker.creates.find((c) => c.name.endsWith("-svc-worker"))!;
@@ -126,11 +122,9 @@ describe("replacePreviewServices", () => {
       },
     );
 
-    expect(docker.creates[0]!.labels[
-      "traefik.http.routers.sprout-myapp-pr-42-svc-admin.rule"
-    ]).toBe(
-      "Host(`pr-42.myapp.preview.example.com`) && PathPrefix(`/admin`)",
-    );
+    expect(
+      docker.creates[0]!.labels["traefik.http.routers.sprout-myapp-pr-42-svc-admin.rule"],
+    ).toBe("Host(`pr-42.myapp.preview.example.com`) && PathPrefix(`/admin`)");
   });
 
   test("routed services inherit gateway forwardAuth", async () => {
@@ -287,9 +281,7 @@ describe("replacePreviewServices", () => {
     });
     const worker = docker.creates.find((c) => c.name.endsWith("-svc-worker"))!;
     expect(worker.labels).toEqual({ "com.example.backup": "true" });
-    expect(worker.labels).not.toHaveProperty(
-      "traefik.http.routers.api-pr.middlewares",
-    );
+    expect(worker.labels).not.toHaveProperty("traefik.http.routers.api-pr.middlewares");
   });
 
   test("per-service value wins over the preview level for the same key", async () => {
@@ -343,10 +335,7 @@ describe("removePreviewFleet", () => {
 
     await removePreviewFleet(docker, "myapp", 42);
     expect(docker.removed).toEqual(
-      expect.arrayContaining([
-        "sprout-myapp-pr-42",
-        "sprout-myapp-pr-42-svc-api",
-      ]),
+      expect.arrayContaining(["sprout-myapp-pr-42", "sprout-myapp-pr-42-svc-api"]),
     );
     expect(docker.running.size).toBe(0);
   });

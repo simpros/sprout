@@ -20,9 +20,7 @@ export function isPreviewObjectName(name: string): boolean {
 
 export function isTempObjectName(name: string): boolean {
   return (
-    name.startsWith(TEMP_OBJECT_PREFIX) &&
-    TEMP_OBJECT_RE.test(name) &&
-    !isPreviewObjectName(name)
+    name.startsWith(TEMP_OBJECT_PREFIX) && TEMP_OBJECT_RE.test(name) && !isPreviewObjectName(name)
   );
 }
 

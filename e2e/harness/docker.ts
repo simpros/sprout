@@ -1,8 +1,4 @@
-import {
-  dataVolumeName,
-  previewContainerName,
-  sqliteVolumeName,
-} from "@sprout/preview-env";
+import { dataVolumeName, previewContainerName, sqliteVolumeName } from "@sprout/preview-env";
 import { run } from "./exec.ts";
 
 export { dataVolumeName, previewContainerName, sqliteVolumeName };
@@ -15,17 +11,9 @@ async function dockerText(args: string[]): Promise<string> {
 }
 
 export async function containerEnv(name: string): Promise<string[]> {
-  const stdout = await dockerText([
-    "inspect",
-    "-f",
-    "{{json .Config.Env}}",
-    name,
-  ]);
+  const stdout = await dockerText(["inspect", "-f", "{{json .Config.Env}}", name]);
   const parsed = JSON.parse(stdout.trim()) as unknown;
-  if (
-    !Array.isArray(parsed) ||
-    !parsed.every((e): e is string => typeof e === "string")
-  ) {
+  if (!Array.isArray(parsed) || !parsed.every((e): e is string => typeof e === "string")) {
     throw new Error(`unexpected Env from docker inspect ${name}: ${stdout}`);
   }
   return parsed;
@@ -52,12 +40,7 @@ export type ContainerMount = {
 };
 
 export async function containerMounts(name: string): Promise<ContainerMount[]> {
-  const stdout = await dockerText([
-    "inspect",
-    "-f",
-    "{{json .Mounts}}",
-    name,
-  ]);
+  const stdout = await dockerText(["inspect", "-f", "{{json .Mounts}}", name]);
   const parsed = JSON.parse(stdout.trim()) as unknown;
   if (!Array.isArray(parsed)) {
     throw new Error(`unexpected Mounts from docker inspect ${name}: ${stdout}`);
@@ -65,10 +48,7 @@ export async function containerMounts(name: string): Promise<ContainerMount[]> {
   return parsed as ContainerMount[];
 }
 
-export async function execInContainer(
-  name: string,
-  args: string[],
-): Promise<string> {
+export async function execInContainer(name: string, args: string[]): Promise<string> {
   const { stdout } = await run(["docker", "exec", name, ...args]);
   return stdout;
 }

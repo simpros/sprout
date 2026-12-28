@@ -18,8 +18,7 @@ describe("traefikLabels", () => {
       }),
     ).toEqual({
       "traefik.enable": "true",
-      "traefik.http.routers.sprout-myapp-pr-42.rule":
-        "Host(`pr-42.myapp.preview.example.com`)",
+      "traefik.http.routers.sprout-myapp-pr-42.rule": "Host(`pr-42.myapp.preview.example.com`)",
       "traefik.http.services.sprout-myapp-pr-42.loadbalancer.server.port": "3000",
     });
   });
@@ -56,13 +55,9 @@ describe("traefikLabels", () => {
       port: 8080,
       tls: { entrypoints: "websecure" },
     });
-    expect(labels).not.toHaveProperty(
-      "traefik.http.routers.sprout-app-pr-1.tls.certresolver",
-    );
+    expect(labels).not.toHaveProperty("traefik.http.routers.sprout-app-pr-1.tls.certresolver");
     expect(labels["traefik.http.routers.sprout-app-pr-1.tls"]).toBe("true");
-    expect(labels["traefik.http.routers.sprout-app-pr-1.entrypoints"]).toBe(
-      "websecure",
-    );
+    expect(labels["traefik.http.routers.sprout-app-pr-1.entrypoints"]).toBe("websecure");
   });
 
   test("emits middleware attachment and forwardAuth definition when set", () => {
@@ -80,8 +75,7 @@ describe("traefikLabels", () => {
       "traefik.http.routers.sprout-app-pr-1.middlewares": "voidauth",
       "traefik.http.middlewares.voidauth.forwardauth.address":
         "https://auth.example.com/api/authz/forward-auth",
-      "traefik.http.middlewares.voidauth.forwardauth.trustForwardHeader":
-        "true",
+      "traefik.http.middlewares.voidauth.forwardauth.trustForwardHeader": "true",
       "traefik.http.middlewares.voidauth.forwardauth.authResponseHeaders":
         "Remote-User,Remote-Email,Remote-Groups",
     });
@@ -93,12 +87,8 @@ describe("traefikLabels", () => {
       hostname: "pr-1.example.com",
       port: 8080,
     });
-    expect(labels).not.toHaveProperty(
-      "traefik.http.routers.sprout-app-pr-1.middlewares",
-    );
-    expect(
-      Object.keys(labels).some((k) => k.includes(".middlewares.")),
-    ).toBe(false);
+    expect(labels).not.toHaveProperty("traefik.http.routers.sprout-app-pr-1.middlewares");
+    expect(Object.keys(labels).some((k) => k.includes(".middlewares."))).toBe(false);
   });
 
   test("combines Host and PathPrefix when pathPrefix is set", () => {
@@ -109,9 +99,7 @@ describe("traefikLabels", () => {
         port: 3000,
         pathPrefix: "/admin",
       })[`traefik.http.routers.sprout-myapp-pr-42-svc-admin.rule`],
-    ).toBe(
-      "Host(`pr-42.myapp.preview.example.com`) && PathPrefix(`/admin`)",
-    );
+    ).toBe("Host(`pr-42.myapp.preview.example.com`) && PathPrefix(`/admin`)");
   });
 
   test("mode off emits no tls.domains key", () => {
@@ -122,12 +110,10 @@ describe("traefikLabels", () => {
       port: 8080,
       tls,
     });
-    expect(
-      Object.keys(labels).filter((key) => key.includes("tls.domains")),
-    ).toEqual([]);
-    expect(
-      traefikLabelKeys({ routerName: "sprout-app-pr-1", tls }).sort(),
-    ).toEqual(Object.keys(labels).sort());
+    expect(Object.keys(labels).filter((key) => key.includes("tls.domains"))).toEqual([]);
+    expect(traefikLabelKeys({ routerName: "sprout-app-pr-1", tls }).sort()).toEqual(
+      Object.keys(labels).sort(),
+    );
   });
 
   test("mode on emits main/sans for the suffix", () => {
@@ -141,18 +127,16 @@ describe("traefikLabels", () => {
         wildcard: true,
       },
     });
-    expect(
-      labels["traefik.http.routers.sprout-app-pr-42.tls.domains[0].main"],
-    ).toBe("*.a.previews.example.com");
-    expect(
-      labels["traefik.http.routers.sprout-app-pr-42.tls.domains[0].sans"],
-    ).toBe("a.previews.example.com");
+    expect(labels["traefik.http.routers.sprout-app-pr-42.tls.domains[0].main"]).toBe(
+      "*.a.previews.example.com",
+    );
+    expect(labels["traefik.http.routers.sprout-app-pr-42.tls.domains[0].sans"]).toBe(
+      "a.previews.example.com",
+    );
   });
 
   test("suffix derivation matches the bootstrap shape", () => {
-    expect(wildcardSuffix("pr-42.a.previews.example.com")).toBe(
-      "a.previews.example.com",
-    );
+    expect(wildcardSuffix("pr-42.a.previews.example.com")).toBe("a.previews.example.com");
     expect(wildcardDomains("pr-42.a.previews.example.com")).toEqual({
       main: "*.a.previews.example.com",
       sans: "a.previews.example.com",
@@ -258,15 +242,11 @@ describe("reservedKeyCollision", () => {
       },
     });
     for (const key of Object.keys(withTls)) {
-      expect(
-        reservedKeyCollision(Object.keys(withTls), { [key]: "x" }),
-      ).toEqual({
+      expect(reservedKeyCollision(Object.keys(withTls), { [key]: "x" })).toEqual({
         manifestPath: `preview.labels.${key}`,
       });
     }
-    expect(Object.keys(withTls).length).toBeGreaterThan(
-      Object.keys(gateway).length,
-    );
+    expect(Object.keys(withTls).length).toBeGreaterThan(Object.keys(gateway).length);
   });
 
   test("quotes the service manifest path when the service level collides", () => {
@@ -318,11 +298,9 @@ describe("preview access gates", () => {
     expect(gated["traefik.http.routers.sprout-myapp-pr-42.middlewares"]).toBe(
       "sprout-myapp-pr-42-auth",
     );
-    expect(
-      gated[
-        "traefik.http.middlewares.sprout-myapp-pr-42-auth.basicauth.users"
-      ],
-    ).toBe("sprout:$2y$hash");
+    expect(gated["traefik.http.middlewares.sprout-myapp-pr-42-auth.basicauth.users"]).toBe(
+      "sprout:$2y$hash",
+    );
   });
 
   test("link emits a forwardAuth with no identity headers for the app", () => {
@@ -335,14 +313,10 @@ describe("preview access gates", () => {
         address: "http://gateway:7331/v1/internal/preview-auth",
       },
     });
-    expect(
-      gated[
-        "traefik.http.middlewares.sprout-myapp-pr-42-auth.forwardauth.address"
-      ],
-    ).toBe("http://gateway:7331/v1/internal/preview-auth");
-    expect(
-      Object.keys(gated).some((key) => key.includes("authResponseHeaders")),
-    ).toBe(false);
+    expect(gated["traefik.http.middlewares.sprout-myapp-pr-42-auth.forwardauth.address"]).toBe(
+      "http://gateway:7331/v1/internal/preview-auth",
+    );
+    expect(Object.keys(gated).some((key) => key.includes("authResponseHeaders"))).toBe(false);
   });
 
   test("global SSO and preview gate chain on one router", () => {

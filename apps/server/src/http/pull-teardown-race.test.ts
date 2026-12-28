@@ -1,20 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
-import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
@@ -94,9 +88,7 @@ describe("deploy pull vs teardown race", () => {
       const [row] = await testApp.db
         .select()
         .from(previews)
-        .where(
-          and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-        )
+        .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
         .limit(1);
       if (!row || row.status === "removed") break;
       if (row.status !== "provisioning" && row.status !== "removing") break;
@@ -106,9 +98,7 @@ describe("deploy pull vs teardown race", () => {
     const [row] = await testApp.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("removed");
     expect(row?.lastError).toBeNull();

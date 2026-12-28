@@ -1,18 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import {
-  deriveRestrictedPassword,
-  companionRoleName,
-} from "@sprout/preview-db";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
 import { defaultDbSpec, type PreviewEnvMap } from "@sprout/preview-env";
 import { createFakeDockerClient } from "../docker/fake.ts";
+import {
+  type PreviewDbPlan,
+  type PreviewMaterializationCtx,
+  resolvePreviewPlan,
+} from "../preview/runtime.ts";
 import { bindPreviewOps } from "./ops.ts";
 import { removePreviewFleet } from "./preview-containers.ts";
 import { replacePreviewApp } from "./replace.ts";
-import {
-  resolvePreviewPlan,
-  type PreviewDbPlan,
-  type PreviewMaterializationCtx,
-} from "../preview/runtime.ts";
 
 const PG_PASSWORD = "sekrit";
 
@@ -35,10 +32,7 @@ function materialization(): PreviewMaterializationCtx {
   };
 }
 
-function postgresPlan(
-  dbName = "sprout_myapp_pr42",
-  connectionEnv?: PreviewEnvMap,
-): PreviewDbPlan {
+function postgresPlan(dbName = "sprout_myapp_pr42", connectionEnv?: PreviewEnvMap): PreviewDbPlan {
   return resolvePreviewPlan(materialization(), {
     spec: defaultDbSpec(),
     dbName,
@@ -102,14 +96,10 @@ describe("replacePreviewApp", () => {
       "PGDATABASE=sprout_myapp_pr42",
       ...companionEnv("sprout_myapp_pr42"),
     ]);
-    expect(created.networkNames).toEqual([
-      "sprout-traefik",
-      "sprout-postgres",
-    ]);
+    expect(created.networkNames).toEqual(["sprout-traefik", "sprout-postgres"]);
     expect(created.labels).toEqual({
       "traefik.enable": "true",
-      "traefik.http.routers.sprout-myapp-pr-42.rule":
-        "Host(`pr-42.myapp.preview.example.com`)",
+      "traefik.http.routers.sprout-myapp-pr-42.rule": "Host(`pr-42.myapp.preview.example.com`)",
       "traefik.http.services.sprout-myapp-pr-42.loadbalancer.server.port": "3000",
     });
   });
@@ -164,8 +154,7 @@ describe("replacePreviewApp", () => {
       "traefik.http.routers.sprout-myapp-pr-42.middlewares": "voidauth",
       "traefik.http.middlewares.voidauth.forwardauth.address":
         "https://auth.example.com/api/authz/forward-auth",
-      "traefik.http.middlewares.voidauth.forwardauth.trustForwardHeader":
-        "true",
+      "traefik.http.middlewares.voidauth.forwardauth.trustForwardHeader": "true",
       "traefik.http.middlewares.voidauth.forwardauth.authResponseHeaders":
         "Remote-User,Remote-Email,Remote-Groups",
     });
@@ -251,9 +240,7 @@ describe("replacePreviewApp", () => {
     );
     expect(result.containerId).toBe("fake-1");
     expect(
-      docker.creates[0]!.labels[
-        "traefik.http.services.sprout-myapp-pr-7.loadbalancer.server.port"
-      ],
+      docker.creates[0]!.labels["traefik.http.services.sprout-myapp-pr-7.loadbalancer.server.port"],
     ).toBe("8080");
   });
 
@@ -268,14 +255,8 @@ describe("replacePreviewApp", () => {
       appEnv: [] as string[],
       plan: postgresPlan("sprout_widgets_pr3"),
     };
-    await replacePreviewApp(
-      { docker, ...baseDeps },
-      { ...input, image: "img:v1" },
-    );
-    await replacePreviewApp(
-      { docker, ...baseDeps },
-      { ...input, image: "img:v2" },
-    );
+    await replacePreviewApp({ docker, ...baseDeps }, { ...input, image: "img:v1" });
+    await replacePreviewApp({ docker, ...baseDeps }, { ...input, image: "img:v2" });
     expect(docker.removed).toEqual(["sprout-widgets-pr-3", "sprout-widgets-pr-3"]);
     expect(docker.creates.map((c) => c.image)).toEqual(["img:v1", "img:v2"]);
     expect(docker.running.get("sprout-widgets-pr-3")?.spec.image).toBe("img:v2");
@@ -304,8 +285,7 @@ describe("replacePreviewApp", () => {
 
     expect(docker.creates[0]!.labels).toEqual({
       "traefik.enable": "true",
-      "traefik.http.routers.sprout-myapp-pr-42.rule":
-        "Host(`pr-42.myapp.preview.example.com`)",
+      "traefik.http.routers.sprout-myapp-pr-42.rule": "Host(`pr-42.myapp.preview.example.com`)",
       "traefik.http.services.sprout-myapp-pr-42.loadbalancer.server.port": "3000",
       "traefik.docker.network": "traefik",
       "com.example.backup": "true",

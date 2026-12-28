@@ -90,11 +90,7 @@ export function parseDbSpec(
   }
   let file = DEFAULT_DB_FILE;
   if (raw.file !== undefined) {
-    if (
-      typeof raw.file !== "string" ||
-      raw.file.trim() === "" ||
-      raw.file.includes("/")
-    ) {
+    if (typeof raw.file !== "string" || raw.file.trim() === "" || raw.file.includes("/")) {
       return {
         ok: false,
         issue: {
@@ -150,9 +146,7 @@ export function normalizeDbSpec(spec: DbSpec | undefined): DbSpec {
 }
 
 /** Companion credential keys that opt a postgres preview into dual roles. */
-function companionRemapKey(
-  env: Record<string, string> | undefined,
-): string | null {
+function companionRemapKey(env: Record<string, string> | undefined): string | null {
   if (!env) return null;
   for (const key of COMPANION_ENV_KEYS) {
     if (Object.hasOwn(env, key)) return key;

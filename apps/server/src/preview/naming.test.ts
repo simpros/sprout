@@ -17,9 +17,7 @@ describe("parsePreviewContainerName", () => {
   });
 
   test("catalogs service containers with -svc-<name>", () => {
-    expect(previewServiceContainerName("widgets", 7, "api")).toBe(
-      "sprout-widgets-pr-7-svc-api",
-    );
+    expect(previewServiceContainerName("widgets", 7, "api")).toBe("sprout-widgets-pr-7-svc-api");
     expect(parsePreviewContainerName("sprout-widgets-pr-7-svc-api")).toEqual({
       slug: "widgets",
       prId: 7,

@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApiClient } from "@sprout/api-client";
-import { runCli, type CliDeps } from "../run.ts";
+import { type CliDeps, runCli } from "../run.ts";
 
 type Captured = {
   method: string;
@@ -25,9 +25,7 @@ afterEach(() => {
   stderr = [];
 });
 
-function startGateway(
-  handler: (req: Request, url: URL) => Response | Promise<Response>,
-) {
+function startGateway(handler: (req: Request, url: URL) => Response | Promise<Response>) {
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -44,15 +42,12 @@ async function withWorkspace(yaml: string): Promise<string> {
   return dir;
 }
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? "/",
     readTextFile:
       overrides.readTextFile ??
-      (async (path) =>
-        path.endsWith(".sprout.yaml") ? HEALTH_YAML : null),
+      (async (path) => (path.endsWith(".sprout.yaml") ? HEALTH_YAML : null)),
     getGitRemoteUrl: overrides.getGitRemoteUrl ?? (() => null),
     createClient:
       overrides.createClient ??
@@ -122,9 +117,7 @@ describe("sprout ci teardown", () => {
   });
 
   test("succeeds when the gateway reports an already-removed preview", async () => {
-    const baseUrl = startGateway(async () =>
-      Response.json({ ok: true, status: "removed" }),
-    );
+    const baseUrl = startGateway(async () => Response.json({ ok: true, status: "removed" }));
     const code = await runCli(
       ["ci", "teardown"],
       deps({
@@ -227,10 +220,7 @@ health:
   expect: 200
 `,
     );
-    await Bun.write(
-      `${cwd}/preview.app.env`,
-      "SHARED=from-file\nFILE_ONLY=1\n",
-    );
+    await Bun.write(`${cwd}/preview.app.env`, "SHARED=from-file\nFILE_ONLY=1\n");
     const code = await runCli(
       [
         "ci",
@@ -251,9 +241,7 @@ health:
       }),
     );
     expect(code).toBe(0);
-    expect(stdout).toEqual([
-      "preview_url=https://pr-17.myapp.preview.example.com",
-    ]);
+    expect(stdout).toEqual(["preview_url=https://pr-17.myapp.preview.example.com"]);
     expect(polls).toBe(1);
     expect(captured).toHaveLength(1);
     expect(captured[0]).toMatchObject({
@@ -427,9 +415,7 @@ seed:
     });
     const body = captured[0]?.body as { seed_env: string[] };
     expect(body.seed_env).toContain("FIXTURE_SET=flag");
-    expect(body.seed_env).toContain(
-      "SEED_URL=https://pr-17.myapp.preview.example.com",
-    );
+    expect(body.seed_env).toContain("SEED_URL=https://pr-17.myapp.preview.example.com");
     expect(captured[0]?.body).not.toHaveProperty("services");
   });
 
@@ -497,18 +483,13 @@ db:
       }),
     );
     expect(code).toBe(1);
-    expect(stderr).toEqual([
-      "seed requires db.provider postgres or sqlite (db.provider is none)",
-    ]);
+    expect(stderr).toEqual(["seed requires db.provider postgres or sqlite (db.provider is none)"]);
     expect(captured).toEqual([]);
   });
 
   test("surfaces gateway deploy errors with the error code", async () => {
     const baseUrl = startGateway(async () =>
-      Response.json(
-        { error: "seed_image_required_for_reseed" },
-        { status: 422 },
-      ),
+      Response.json({ error: "seed_image_required_for_reseed" }, { status: 422 }),
     );
     const code = await runCli(
       ["ci", "reseed", "-s", "seed:1"],
@@ -521,7 +502,7 @@ db:
   });
 
   test("failed seed during polling exits non-zero with the cause", async () => {
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
         return Response.json({
           ok: true,
@@ -548,7 +529,7 @@ db:
   });
 
   test("poll timeout exits non-zero", async () => {
-    const baseUrl = startGateway(async (req, url) => {
+    const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
         return Response.json({ ok: true, status: "starting" });
       }
@@ -608,9 +589,7 @@ describe("sprout ci logs", () => {
         authorization: "Bearer t",
       },
     ]);
-    expect(stdout).toEqual([
-      "=== app ===\nhello app\n=== seed ===\nhello seed",
-    ]);
+    expect(stdout).toEqual(["=== app ===\nhello app\n=== seed ===\nhello seed"]);
   });
 
   test("forwards --tail to the gateway", async () => {

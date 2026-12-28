@@ -1,4 +1,4 @@
-import { repoRoot, E2E_COMPOSE_PROJECT } from "./config.ts";
+import { E2E_COMPOSE_PROJECT, repoRoot } from "./config.ts";
 
 export async function run(
   cmd: string[],
@@ -16,9 +16,7 @@ export async function run(
     proc.exited,
   ]);
   if (exitCode !== 0 && !opts.allowFailure) {
-    throw new Error(
-      `${cmd.join(" ")} failed (${exitCode})\n${stdout}\n${stderr}`,
-    );
+    throw new Error(`${cmd.join(" ")} failed (${exitCode})\n${stdout}\n${stderr}`);
   }
   return { exitCode, stdout, stderr };
 }

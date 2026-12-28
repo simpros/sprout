@@ -1,11 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
-import {
-  dropWorktreeDb,
-  provisionWorktreeDb,
-} from "./index.ts";
-import { assertWorktreeObjectName } from "./worktree-names.ts";
+import { dropWorktreeDb, provisionWorktreeDb } from "./index.ts";
 import { dockerAvailable, startTempPostgres } from "./testing.ts";
+import { assertWorktreeObjectName } from "./worktree-names.ts";
 
 const hasDocker = await dockerAvailable();
 
@@ -78,8 +75,6 @@ describe.skipIf(!hasDocker)("worktree-db provision/drop (postgres)", () => {
     await admin.close();
 
     expect(() => assertWorktreeObjectName("postgres")).toThrow(/non-worktree/);
-    expect(() => assertWorktreeObjectName("sprout_widgets_pr1")).toThrow(
-      /non-worktree/,
-    );
+    expect(() => assertWorktreeObjectName("sprout_widgets_pr1")).toThrow(/non-worktree/);
   });
 });

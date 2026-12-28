@@ -1,21 +1,15 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
-import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bearer,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
@@ -32,9 +26,7 @@ afterEach(async () => {
   fakeDocker = undefined;
 });
 
-async function setup(options?: {
-  exposedPorts?: Record<string, number | null>;
-}) {
+async function setup(options?: { exposedPorts?: Record<string, number | null> }) {
   fakePreviewDb = createFakePreviewDb();
   fakeDocker = createFakeDockerClient({
     exposedPorts: options?.exposedPorts ?? { [APP_IMAGE]: 3000 },
@@ -100,22 +92,14 @@ describe("POST /v1/deploy services", () => {
       "sprout-myapp-pr-42",
       "sprout-myapp-pr-42-svc-api",
     ]);
-    expect(fakeDocker!.creates[1]!.env).toContain(
-      "PGDATABASE=sprout_myapp_pr42",
-    );
-    expect(fakeDocker!.creates[1]!.networkNames).toEqual([
-      "sprout-traefik",
-      "sprout-postgres",
-    ]);
+    expect(fakeDocker!.creates[1]!.env).toContain("PGDATABASE=sprout_myapp_pr42");
+    expect(fakeDocker!.creates[1]!.networkNames).toEqual(["sprout-traefik", "sprout-postgres"]);
     expect(fakeDocker!.creates[0]!.name).toBe("sprout-myapp-pr-42");
 
     const teardown = await postTeardown(deployToken, teardownBody());
     expect(teardown.status).toBe(200);
     expect(fakeDocker!.removed).toEqual(
-      expect.arrayContaining([
-        "sprout-myapp-pr-42",
-        "sprout-myapp-pr-42-svc-api",
-      ]),
+      expect.arrayContaining(["sprout-myapp-pr-42", "sprout-myapp-pr-42-svc-api"]),
     );
     expect(fakeDocker!.running.size).toBe(0);
   });
@@ -174,9 +158,7 @@ describe("POST /v1/deploy services", () => {
     expect(res.settleStatus).toBe(200);
     const svc = fakeDocker!.creates.find((c) => c.name.endsWith("-svc-api"))!;
     expect(
-      svc.labels[
-        "traefik.http.services.sprout-myapp-pr-42-svc-api.loadbalancer.server.port"
-      ],
+      svc.labels["traefik.http.services.sprout-myapp-pr-42-svc-api.loadbalancer.server.port"],
     ).toBe("4001");
     expect(svc.env).toContain("API_KEY=secret");
   });
@@ -219,9 +201,7 @@ describe("POST /v1/deploy services", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(row?.status).toBe("failed");
     expect(row?.lastError).toBe("preview_service_deploy_failed");
     expect(row?.failureFamily).toBe("post_healthy");
@@ -240,24 +220,19 @@ describe("POST /v1/deploy services", () => {
     );
     expect(retry.settleStatus).toBe(200);
     expect(retry.body).toMatchObject({ status: "running" });
-    expect(retry.body).not.toHaveProperty(
-      "last_error",
-      "seed_image_required_to_resume_seeding",
-    );
+    expect(retry.body).not.toHaveProperty("last_error", "seed_image_required_to_resume_seeding");
     expect(fakeDocker!.running.has("sprout-myapp-pr-42")).toBe(true);
     expect(fakeDocker!.running.has("sprout-myapp-pr-42-svc-api")).toBe(true);
 
     const [after] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(after?.containerId).toBe("fake-1");
     expect(after?.failureFamily).toBeNull();
-    expect(
-      fakeDocker!.creates.slice(createsBeforeRetry).map((c) => c.name),
-    ).toEqual(["sprout-myapp-pr-42-svc-api"]);
+    expect(fakeDocker!.creates.slice(createsBeforeRetry).map((c) => c.name)).toEqual([
+      "sprout-myapp-pr-42-svc-api",
+    ]);
   });
 
   test("post_healthy retry without services stays failed (no false running)", async () => {
@@ -300,9 +275,7 @@ describe("POST /v1/deploy services", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(row?.failureFamily).toBe("post_healthy");
     expect(row?.bringUpPlan).toBe("sync_close");
     expect(row?.containerId).toBe("fake-1");
@@ -341,9 +314,7 @@ describe("POST /v1/deploy services", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(row?.failureFamily).toBe("post_healthy");
     expect(row?.bringUpPlan).toBe("sync_close");
     expect(row?.containerId).toBe("fake-stuck");
@@ -385,16 +356,14 @@ describe("POST /v1/deploy services", () => {
     );
     expect(res.settleStatus).toBe(200);
     expect(res.body).toMatchObject({ status: "running" });
-    expect(
-      fakeDocker!.creates.slice(createsBefore).map((c) => c.name),
-    ).toEqual(["sprout-myapp-pr-42-svc-api"]);
+    expect(fakeDocker!.creates.slice(createsBefore).map((c) => c.name)).toEqual([
+      "sprout-myapp-pr-42-svc-api",
+    ]);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(row?.status).toBe("running");
     expect(row?.containerId).toBe("fake-stuck");
     expect(row?.bringUpPlan).toBeNull();
@@ -427,16 +396,14 @@ describe("POST /v1/deploy services", () => {
     );
     expect(res.settleStatus).toBe(200);
     expect(res.body).toMatchObject({ status: "running" });
-    expect(
-      fakeDocker!.creates.slice(createsBefore).map((c) => c.name),
-    ).toEqual(["sprout-myapp-pr-42-svc-api"]);
+    expect(fakeDocker!.creates.slice(createsBefore).map((c) => c.name)).toEqual([
+      "sprout-myapp-pr-42-svc-api",
+    ]);
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(row?.containerId).toBe("fake-stuck");
     expect(row?.bringUpPlan).toBeNull();
   });
@@ -468,9 +435,7 @@ describe("POST /v1/deploy services", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(row?.status).toBe("running");
     expect(row?.containerId).toBe("fake-stuck");
     expect(row?.bringUpPlan).toBeNull();
@@ -501,9 +466,7 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(200);
-    const app = fakeDocker!.creates.find(
-      (c) => c.name === "sprout-myapp-pr-42",
-    )!;
+    const app = fakeDocker!.creates.find((c) => c.name === "sprout-myapp-pr-42")!;
     expect(app.labels).toMatchObject({ "com.example.backup": "true" });
     const api = fakeDocker!.creates.find((c) => c.name.endsWith("-svc-api"))!;
     expect(api.labels).toMatchObject({
@@ -511,9 +474,7 @@ describe("POST /v1/deploy services", () => {
       "com.example.backup": "true",
       "traefik.http.routers.api-pr.middlewares": "my-sso@file",
     });
-    const worker = fakeDocker!.creates.find((c) =>
-      c.name.endsWith("-svc-worker"),
-    )!;
+    const worker = fakeDocker!.creates.find((c) => c.name.endsWith("-svc-worker"))!;
     expect(worker.labels).toEqual({ "com.example.backup": "true" });
   });
 
@@ -538,8 +499,7 @@ describe("POST /v1/deploy services", () => {
     expect(res.settleStatus).toBe(422);
     expect(res.body).toEqual({
       error: "reserved_preview_label",
-      detail:
-        "preview.services[0].labels.traefik.enable collides with a gateway label",
+      detail: "preview.services[0].labels.traefik.enable collides with a gateway label",
     });
     expect(fakePreviewDb!.created).toEqual([]);
   });

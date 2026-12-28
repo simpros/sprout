@@ -1,16 +1,10 @@
-import type {
-  TraefikForwardAuth,
-  TraefikTls,
-} from "./app-deployment/labels.ts";
-import type { TelemetryState } from "./telemetry/destination.ts";
-import { formatOtlpDestination } from "./telemetry/destination.ts";
 import type { ConnectionBudget, GovernanceConfig } from "@sprout/preview-env";
 import { DEFAULT_MAIL_FROM_DOMAIN, parseDurationMs } from "@sprout/preview-env";
+import type { TraefikForwardAuth, TraefikTls } from "./app-deployment/labels.ts";
 import { GITHUB_HOSTS } from "./forge/kind.ts";
-import {
-  buildRegistryPullAuth,
-  type RegistryPullAuth,
-} from "./registry-auth.ts";
+import { buildRegistryPullAuth, type RegistryPullAuth } from "./registry-auth.ts";
+import type { TelemetryState } from "./telemetry/destination.ts";
+import { formatOtlpDestination } from "./telemetry/destination.ts";
 
 export const REQUIRED_ENV = ["SPROUT_TRAEFIK_NETWORK"] as const;
 
@@ -171,11 +165,7 @@ export type Config = {
   governance: GovernanceConfig;
 };
 
-function parsePositiveInt(
-  name: string,
-  raw: string | undefined,
-  defaultValue: number,
-): number {
+function parsePositiveInt(name: string, raw: string | undefined, defaultValue: number): number {
   if (raw === undefined || raw === "") return defaultValue;
   const value = Number(raw);
   if (!Number.isInteger(value) || value <= 0) {
@@ -191,10 +181,7 @@ function hoursToMs(hours: number): number {
 }
 
 /** Gateway-level duration: empty/off means unbounded, otherwise a duration. */
-export function parseGatewayDurationMs(
-  envName: string,
-  raw: string | undefined,
-): number | null {
+export function parseGatewayDurationMs(envName: string, raw: string | undefined): number | null {
   const trimmed = raw?.trim() ?? "";
   if (trimmed === "" || trimmed.toLowerCase() === "off") return null;
   const ms = parseDurationMs(trimmed);
@@ -207,10 +194,7 @@ export function parseGatewayDurationMs(
 }
 
 /** Gateway-level cap: empty/off means unbounded, otherwise a positive int. */
-export function parseGatewayCap(
-  envName: string,
-  raw: string | undefined,
-): number | null {
+export function parseGatewayCap(envName: string, raw: string | undefined): number | null {
   const trimmed = raw?.trim() ?? "";
   if (trimmed === "" || trimmed.toLowerCase() === "off") return null;
   // Empty/off returned above, so trimmed is always a value here and the
@@ -232,9 +216,7 @@ function parseConnectionBudget(): ConnectionBudget | null {
   if (perPreview === null && ceiling === null) return null;
   if (perPreview === null || ceiling === null) {
     const missing =
-      perPreview === null
-        ? "SPROUT_PREVIEW_MAX_DB_CONNECTIONS"
-        : "SPROUT_POSTGRES_MAX_CONNECTIONS";
+      perPreview === null ? "SPROUT_PREVIEW_MAX_DB_CONNECTIONS" : "SPROUT_POSTGRES_MAX_CONNECTIONS";
     throw new Error(
       `Incomplete preview connection budget: missing ${missing} (set both or neither)`,
     );
@@ -242,10 +224,7 @@ function parseConnectionBudget(): ConnectionBudget | null {
   return { perPreview, ceiling };
 }
 
-function parseSweepCron(
-  raw: string | undefined,
-  defaultValue: string,
-): string {
+function parseSweepCron(raw: string | undefined, defaultValue: string): string {
   const trimmed = raw?.trim() ?? "";
   const schedule = trimmed === "" ? defaultValue : trimmed;
   try {
@@ -282,8 +261,7 @@ function parseBooleanEnv(
   },
 ): boolean {
   const trimmed = raw?.trim() ?? "";
-  const effective =
-    trimmed === "" ? (options.defaultRaw?.trim() ?? "") : trimmed;
+  const effective = trimmed === "" ? (options.defaultRaw?.trim() ?? "") : trimmed;
   if (effective === "") return false;
   const parsed = parseBooleanToken(
     effective.toLowerCase(),
@@ -294,16 +272,12 @@ function parseBooleanEnv(
   return parsed;
 }
 
-function parseTelemetryFlag(
-  raw: string | undefined,
-  defaultValue: string,
-): boolean {
+function parseTelemetryFlag(raw: string | undefined, defaultValue: string): boolean {
   return parseBooleanEnv(raw, {
     trueTokens: BOOLEAN_TRUE_TOKENS,
     falseTokens: BOOLEAN_FALSE_TOKENS,
     defaultRaw: defaultValue,
-    error:
-      "Invalid SPROUT_TELEMETRY: must be a boolean (on/off, true/false, 1/0, yes/no)",
+    error: "Invalid SPROUT_TELEMETRY: must be a boolean (on/off, true/false, 1/0, yes/no)",
   });
 }
 
@@ -315,8 +289,7 @@ function parseTelemetryDestination(): {
   const auth = optionalEnv("SPROUT_TELEMETRY_AUTH");
   if (endpoint === "" && auth === "") return { endpoint: "", auth: "" };
   if (endpoint === "" || auth === "") {
-    const missing =
-      endpoint === "" ? "SPROUT_TELEMETRY_ENDPOINT" : "SPROUT_TELEMETRY_AUTH";
+    const missing = endpoint === "" ? "SPROUT_TELEMETRY_ENDPOINT" : "SPROUT_TELEMETRY_AUTH";
     throw new Error(
       `SPROUT_TELEMETRY_ENDPOINT and SPROUT_TELEMETRY_AUTH must both be set (or both empty): missing ${missing}`,
     );
@@ -341,16 +314,12 @@ export function parseOtlpHeaders(raw: string): Record<string, string> {
   for (const entry of splitListEntries(raw)) {
     const sep = entry.indexOf("=");
     if (sep <= 0) {
-      throw new Error(
-        `Invalid SPROUT_OTLP_HEADERS entry "${entry}": expected name=value`,
-      );
+      throw new Error(`Invalid SPROUT_OTLP_HEADERS entry "${entry}": expected name=value`);
     }
     const name = entry.slice(0, sep).trim();
     const value = entry.slice(sep + 1);
     if (name === "") {
-      throw new Error(
-        `Invalid SPROUT_OTLP_HEADERS entry "${entry}": expected name=value`,
-      );
+      throw new Error(`Invalid SPROUT_OTLP_HEADERS entry "${entry}": expected name=value`);
     }
     out[name] = value;
   }
@@ -372,14 +341,10 @@ function parseOtlpConfig(): OtlpConfig {
   try {
     url = new URL(endpoint);
   } catch {
-    throw new Error(
-      "Invalid SPROUT_OTLP_ENDPOINT: must be an absolute http(s) URL",
-    );
+    throw new Error("Invalid SPROUT_OTLP_ENDPOINT: must be an absolute http(s) URL");
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error(
-      "Invalid SPROUT_OTLP_ENDPOINT: must be an absolute http(s) URL",
-    );
+    throw new Error("Invalid SPROUT_OTLP_ENDPOINT: must be an absolute http(s) URL");
   }
   return { endpoint, headers: parseOtlpHeaders(headersRaw) };
 }
@@ -407,8 +372,7 @@ function parseMailSecure(raw: string): boolean {
   return parseBooleanEnv(raw, {
     trueTokens: ["1", "true", "yes"],
     falseTokens: ["0", "false", "no"],
-    error:
-      "Invalid SPROUT_MAIL_SECURE: must be a boolean (true/false, 1/0, yes/no)",
+    error: "Invalid SPROUT_MAIL_SECURE: must be a boolean (true/false, 1/0, yes/no)",
   });
 }
 
@@ -440,9 +404,7 @@ function parseMailConfig(): MailConfig | undefined {
   const anySet = MAIL_ENV_KEYS.some((key) => optionalEnv(key) !== "");
   if (!anySet) return undefined;
   if (host === "") {
-    throw new Error(
-      "Incomplete mail configuration: missing SPROUT_MAIL_HOST",
-    );
+    throw new Error("Incomplete mail configuration: missing SPROUT_MAIL_HOST");
   }
   return {
     host,
@@ -469,9 +431,7 @@ function parsePreviewAuthConfig(): PreviewAuthConfig | undefined {
   if (secret === "") missing.push("SPROUT_PREVIEW_AUTH_SECRET");
   if (address === "") missing.push("SPROUT_PREVIEW_AUTH_ADDRESS");
   if (missing.length > 0) {
-    throw new Error(
-      `Incomplete preview auth configuration: missing ${missing.join(", ")}`,
-    );
+    throw new Error(`Incomplete preview auth configuration: missing ${missing.join(", ")}`);
   }
   return { secret, address };
 }
@@ -505,9 +465,7 @@ function parseTraefikTls(): TraefikTls | undefined {
   if (certResolver === "") {
     return { entrypoints };
   }
-  return wildcard
-    ? { entrypoints, certResolver, wildcard: true }
-    : { entrypoints, certResolver };
+  return wildcard ? { entrypoints, certResolver, wildcard: true } : { entrypoints, certResolver };
 }
 
 function parseTraefikForwardAuth(): TraefikForwardAuth | undefined {
@@ -531,8 +489,7 @@ function parseDashboardEnabled(raw: string | undefined): boolean {
   return parseBooleanEnv(raw, {
     trueTokens: BOOLEAN_TRUE_TOKENS,
     falseTokens: BOOLEAN_FALSE_TOKENS,
-    error:
-      "Invalid SPROUT_DASHBOARD_ENABLED: must be a boolean (true/false, 1/0, yes/no)",
+    error: "Invalid SPROUT_DASHBOARD_ENABLED: must be a boolean (true/false, 1/0, yes/no)",
   });
 }
 
@@ -541,9 +498,7 @@ function parseDashboardConfig(): DashboardConfig {
   const enabled = parseDashboardEnabled(process.env.SPROUT_DASHBOARD_ENABLED);
   const auth = optionalEnv("SPROUT_DASHBOARD_AUTH");
   if (auth !== "" && auth !== "basic") {
-    throw new Error(
-      'Invalid SPROUT_DASHBOARD_AUTH: must be "basic" (the only protection model)',
-    );
+    throw new Error('Invalid SPROUT_DASHBOARD_AUTH: must be "basic" (the only protection model)');
   }
   if (!enabled) {
     return { enabled: false, user: "", password: "" };
@@ -554,9 +509,7 @@ function parseDashboardConfig(): DashboardConfig {
   if (user === "") missing.push("SPROUT_DASHBOARD_USER");
   if (password === "") missing.push("SPROUT_DASHBOARD_PASSWORD");
   if (missing.length > 0) {
-    throw new Error(
-      `Incomplete dashboard configuration: missing ${missing.join(", ")}`,
-    );
+    throw new Error(`Incomplete dashboard configuration: missing ${missing.join(", ")}`);
   }
   const host = optionalEnv("SPROUT_DASHBOARD_HOST");
   return {
@@ -572,9 +525,7 @@ export function parseExtraGitlabHosts(raw: string): ReadonlySet<string> {
   for (const entry of splitListEntries(raw)) {
     const sep = entry.includes("=") ? "=" : entry.includes(":") ? ":" : null;
     if (!sep) {
-      throw new Error(
-        `Invalid SPROUT_FORGE_HOSTS entry "${entry}": expected host=gitlab`,
-      );
+      throw new Error(`Invalid SPROUT_FORGE_HOSTS entry "${entry}": expected host=gitlab`);
     }
     const [hostRaw, kindRaw] = entry.split(sep, 2);
     const host = hostRaw?.trim().toLowerCase() ?? "";
@@ -603,9 +554,9 @@ function parsePostgresConfig(): PostgresConfig | undefined {
     password: optionalEnv("SPROUT_PG_PASSWORD"),
     network: optionalEnv("SPROUT_POSTGRES_NETWORK"),
   };
-  const set = (
-    Object.entries(values) as [keyof typeof values, string][]
-  ).filter(([, value]) => value !== "");
+  const set = (Object.entries(values) as [keyof typeof values, string][]).filter(
+    ([, value]) => value !== "",
+  );
   if (set.length === 0) return undefined;
   if (set.length !== POSTGRES_REQUIRED_ENV.length) {
     const have = new Set(set.map(([key]) => key));
@@ -619,9 +570,7 @@ function parsePostgresConfig(): PostgresConfig | undefined {
     const missing = (Object.keys(values) as (keyof typeof values)[])
       .filter((key) => !have.has(key))
       .map((key) => keyFor[key]);
-    throw new Error(
-      `Incomplete Postgres configuration: missing ${missing.join(", ")}`,
-    );
+    throw new Error(`Incomplete Postgres configuration: missing ${missing.join(", ")}`);
   }
   return {
     ...values,
@@ -639,9 +588,7 @@ export function loadConfig(): Config {
     return raw === undefined || raw.trim() === "";
   });
   if (missing.length > 0) {
-    throw new Error(
-      `Missing required environment variables: ${missing.join(", ")}`,
-    );
+    throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
   }
 
   const adminTokenRaw = process.env.SPROUT_ADMIN_TOKEN?.trim();
@@ -679,9 +626,7 @@ export function loadConfig(): Config {
     registryPullAuth,
     githubToken: optionalEnv("SPROUT_GITHUB_TOKEN"),
     gitlabToken: optionalEnv("SPROUT_GITLAB_TOKEN"),
-    extraGitlabHosts: parseExtraGitlabHosts(
-      optionalEnv("SPROUT_FORGE_HOSTS"),
-    ),
+    extraGitlabHosts: parseExtraGitlabHosts(optionalEnv("SPROUT_FORGE_HOSTS")),
     adminToken: adminTokenRaw === "" ? undefined : adminTokenRaw,
     ttlHours,
     legacyTtlMs: hoursToMs(ttlHours),
@@ -709,10 +654,7 @@ export function loadConfig(): Config {
     telemetry,
     otlp: parseOtlpConfig(),
     governance: {
-      previewTtlMs: parseGatewayDurationMs(
-        "SPROUT_PREVIEW_TTL",
-        process.env.SPROUT_PREVIEW_TTL,
-      ),
+      previewTtlMs: parseGatewayDurationMs("SPROUT_PREVIEW_TTL", process.env.SPROUT_PREVIEW_TTL),
       previewIdleMs: parseGatewayDurationMs(
         "SPROUT_PREVIEW_IDLE_TEARDOWN",
         process.env.SPROUT_PREVIEW_IDLE_TEARDOWN,
@@ -721,10 +663,7 @@ export function loadConfig(): Config {
         "SPROUT_MAX_PREVIEWS_PER_REPO",
         process.env.SPROUT_MAX_PREVIEWS_PER_REPO,
       ),
-      maxPreviews: parseGatewayCap(
-        "SPROUT_MAX_PREVIEWS",
-        process.env.SPROUT_MAX_PREVIEWS,
-      ),
+      maxPreviews: parseGatewayCap("SPROUT_MAX_PREVIEWS", process.env.SPROUT_MAX_PREVIEWS),
       connectionBudget: parseConnectionBudget(),
     },
   };
@@ -747,15 +686,11 @@ export function governanceUnboundedWarning(config: Config): string | null {
   return null;
 }
 
-export function missingPostgresEnv(
-  postgres: PostgresConfig | undefined,
-): string[] {
+export function missingPostgresEnv(postgres: PostgresConfig | undefined): string[] {
   return postgres ? [] : [...POSTGRES_REQUIRED_ENV];
 }
 
-export function isPostgresConfigured(
-  postgres: PostgresConfig | undefined,
-): boolean {
+export function isPostgresConfigured(postgres: PostgresConfig | undefined): boolean {
   return postgres !== undefined;
 }
 
@@ -809,9 +744,7 @@ export function configSummary(config: Config): Record<string, string | number> {
     dashboardHost: config.dashboard.host ?? "[unset]",
     dashboardUser: config.dashboard.user === "" ? "[unset]" : "[set]",
     registryPullAuthHosts: config.registryPullAuth.byHost.size,
-    registryPullAuthFallback: config.registryPullAuth.fallback
-      ? "[set]"
-      : "[unset]",
+    registryPullAuthFallback: config.registryPullAuth.fallback ? "[set]" : "[unset]",
     githubToken: config.githubToken === "" ? "[unset]" : "[set]",
     gitlabToken: config.gitlabToken === "" ? "[unset]" : "[set]",
     extraGitlabHosts: config.extraGitlabHosts.size,
@@ -826,9 +759,7 @@ export function configSummary(config: Config): Record<string, string | number> {
     seedTimeout: config.seedTimeout,
     port: config.port,
     traefikTls: formatTraefikTlsSummary(config.traefikTls),
-    traefikForwardAuth: formatTraefikForwardAuthSummary(
-      config.traefikForwardAuth,
-    ),
+    traefikForwardAuth: formatTraefikForwardAuthSummary(config.traefikForwardAuth),
     telemetryAuth: telemetryAuthSummary(config.telemetry),
     traces: formatOtlpDestination(config.otlp.endpoint),
     otlpHeaders: otlpHeadersSummary(config.otlp),
@@ -869,9 +800,7 @@ export function traefikWildcardWarning(config: Config): string | null {
   );
 }
 
-function formatTraefikForwardAuthSummary(
-  policy: TraefikForwardAuth | undefined,
-): string {
+function formatTraefikForwardAuthSummary(policy: TraefikForwardAuth | undefined): string {
   if (!policy) return "[unset]";
   return `${policy.middleware} → ${policy.address}`;
 }

@@ -1,13 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  deriveRestrictedPassword,
-  companionRoleName,
-} from "@sprout/preview-db";
-import {
-  pgConnectionEnv,
-  withGatewayConnectionEnv,
-  type AppDeployPg,
-} from "./pg-env.ts";
+import { companionRoleName, deriveRestrictedPassword } from "@sprout/preview-db";
+import { type AppDeployPg, pgConnectionEnv, withGatewayConnectionEnv } from "./pg-env.ts";
 
 const pg: AppDeployPg = {
   host: "postgres",
@@ -42,12 +35,7 @@ describe("pgConnectionEnv", () => {
       "PGDATABASE=prev_myapp_pr42",
     ]);
     expect(
-      pgConnectionEnv(
-        pg,
-        dbName,
-        { PGHOST: "DATABASE_HOST", PGUSER: "DATABASE_USER" },
-        "single",
-      ),
+      pgConnectionEnv(pg, dbName, { PGHOST: "DATABASE_HOST", PGUSER: "DATABASE_USER" }, "single"),
     ).toEqual([
       "DATABASE_HOST=postgres",
       "PGPORT=5432",
@@ -145,12 +133,10 @@ describe("withGatewayConnectionEnv", () => {
   const gateway = pgConnectionEnv(pg, dbName, undefined, "dual");
 
   test("strips colliding PG* and keeps non-colliding keys", () => {
-    expect(
-      withGatewayConnectionEnv(
-        ["FIXTURE_SET=demo", "PGHOST=attacker"],
-        gateway,
-      ),
-    ).toEqual(["FIXTURE_SET=demo", ...gateway]);
+    expect(withGatewayConnectionEnv(["FIXTURE_SET=demo", "PGHOST=attacker"], gateway)).toEqual([
+      "FIXTURE_SET=demo",
+      ...gateway,
+    ]);
   });
 
   test("strips remapped target names under full remap", () => {
@@ -187,12 +173,7 @@ describe("withGatewayConnectionEnv", () => {
     );
     expect(
       withGatewayConnectionEnv(
-        [
-          "FIXTURE_SET=demo",
-          "DATABASE_HOST=attacker",
-          "PGUSER=evil",
-          "PGHOST=leftover",
-        ],
+        ["FIXTURE_SET=demo", "DATABASE_HOST=attacker", "PGUSER=evil", "PGHOST=leftover"],
         partial,
       ),
     ).toEqual(["FIXTURE_SET=demo", ...partial]);

@@ -78,8 +78,7 @@ describe("createGitLabForge", () => {
   test("throws ForgeApiError when payload is not an array", async () => {
     const forge = createGitLabForge({
       token: "gl-token",
-      fetch: async () =>
-        new Response(JSON.stringify({ iid: 1 }), { status: 200 }),
+      fetch: async () => new Response(JSON.stringify({ iid: 1 }), { status: 200 }),
     });
 
     try {
@@ -96,13 +95,7 @@ describe("createGitLabForge", () => {
       token: "gl-token",
       fetch: async () =>
         new Response(
-          JSON.stringify([
-            { iid: 7 },
-            { iid: "9" },
-            { iid: Number.NaN },
-            {},
-            { iid: 11 },
-          ]),
+          JSON.stringify([{ iid: 7 }, { iid: "9" }, { iid: Number.NaN }, {}, { iid: 11 }]),
           { status: 200 },
         ),
     });
@@ -115,7 +108,6 @@ describe("createGitLabForge", () => {
       expect(String(error)).toContain("unparsable");
     }
   });
-
 
   test("derives API base from self-managed GitLab host", async () => {
     let calledUrl = "";

@@ -1,6 +1,6 @@
-  letsencrypt:
-    acme:
-      email: "<ACME_EMAIL>"
-      storage: "<ACME_STORAGE_PATH>"
-      dnsChallenge:
-        provider: "<DNS_PROVIDER>"
+letsencrypt:
+  acme:
+    email: "<ACME_EMAIL>"
+    storage: "<ACME_STORAGE_PATH>"
+    dnsChallenge:
+      provider: "<DNS_PROVIDER>"

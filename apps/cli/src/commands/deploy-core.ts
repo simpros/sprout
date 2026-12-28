@@ -5,35 +5,24 @@ import {
   resolveHealthSpec,
   seedRequiresDatabaseMessage,
 } from "@sprout/preview-env";
-import {
-  mergeAppEnv,
-  mergeSeedEnv,
-  readEnvFiles,
-} from "../app-env.ts";
-import {
-  expandAppEnvValue,
-  resolveAppEnvValues,
-} from "../app-env-values.ts";
+import { mergeAppEnv, mergeSeedEnv, readEnvFiles } from "../app-env.ts";
+import { expandAppEnvValue, resolveAppEnvValues } from "../app-env-values.ts";
 import type { CliDeps } from "../context.ts";
 import { readEden } from "../eden.ts";
 import { resolveDeployHostname } from "../hostname.ts";
 import type { Result } from "../result.ts";
-import {
-  mergeServices,
-  resolveServiceImages,
-  type DeployService,
-} from "../services.ts";
+import { type DeployService, mergeServices, resolveServiceImages } from "../services.ts";
 import type {
   DbSpec,
+  MailSpec,
   ManifestEnvValue,
   PreviewAuthSpec,
   PreviewEnvMap,
   PreviewLabels,
   SproutYaml,
 } from "../yaml.ts";
-import type { MailSpec } from "../yaml.ts";
-import { deployOutcome, printSettled } from "./deploy-outcome.ts";
 import type { DeploySettled } from "./deploy-outcome.ts";
+import { deployOutcome, printSettled } from "./deploy-outcome.ts";
 import { DEPLOY_POLL_BUFFER_MS, pollPreviewReady } from "./deploy-poll.ts";
 
 export type { DeploySettled };
@@ -71,9 +60,7 @@ export type DeployIdentity = { repo: string; prId: number };
 export function deployBaseFields(
   yaml: SproutYaml,
   identity: DeployIdentity,
-): Result<
-  Pick<DeployRequest, "canonical_repo_id" | "pr_id" | "slug" | "hostname">
-> {
+): Result<Pick<DeployRequest, "canonical_repo_id" | "pr_id" | "slug" | "hostname">> {
   const hostname = resolveDeployHostname(
     yaml.preview.hostname,
     identity.prId,
@@ -124,12 +111,7 @@ export async function applyDeployEnv(
 ): Promise<Result<DeployRequest>> {
   const [appEnvFiles, seedEnvFiles] = await Promise.all([
     readEnvFiles(deps, "SPROUT_APP_ENV", inputs.appEnvFile, "--app-env-file"),
-    readEnvFiles(
-      deps,
-      "SPROUT_SEED_ENV",
-      inputs.seedEnvFile,
-      "--seed-env-file",
-    ),
+    readEnvFiles(deps, "SPROUT_SEED_ENV", inputs.seedEnvFile, "--seed-env-file"),
   ]);
   if (!appEnvFiles.ok) return appEnvFiles;
   if (!seedEnvFiles.ok) return seedEnvFiles;
@@ -144,23 +126,11 @@ export async function applyDeployEnv(
     deployToken: deps.env.SPROUT_TOKEN?.trim() ?? "",
   };
 
-  const resolvedYamlEnv = resolveAppEnvValues(
-    yaml.preview.app_env,
-    resolveCtx,
-    "preview.app_env.",
-  );
+  const resolvedYamlEnv = resolveAppEnvValues(yaml.preview.app_env, resolveCtx, "preview.app_env.");
   if (!resolvedYamlEnv.ok) return resolvedYamlEnv;
 
-  const { yamlEnv: seedYamlEnv } = layerSeedWireOptions(
-    yaml,
-    Boolean(body.seed_image),
-    [],
-  );
-  const resolvedYamlSeedEnv = resolveAppEnvValues(
-    seedYamlEnv,
-    resolveCtx,
-    "seed.env.",
-  );
+  const { yamlEnv: seedYamlEnv } = layerSeedWireOptions(yaml, Boolean(body.seed_image), []);
+  const resolvedYamlSeedEnv = resolveAppEnvValues(seedYamlEnv, resolveCtx, "seed.env.");
   if (!resolvedYamlSeedEnv.ok) return resolvedYamlSeedEnv;
 
   const expandValue = (value: string) => expandAppEnvValue(value, resolveCtx);
@@ -218,8 +188,7 @@ export async function postDeployAndWait(opts: {
   }
 
   const sleep =
-    opts.deps.sleep ??
-    ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    opts.deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const now = opts.deps.now ?? (() => Date.now());
   const health = resolveHealthSpec(opts.yaml.health);
   if (!health.ok) return { ok: false, error: health.issue.code };
@@ -299,9 +268,7 @@ export function buildDeployRequest(
 
   const gate = requireHealthWhenSeeding(
     yaml,
-    inputs.seedImage
-      ? { hasSeed: true, seedSource: inputs.seedSource }
-      : { hasSeed: false },
+    inputs.seedImage ? { hasSeed: true, seedSource: inputs.seedSource } : { hasSeed: false },
   );
   if (!gate.ok) return gate;
 
@@ -314,11 +281,7 @@ export function buildDeployRequest(
   };
   if (yaml.health) body.health = yaml.health;
   if (inputs.seedImage) body.seed_image = inputs.seedImage;
-  const seed = layerSeedWireOptions(
-    yaml,
-    Boolean(inputs.seedImage),
-    inputs.seedArg,
-  );
+  const seed = layerSeedWireOptions(yaml, Boolean(inputs.seedImage), inputs.seedArg);
   if (seed.seed_arg) body.seed_arg = seed.seed_arg;
   if (inputs.reseed) body.reseed = true;
   if (yaml.preview.env) body.env = yaml.preview.env;
@@ -326,8 +289,7 @@ export function buildDeployRequest(
   if (yaml.preview.volumes && yaml.preview.volumes.length > 0)
     body.volumes = [...yaml.preview.volumes];
   if (yaml.preview.ttl !== undefined) body.ttl = yaml.preview.ttl;
-  if (yaml.preview.idle_teardown !== undefined)
-    body.idle_teardown = yaml.preview.idle_teardown;
+  if (yaml.preview.idle_teardown !== undefined) body.idle_teardown = yaml.preview.idle_teardown;
   if (yaml.db) body.db = yaml.db;
   if (yaml.mail) body.mail = { ...yaml.mail };
   if (yaml.preview.auth) body.auth = { ...yaml.preview.auth };

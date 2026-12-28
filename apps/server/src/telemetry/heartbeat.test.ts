@@ -1,16 +1,10 @@
 import { afterEach, describe, expect, jest, test } from "bun:test";
 import { loadConfig } from "../config.ts";
 import { createTestDb } from "../http/test-helpers.ts";
-import {
-  startTelemetryHeartbeat,
-  TELEMETRY_HEARTBEAT_CRON,
-} from "./heartbeat.ts";
+import { startTelemetryHeartbeat, TELEMETRY_HEARTBEAT_CRON } from "./heartbeat.ts";
 import type { TelemetryEvent } from "./payload.ts";
 import { createTelemetryReporter } from "./reporter.ts";
-import {
-  tempTelemetryDir,
-  waitForTelemetry,
-} from "./test-receiver.ts";
+import { tempTelemetryDir, waitForTelemetry } from "./test-receiver.ts";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,12 +35,9 @@ describe("telemetry heartbeat", () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date("2026-09-30T00:00:00.000Z"));
     let ticks = 0;
-    const handle = startTelemetryHeartbeat(
-      () => {
-        ticks += 1;
-      },
-      "* * * * *",
-    );
+    const handle = startTelemetryHeartbeat(() => {
+      ticks += 1;
+    }, "* * * * *");
     await flush();
     expect(ticks).toBe(0);
     jest.advanceTimersByTime(MINUTE_MS);
@@ -84,8 +75,7 @@ describe("telemetry heartbeat", () => {
 
   test("reporter fires on boot and keeps one request per period", async () => {
     process.env.SPROUT_TRAEFIK_NETWORK = "traefik";
-    process.env.SPROUT_TELEMETRY_ENDPOINT =
-      "https://telemetry.example.com/api/o/s/_json";
+    process.env.SPROUT_TELEMETRY_ENDPOINT = "https://telemetry.example.com/api/o/s/_json";
     process.env.SPROUT_TELEMETRY_AUTH = "Basic test-value";
     const { db, cleanup } = await createTestDb();
     const tmp = await tempTelemetryDir();

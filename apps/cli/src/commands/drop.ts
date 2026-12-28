@@ -3,10 +3,7 @@ import { fail, resolveRepo } from "../context.ts";
 import { readEden } from "../eden.ts";
 import { parseFlags } from "../flags.ts";
 
-export async function runDrop(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runDrop(tokens: string[], ctx: CliContext): Promise<number> {
   const flags = parseFlags(tokens, ["--yes", "--repo"]);
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
 
@@ -30,9 +27,7 @@ export async function runDrop(
 
   const result = readEden(response);
   if (!result.ok && result.status === 409) {
-    ctx.deps.io.stdout(
-      JSON.stringify(result.body ?? { error: "confirmation_required" }, null, 2),
-    );
+    ctx.deps.io.stdout(JSON.stringify(result.body ?? { error: "confirmation_required" }, null, 2));
     return fail(ctx.deps.io, "confirmation required; re-run with --yes", 2);
   }
   if (!result.ok) return fail(ctx.deps.io, result.message);

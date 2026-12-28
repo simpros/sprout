@@ -1,26 +1,21 @@
-import { SpanStatusCode, trace, type Span } from "@opentelemetry/api";
-import type { Result } from "./result.ts";
+import { type Span, SpanStatusCode, trace } from "@opentelemetry/api";
+import type { TelemetryDeployHook, TelemetryDeployOutcome } from "../telemetry/contract.ts";
+import { TRACER_NAME } from "../telemetry/tracer-name.ts";
 import { captureDeployOutcome } from "./deploy-outcome.ts";
 import {
   claimDeployIntent,
   getPreviewRow,
-  markPreviewFailed,
-  provisionPreview,
-  withPreviewLock,
   type LifecycleDeps,
+  markPreviewFailed,
   type PreviewRow,
   type ProvisionInput,
+  provisionPreview,
+  withPreviewLock,
 } from "./lifecycle.ts";
-import {
-  parsePreviewStatus,
-} from "./snapshot.ts";
+import type { Result } from "./result.ts";
+import { parsePreviewStatus } from "./snapshot.ts";
 import { createPhaseCollector } from "./timing.ts";
 import type { BringUpPlan } from "./types.ts";
-import type {
-  TelemetryDeployHook,
-  TelemetryDeployOutcome,
-} from "../telemetry/contract.ts";
-import { TRACER_NAME } from "../telemetry/tracer-name.ts";
 
 const inFlightDeploys = new Map<string, { slug: string; dbName: string | null }>();
 
@@ -38,10 +33,7 @@ export async function acceptAsyncDeploy(
     const pending = inFlightDeploys.get(key);
 
     if (pending) {
-      if (
-        pending.slug === input.slug &&
-        pending.dbName === requestedDbName
-      ) {
+      if (pending.slug === input.slug && pending.dbName === requestedDbName) {
         const row = await getPreviewRow(deps.db, input.repo, input.prId);
         if (row && row.status !== "removed") {
           return {
@@ -121,10 +113,7 @@ async function attemptDeploy(
   const key = previewKey(input.repo, input.prId);
   let caught: unknown;
   try {
-    await provisionPreview(
-      { ...deps, phaseTimer: clock.phases.timer },
-      input,
-    );
+    await provisionPreview({ ...deps, phaseTimer: clock.phases.timer }, input);
   } catch (err) {
     caught = err;
     console.warn("provision:background_failed", err);
@@ -134,15 +123,9 @@ async function attemptDeploy(
         if (!row || row.status === "removing" || row.status === "removed") {
           return;
         }
-        await markPreviewFailed(
-          deps.db,
-          input.repo,
-          input.prId,
-          "preview_app_deploy_failed",
-        );
+        await markPreviewFailed(deps.db, input.repo, input.prId, "preview_app_deploy_failed");
       });
-    } catch {
-    }
+    } catch {}
   }
   const outcome = await captureDeployOutcome(deps.db, {
     repo: input.repo,
@@ -168,24 +151,18 @@ function applyDeploySpanStatus(
     span.setAttribute("sprout.status", outcome.outcome);
     if (outcome.outcome === "failed") {
       span.setStatus({ code: SpanStatusCode.ERROR });
-      span.recordException(
-        new Error(outcome.failureClass ?? "deploy_failed"),
-      );
+      span.recordException(new Error(outcome.failureClass ?? "deploy_failed"));
     }
     return;
   }
   span.setAttribute("sprout.status", "unknown");
   if (caught !== undefined) {
     span.setStatus({ code: SpanStatusCode.ERROR });
-    span.recordException(
-      caught instanceof Error ? caught : new Error(String(caught)),
-    );
+    span.recordException(caught instanceof Error ? caught : new Error(String(caught)));
   }
 }
 
-export function gateReadablePreviewRow(
-  row: PreviewRow | null,
-): Result<PreviewRow> {
+export function gateReadablePreviewRow(row: PreviewRow | null): Result<PreviewRow> {
   if (!row || row.status === "removed") {
     return { ok: false, status: 404, error: "preview_not_found" };
   }

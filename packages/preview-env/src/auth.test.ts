@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  authSpecIssueMessage,
-  parsePreviewAuthSpec,
-  previewAuthMode,
-} from "./auth.ts";
+import { authSpecIssueMessage, parsePreviewAuthSpec, previewAuthMode } from "./auth.ts";
 
 describe("parsePreviewAuthSpec", () => {
   test("omits to undefined (open by default)", () => {
@@ -51,16 +47,12 @@ describe("parsePreviewAuthSpec", () => {
     const keyed = parsePreviewAuthSpec({ mode: "basic", rbac: true });
     expect(keyed.ok).toBe(false);
     if (!keyed.ok) {
-      expect(authSpecIssueMessage(keyed.issue)).toBe(
-        "unknown key: preview.auth.rbac",
-      );
+      expect(authSpecIssueMessage(keyed.issue)).toBe("unknown key: preview.auth.rbac");
     }
     const blocked = parsePreviewAuthSpec(42);
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) {
-      expect(authSpecIssueMessage(blocked.issue)).toBe(
-        "preview.auth must be none, basic, or link",
-      );
+      expect(authSpecIssueMessage(blocked.issue)).toBe("preview.auth must be none, basic, or link");
     }
   });
 });

@@ -41,10 +41,7 @@ export async function startTelemetryReceiver(
   };
 }
 
-export async function waitForTelemetry(
-  check: () => boolean,
-  timeoutMs = 10_000,
-): Promise<void> {
+export async function waitForTelemetry(check: () => boolean, timeoutMs = 10_000): Promise<void> {
   const startedAt = Date.now();
   for (;;) {
     if (check()) return;

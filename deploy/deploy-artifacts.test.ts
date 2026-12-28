@@ -1,11 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  POSTGRES_REQUIRED_ENV,
-  REQUIRED_ENV,
-} from "../apps/server/src/config.ts";
 import { resolveGatewayUrl } from "../apps/cli/src/context.ts";
+import { POSTGRES_REQUIRED_ENV, REQUIRED_ENV } from "../apps/server/src/config.ts";
 // Derived, not listed: docs pages move between files, so a hand list of
 // docs paths would shed this guard on the next content move.
 import { docsPages } from "../docs/site/assemble.ts";
@@ -46,10 +43,7 @@ function service(doc: ComposeDoc, name: string): ComposeService {
   return svc;
 }
 
-function envValue(
-  env: ComposeService["environment"],
-  key: string,
-): string | undefined {
+function envValue(env: ComposeService["environment"], key: string): string | undefined {
   if (!env) return undefined;
   if (Array.isArray(env)) {
     const entry = env.find((e) => e === key || e.startsWith(`${key}=`));
@@ -77,12 +71,8 @@ describe("deploy artifacts agree", () => {
     const coolify = await loadYaml(coolifyComposePath);
     const dockerfile = await Bun.file(join(repoRoot, "Dockerfile")).text();
 
-    expect(service(coolify, "postgres").image).toBe(
-      service(ref, "postgres").image,
-    );
-    const healthLine = dockerfile
-      .split("\n")
-      .find((line) => line.startsWith("HEALTHCHECK "));
+    expect(service(coolify, "postgres").image).toBe(service(ref, "postgres").image);
+    const healthLine = dockerfile.split("\n").find((line) => line.startsWith("HEALTHCHECK "));
     expect(healthLine).toContain('CMD ["/usr/local/bin/sprout","health"]');
     expect(service(ref, "gateway").healthcheck).toBeUndefined();
     expect(service(coolify, "gateway").healthcheck).toBeUndefined();
@@ -103,9 +93,7 @@ describe("deploy artifacts agree", () => {
     for (const doc of [ref, coolify]) {
       const mounts = service(doc, "postgres").volumes ?? [];
       expect(mounts).toContain("postgres-data:/var/lib/postgresql");
-      expect(
-        mounts.some((mount) => mount.includes("/var/lib/postgresql/data")),
-      ).toBe(false);
+      expect(mounts.some((mount) => mount.includes("/var/lib/postgresql/data"))).toBe(false);
     }
   });
 
@@ -130,9 +118,7 @@ describe("deploy artifacts agree", () => {
 
   test("coolify gateway waits on healthy postgres", async () => {
     const coolify = await loadYaml(coolifyComposePath);
-    expect(service(coolify, "gateway").depends_on?.postgres?.condition).toBe(
-      "service_healthy",
-    );
+    expect(service(coolify, "gateway").depends_on?.postgres?.condition).toBe("service_healthy");
   });
 
   test("coolify pg host/port/user equal the reference defaults", async () => {
@@ -150,9 +136,7 @@ describe("deploy artifacts agree", () => {
       version: string;
     };
     const coolify = await loadYaml(coolifyComposePath);
-    expect(service(coolify, "gateway").image).toBe(
-      `ghcr.io/simpros/sprout:${pkg.version}`,
-    );
+    expect(service(coolify, "gateway").image).toBe(`ghcr.io/simpros/sprout:${pkg.version}`);
 
     // Every hand-written copy of the release pin lives in this list, plus
     // every published docs page (derived from the manifest so a content

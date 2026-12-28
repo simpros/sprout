@@ -1,14 +1,12 @@
+import { type DbProvider, isDbProvider } from "@sprout/preview-env";
 import { and, eq } from "drizzle-orm";
-import { isDbProvider, type DbProvider } from "@sprout/preview-env";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 
 export type PreviewRow = typeof previews.$inferSelect;
 
 /** Stored provider, defaulting missing/empty rows to postgres. */
-export function storedProvider(
-  row: Pick<PreviewRow, "dbProvider">,
-): DbProvider {
+export function storedProvider(row: Pick<PreviewRow, "dbProvider">): DbProvider {
   const raw = row.dbProvider as string | null | undefined;
   if (raw == null || raw === "") return "postgres";
   if (isDbProvider(raw)) return raw;
@@ -36,12 +34,7 @@ export async function updatePreviewRow(
   const [updated] = await db
     .update(previews)
     .set(values)
-    .where(
-      and(
-        eq(previews.canonicalRepoId, row.canonicalRepoId),
-        eq(previews.prId, row.prId),
-      ),
-    )
+    .where(and(eq(previews.canonicalRepoId, row.canonicalRepoId), eq(previews.prId, row.prId)))
     .returning();
   if (!updated) {
     throw new Error(missingError);

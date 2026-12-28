@@ -2,10 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm, stat, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  installIdPathFor,
-  loadOrCreateInstallId,
-} from "./install-id.ts";
+import { installIdPathFor, loadOrCreateInstallId } from "./install-id.ts";
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

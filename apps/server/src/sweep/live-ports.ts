@@ -9,16 +9,12 @@ import {
   dropOrphanDatabase,
   dropOrphanDataVolume,
   removePreview,
-  tryRemovePreview,
   type TeardownDeps,
+  tryRemovePreview,
 } from "../preview/lifecycle.ts";
-import type { PreviewDbRouter } from "../preview-db/routing.ts";
 import type { PreviewExpiryReason } from "../preview/types.ts";
-import type {
-  SweepDeletion,
-  SweepPorts,
-  SweepPreview,
-} from "./reconcile.ts";
+import type { PreviewDbRouter } from "../preview-db/routing.ts";
+import type { SweepDeletion, SweepPorts, SweepPreview } from "./reconcile.ts";
 
 export type LiveSweepDeps = {
   db: StateDb;
@@ -44,10 +40,7 @@ async function removeControlPlane(
   deps: LiveSweepDeps,
   deletion: Extract<SweepDeletion, { reason: PreviewExpiryReason }>,
 ): Promise<boolean> {
-  const result = await removePreview(
-    teardownDeps(deps),
-    controlPlaneInput(deletion),
-  );
+  const result = await removePreview(teardownDeps(deps), controlPlaneInput(deletion));
   if (!result.ok) throw new Error(result.error);
   return result.value;
 }
@@ -57,17 +50,12 @@ async function tryRemoveControlPlane(
   deps: LiveSweepDeps,
   deletion: Extract<SweepDeletion, { reason: PreviewExpiryReason }>,
 ): Promise<boolean> {
-  const result = await tryRemovePreview(
-    teardownDeps(deps),
-    controlPlaneInput(deletion),
-  );
+  const result = await tryRemovePreview(teardownDeps(deps), controlPlaneInput(deletion));
   if (!result.ok) throw new Error(result.error);
   return result.value;
 }
 
-function controlPlaneInput(
-  deletion: Extract<SweepDeletion, { reason: PreviewExpiryReason }>,
-) {
+function controlPlaneInput(deletion: Extract<SweepDeletion, { reason: PreviewExpiryReason }>) {
   return {
     repo: deletion.canonicalRepoId,
     prId: deletion.prId,
@@ -88,9 +76,7 @@ export function createLiveSweepPorts(deps: LiveSweepDeps): SweepPorts {
       const out: SweepPreview[] = [];
       for (const row of rows) {
         if (parseUnambiguousUtcMs(row.createdAt) === null) {
-          deps.log?.(
-            `sweep preview invalid createdAt ${row.createdAt} (${row.slug}:${row.prId})`,
-          );
+          deps.log?.(`sweep preview invalid createdAt ${row.createdAt} (${row.slug}:${row.prId})`);
         }
         out.push({
           canonicalRepoId: row.canonicalRepoId,
@@ -107,33 +93,29 @@ export function createLiveSweepPorts(deps: LiveSweepDeps): SweepPorts {
       return out;
     },
     listCatalogDatabases: async () =>
-      (await deps.previewDb.listPreviewDatabases()).map(
-        ({ slug, prId, dbName }) => ({ slug, prId, dbName }),
-      ),
+      (await deps.previewDb.listPreviewDatabases()).map(({ slug, prId, dbName }) => ({
+        slug,
+        prId,
+        dbName,
+      })),
     listDataVolumes: async () => await deps.dataVolumes.listDataVolumes(),
     listPreviewContainers: async () =>
       (await deps.app.list()).map(({ slug, prId }) => ({
         slug,
         prId,
       })),
-    listOpenPrIds: (canonicalRepoId) =>
-      deps.forge.listOpenPrIds(canonicalRepoId),
+    listOpenPrIds: (canonicalRepoId) => deps.forge.listOpenPrIds(canonicalRepoId),
     drop: async (deletion: SweepDeletion) => {
       try {
         return await dropDeletion(deps, deletion);
       } catch (error) {
-        throw new Error(
-          `teardown incomplete: ${deletion.slug}:${deletion.prId}: ${String(error)}`,
-        );
+        throw new Error(`teardown incomplete: ${deletion.slug}:${deletion.prId}: ${String(error)}`);
       }
     },
   };
 }
 
-async function dropDeletion(
-  deps: LiveSweepDeps,
-  deletion: SweepDeletion,
-): Promise<boolean> {
+async function dropDeletion(deps: LiveSweepDeps, deletion: SweepDeletion): Promise<boolean> {
   switch (deletion.reason) {
     case "sweep:ttl-expired":
     case "sweep:idle-expired":

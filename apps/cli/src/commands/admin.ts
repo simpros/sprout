@@ -4,16 +4,10 @@ import { readEden } from "../eden.ts";
 import { parseFlags } from "../flags.ts";
 import { runJsonGet } from "../json-get.ts";
 
-export async function runAdmin(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runAdmin(tokens: string[], ctx: CliContext): Promise<number> {
   const [resource, action, ...rest] = tokens;
   if (resource !== "token") {
-    return fail(
-      ctx.deps.io,
-      "usage: sprout admin token <create|revoke|list> …",
-    );
+    return fail(ctx.deps.io, "usage: sprout admin token <create|revoke|list> …");
   }
 
   switch (action) {
@@ -24,17 +18,11 @@ export async function runAdmin(
     case "create":
       return createToken(rest, ctx);
     default:
-      return fail(
-        ctx.deps.io,
-        "usage: sprout admin token <create|revoke|list> …",
-      );
+      return fail(ctx.deps.io, "usage: sprout admin token <create|revoke|list> …");
   }
 }
 
-async function revokeToken(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+async function revokeToken(tokens: string[], ctx: CliContext): Promise<number> {
   const flags = parseFlags(tokens, []);
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
   const [id, ...more] = flags.value.rest;
@@ -49,10 +37,7 @@ async function revokeToken(
   return 0;
 }
 
-async function createToken(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+async function createToken(tokens: string[], ctx: CliContext): Promise<number> {
   const flags = parseFlags(tokens, ["--repo", "--slug", "--scope"]);
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
   if (flags.value.rest.length > 0) {
@@ -76,10 +61,7 @@ async function createToken(
     const yaml = await loadYaml(ctx.deps);
     if (!yaml.ok) {
       if (yaml.error.startsWith("missing ")) {
-        return fail(
-          ctx.deps.io,
-          "--slug is required (or provide .sprout.yaml)",
-        );
+        return fail(ctx.deps.io, "--slug is required (or provide .sprout.yaml)");
       }
       return fail(ctx.deps.io, yaml.error);
     }

@@ -1,10 +1,6 @@
 import { SQL } from "bun";
 import { dropDatabase, ensureDatabase } from "./catalog.ts";
-import {
-  connectionUrl,
-  parseAdminUrl,
-  randomPassword,
-} from "./connection.ts";
+import { connectionUrl, parseAdminUrl, randomPassword } from "./connection.ts";
 import { ensureLoginRole } from "./ensure-role.ts";
 import { throwWorktreeInputError } from "./errors.ts";
 import {
@@ -15,10 +11,7 @@ import {
   normalizeTempKey,
   tempObjectName,
 } from "./temp-names.ts";
-import {
-  assertWorktreeObjectName,
-  isWorktreeObjectName,
-} from "./worktree-names.ts";
+import { assertWorktreeObjectName, isWorktreeObjectName } from "./worktree-names.ts";
 
 export const DEFAULT_TTL_SECONDS = 24 * 60 * 60;
 
@@ -26,9 +19,7 @@ const MAX_TTL_SECONDS = 365 * 24 * 60 * 60;
 
 const EXPIRES_SETTING = "sprout.expires_at";
 
-type TtlParseResult =
-  | { ok: true; seconds: number }
-  | { ok: false; error: string };
+type TtlParseResult = { ok: true; seconds: number } | { ok: false; error: string };
 
 export function parseTtlDuration(raw: string): TtlParseResult {
   const match = /^\s*(\d+)\s*([mhd])\s*$/.exec(raw);
@@ -96,14 +87,10 @@ function resolveDropTarget(raw: string): ResolvedDropTarget {
     assertManagedObjectName(trimmed);
     if (isWorktreeObjectName(trimmed)) {
       assertWorktreeObjectName(trimmed);
-      const name = trimmed
-        .slice("sprout_wt_".length)
-        .replaceAll("_", "-");
+      const name = trimmed.slice("sprout_wt_".length).replaceAll("_", "-");
       return { name, objectName: trimmed };
     }
-    const name = trimmed
-      .slice("sprout_tmp_".length)
-      .replaceAll("_", "-");
+    const name = trimmed.slice("sprout_tmp_".length).replaceAll("_", "-");
     return { name, objectName: trimmed };
   }
   const name = normalizeTempKey(trimmed);
@@ -135,11 +122,7 @@ type ProvisionTempDbOptions = {
   now?: () => number;
 };
 
-async function setExpiry(
-  sql: SQL,
-  objectName: string,
-  expiresAt: number,
-): Promise<void> {
+async function setExpiry(sql: SQL, objectName: string, expiresAt: number): Promise<void> {
   const rows = await sql<{ stmt: string }[]>`
     SELECT format(
       'ALTER DATABASE %I SET sprout.expires_at = %L',
@@ -152,18 +135,12 @@ async function setExpiry(
   await sql.unsafe(stmt);
 }
 
-export async function provisionTempDb(
-  options: ProvisionTempDbOptions,
-): Promise<TempConnection> {
+export async function provisionTempDb(options: ProvisionTempDbOptions): Promise<TempConnection> {
   const { name, objectName } = resolveTempIdentity(options.name);
   const { host, port } = parseAdminUrl(options.adminUrl);
   const password = options.password ?? randomPassword();
   const ttlSeconds = options.ttlSeconds ?? DEFAULT_TTL_SECONDS;
-  if (
-    !Number.isInteger(ttlSeconds) ||
-    ttlSeconds <= 0 ||
-    ttlSeconds > MAX_TTL_SECONDS
-  ) {
+  if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0 || ttlSeconds > MAX_TTL_SECONDS) {
     throw new Error(`invalid ttlSeconds: ${ttlSeconds}`);
   }
   const nowSeconds = Math.floor((options.now ?? Date.now)() / 1000);
@@ -214,9 +191,7 @@ type DropTempDbResult = {
   objectName: string;
 };
 
-export async function dropTempDb(
-  options: DropTempDbOptions,
-): Promise<DropTempDbResult> {
+export async function dropTempDb(options: DropTempDbOptions): Promise<DropTempDbResult> {
   const { name, objectName } = resolveDropTarget(options.name);
   const sql = new SQL(options.adminUrl);
   try {
@@ -262,9 +237,7 @@ export function toManagedDatabase(
   nowSeconds: number,
 ): ManagedDatabase | null {
   if (!isManagedListedName(objectName)) return null;
-  const prefix = objectName.startsWith("sprout_tmp_")
-    ? "sprout_tmp_"
-    : "sprout_wt_";
+  const prefix = objectName.startsWith("sprout_tmp_") ? "sprout_tmp_" : "sprout_wt_";
   const name = objectName.slice(prefix.length).replaceAll("_", "-");
   const expiresAt = parseExpires(expiresRaw);
   return {
@@ -298,9 +271,7 @@ async function queryManagedDatabases(
   const nowSeconds = Math.floor((options.now ?? Date.now)() / 1000);
   const sql = new SQL(options.adminUrl);
   try {
-    const rows = await sql<
-      { datname: string; expires_raw: string | null }[]
-    >`
+    const rows = await sql<{ datname: string; expires_raw: string | null }[]>`
       SELECT d.datname,
              (SELECT split_part(c, '=', 2)
               FROM pg_db_role_setting s, unnest(s.setconfig) c
@@ -315,11 +286,7 @@ async function queryManagedDatabases(
     `;
     const databases: ManagedDatabase[] = [];
     for (const row of rows) {
-      const entry = toManagedDatabase(
-        row.datname,
-        row.expires_raw ?? null,
-        nowSeconds,
-      );
+      const entry = toManagedDatabase(row.datname, row.expires_raw ?? null, nowSeconds);
       if (entry) databases.push(entry);
     }
     return { databases, nowSeconds };
@@ -328,9 +295,7 @@ async function queryManagedDatabases(
   }
 }
 
-export async function listManagedDbs(
-  options: QueryManagedOptions,
-): Promise<ManagedDatabase[]> {
+export async function listManagedDbs(options: QueryManagedOptions): Promise<ManagedDatabase[]> {
   const { databases } = await queryManagedDatabases(options);
   return databases;
 }
@@ -371,14 +336,10 @@ async function readDatabaseExpiry(
   `;
   if (rows.length === 0) return { exists: false };
   const expiresAt = parseExpires(rows[0]?.expires_raw ?? null);
-  return expiresAt === undefined
-    ? { exists: true }
-    : { exists: true, expiresAt };
+  return expiresAt === undefined ? { exists: true } : { exists: true, expiresAt };
 }
 
-export async function gcTempDbs(
-  options: GcTempDbsOptions,
-): Promise<GcTempDbsResult> {
+export async function gcTempDbs(options: GcTempDbsOptions): Promise<GcTempDbsResult> {
   const { databases, nowSeconds } = await queryManagedDatabases(options);
   const selected = selectExpiredTempDatabases(databases, nowSeconds);
   if (options.dryRun) {

@@ -4,13 +4,13 @@ import {
   gcTempDbs,
   isWorktreeInputError,
   listManagedDbs,
+  type ManagedDatabase,
   parseTtlDuration,
   provisionTempDb,
-  type ManagedDatabase,
 } from "@sprout/preview-db";
 import type { CliDeps } from "../context.ts";
 import { fail } from "../context.ts";
-import { parseArgv, type ArgvFlagDef } from "../flags.ts";
+import { type ArgvFlagDef, parseArgv } from "../flags.ts";
 import type { Result } from "../result.ts";
 import {
   connectionEnvValues,
@@ -58,16 +58,8 @@ const FLAG_DEFS = [
 
 type DbFlagName = (typeof FLAG_DEFS)[number]["flag"];
 
-function parseDbFlags(
-  tokens: string[],
-  allowed: readonly DbFlagName[],
-): Result<DbFlagBag> {
-  return parseArgv(
-    FLAG_DEFS,
-    tokens,
-    allowed,
-    { rename: [], dryRun: false, rest: [] },
-  );
+function parseDbFlags(tokens: string[], allowed: readonly DbFlagName[]): Result<DbFlagBag> {
+  return parseArgv(FLAG_DEFS, tokens, allowed, { rename: [], dryRun: false, rest: [] });
 }
 
 const USAGE = {
@@ -78,9 +70,7 @@ const USAGE = {
   gc: "usage: sprout db gc [--dry-run] [--admin-url <dsn>]",
 } as const;
 
-export type AdminUrlResolution =
-  | { ok: true; value: string }
-  | { ok: false; error: string };
+export type AdminUrlResolution = { ok: true; value: string } | { ok: false; error: string };
 
 export function resolveAdminUrl(
   flag: string | undefined,
@@ -126,24 +116,11 @@ export async function runDb(
   if (action === "drop") return runDrop(rest, deps, dbDeps);
   if (action === "list") return runList(rest, deps, dbDeps);
   if (action === "gc") return runGc(rest, deps, dbDeps);
-  return fail(
-    deps.io,
-    "usage: sprout db <create|drop|list|gc> …",
-  );
+  return fail(deps.io, "usage: sprout db <create|drop|list|gc> …");
 }
 
-async function runCreate(
-  tokens: string[],
-  deps: CliDeps,
-  dbDeps: DbDeps,
-): Promise<number> {
-  const flags = parseDbFlags(tokens, [
-    "--name",
-    "--ttl",
-    "--env-file",
-    "--rename",
-    "--admin-url",
-  ]);
+async function runCreate(tokens: string[], deps: CliDeps, dbDeps: DbDeps): Promise<number> {
+  const flags = parseDbFlags(tokens, ["--name", "--ttl", "--env-file", "--rename", "--admin-url"]);
   if (!flags.ok) return fail(deps.io, flags.error);
   if (flags.value.rest.length > 0) return fail(deps.io, USAGE.create);
 
@@ -171,9 +148,7 @@ async function runCreate(
     // Reuse stored password so re-create does not rotate live credentials.
     const storedPassword = readEnvFileValue(existing, names.PGPASSWORD);
     existingPassword =
-      storedPassword === undefined || storedPassword === ""
-        ? undefined
-        : storedPassword;
+      storedPassword === undefined || storedPassword === "" ? undefined : storedPassword;
   }
 
   let conn;
@@ -182,9 +157,7 @@ async function runCreate(
       adminUrl: admin.value,
       ...(name !== undefined ? { name } : {}),
       ttlSeconds,
-      ...(existingPassword !== undefined
-        ? { password: existingPassword }
-        : {}),
+      ...(existingPassword !== undefined ? { password: existingPassword } : {}),
     });
   } catch (err) {
     return fail(deps.io, mapLibraryError(err));
@@ -223,11 +196,7 @@ async function runCreate(
   return 0;
 }
 
-async function runDrop(
-  tokens: string[],
-  deps: CliDeps,
-  dbDeps: DbDeps,
-): Promise<number> {
+async function runDrop(tokens: string[], deps: CliDeps, dbDeps: DbDeps): Promise<number> {
   const flags = parseDbFlags(tokens, ["--admin-url"]);
   if (!flags.ok) return fail(deps.io, flags.error);
   if (flags.value.rest.length !== 1) return fail(deps.io, USAGE.drop);
@@ -253,11 +222,7 @@ async function runDrop(
   return 0;
 }
 
-async function runList(
-  tokens: string[],
-  deps: CliDeps,
-  dbDeps: DbDeps,
-): Promise<number> {
+async function runList(tokens: string[], deps: CliDeps, dbDeps: DbDeps): Promise<number> {
   const flags = parseDbFlags(tokens, ["--admin-url"]);
   if (!flags.ok) return fail(deps.io, flags.error);
   if (flags.value.rest.length > 0) return fail(deps.io, USAGE.list);
@@ -276,11 +241,7 @@ async function runList(
   return 0;
 }
 
-async function runGc(
-  tokens: string[],
-  deps: CliDeps,
-  dbDeps: DbDeps,
-): Promise<number> {
+async function runGc(tokens: string[], deps: CliDeps, dbDeps: DbDeps): Promise<number> {
   const flags = parseDbFlags(tokens, ["--dry-run", "--admin-url"]);
   if (!flags.ok) return fail(deps.io, flags.error);
   if (flags.value.rest.length > 0) return fail(deps.io, USAGE.gc);

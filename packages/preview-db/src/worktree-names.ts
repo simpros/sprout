@@ -21,15 +21,11 @@ export function worktreeObjectName(worktreeKey: string): string {
 }
 
 export function isWorktreeObjectName(name: string): boolean {
-  return (
-    name.startsWith(WORKTREE_OBJECT_PREFIX) && WORKTREE_OBJECT_RE.test(name)
-  );
+  return name.startsWith(WORKTREE_OBJECT_PREFIX) && WORKTREE_OBJECT_RE.test(name);
 }
 
 export function assertWorktreeObjectName(name: string): void {
   if (!isWorktreeObjectName(name)) {
-    throw new Error(
-      `refusing non-worktree name (must be ${WORKTREE_OBJECT_PREFIX}*): ${name}`,
-    );
+    throw new Error(`refusing non-worktree name (must be ${WORKTREE_OBJECT_PREFIX}*): ${name}`);
   }
 }

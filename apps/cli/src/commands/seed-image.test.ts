@@ -42,9 +42,7 @@ describe("shortSeedHash", () => {
 
 describe("resolveCommitSeedImageRef", () => {
   test("derives the commit-scoped tag suffix", () => {
-    expect(
-      resolveCommitSeedImageRef("registry.example.com/group/app:abc123"),
-    ).toEqual({
+    expect(resolveCommitSeedImageRef("registry.example.com/group/app:abc123")).toEqual({
       ok: true,
       value: "registry.example.com/group/app:abc123-seed",
     });
@@ -58,10 +56,7 @@ describe("resolveCommitSeedImageRef", () => {
 describe("resolveContentSeedImageRef", () => {
   test("keeps the same-repository tag-suffix shape", () => {
     expect(
-      resolveContentSeedImageRef(
-        "registry.example.com/group/app:sha",
-        "0123456789ab",
-      ),
+      resolveContentSeedImageRef("registry.example.com/group/app:sha", "0123456789ab"),
     ).toEqual({
       ok: true,
       value: "registry.example.com/group/app:seed-0123456789ab",
@@ -69,27 +64,23 @@ describe("resolveContentSeedImageRef", () => {
   });
 
   test("handles a registry with a port", () => {
-    expect(
-      resolveContentSeedImageRef("localhost:5000/app:sha", "abc123def456"),
-    ).toEqual({
+    expect(resolveContentSeedImageRef("localhost:5000/app:sha", "abc123def456")).toEqual({
       ok: true,
       value: "localhost:5000/app:seed-abc123def456",
     });
   });
 
   test("refuses a ref without a tag", () => {
-    expect(
-      resolveContentSeedImageRef("registry/app", "abc123def456").ok,
-    ).toBe(false);
+    expect(resolveContentSeedImageRef("registry/app", "abc123def456").ok).toBe(false);
   });
 });
 
-const files = (entries: Record<string, string>) => async (
-  path: string,
-): Promise<string | null> => {
-  const name = path.split("/").at(-1)!;
-  return entries[name] ?? null;
-};
+const files =
+  (entries: Record<string, string>) =>
+  async (path: string): Promise<string | null> => {
+    const name = path.split("/").at(-1)!;
+    return entries[name] ?? null;
+  };
 
 describe("readSeedContents", () => {
   test("explicit inputs are all required", async () => {
@@ -226,10 +217,11 @@ describe("resolveSeedTarget", () => {
 describe("ensureSeedImage", () => {
   const SEED_FILES = { "Dockerfile.seed": "FROM x\n" };
 
-  function fakeCtx(opts: {
-    files?: Record<string, string>;
-    manifestExit?: number;
-  }): { ctx: CliContext; calls: string[][]; stdout: string[] } {
+  function fakeCtx(opts: { files?: Record<string, string>; manifestExit?: number }): {
+    ctx: CliContext;
+    calls: string[][];
+    stdout: string[];
+  } {
     const calls: string[][] = [];
     const stdout: string[] = [];
     const ctx = {
@@ -262,11 +254,7 @@ describe("ensureSeedImage", () => {
 
   test("without inputs always builds + pushes the commit-scoped tag", async () => {
     const { ctx, calls, stdout } = fakeCtx({ manifestExit: 0 });
-    const result = await ensureSeedImage(
-      ctx,
-      { dockerfile: "Dockerfile.seed" },
-      APP_REF,
-    );
+    const result = await ensureSeedImage(ctx, { dockerfile: "Dockerfile.seed" }, APP_REF);
     expect(result).toEqual({
       ok: true,
       value: {
@@ -275,7 +263,15 @@ describe("ensureSeedImage", () => {
       },
     });
     expect(calls).toEqual([
-      ["docker", "build", "-f", "Dockerfile.seed", "-t", "registry.example.com/group/app:abc123-seed", "."],
+      [
+        "docker",
+        "build",
+        "-f",
+        "Dockerfile.seed",
+        "-t",
+        "registry.example.com/group/app:abc123-seed",
+        ".",
+      ],
       ["docker", "push", "registry.example.com/group/app:abc123-seed"],
     ]);
     expect(stdout).toEqual([]);

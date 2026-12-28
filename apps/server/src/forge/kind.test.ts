@@ -7,9 +7,7 @@ describe("resolveForgeKind", () => {
   });
 
   test("infers www.github.com", () => {
-    expect(resolveForgeKind("https://www.github.com/acme/widgets")).toBe(
-      "github",
-    );
+    expect(resolveForgeKind("https://www.github.com/acme/widgets")).toBe("github");
   });
 
   test("infers gitlab.com", () => {

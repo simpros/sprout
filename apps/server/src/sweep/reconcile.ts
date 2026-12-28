@@ -83,10 +83,7 @@ async function dropSettled(
       ports.log?.(successLog(deletion), deletion);
       succeeded.push(deletion);
     } else {
-      ports.log?.(
-        `sweep drop failed (${deletion.reason}): ${String(result.reason)}`,
-        deletion,
-      );
+      ports.log?.(`sweep drop failed (${deletion.reason}): ${String(result.reason)}`, deletion);
     }
   }
   return succeeded;
@@ -117,11 +114,7 @@ export function planOrphans(input: {
   }
   out.push(
     ...keyedRefs(input.previewKeys, input.containers, "sweep:orphan-container"),
-    ...keyedRefs(
-      input.previewKeys,
-      input.dataVolumes,
-      "sweep:orphan-data-volume",
-    ),
+    ...keyedRefs(input.previewKeys, input.dataVolumes, "sweep:orphan-data-volume"),
   );
   return out;
 }
@@ -155,26 +148,17 @@ export async function runSweepPass(ports: SweepPorts): Promise<SweepPassResult> 
   if (previewsResult.status === "rejected") throw previewsResult.reason;
 
   const previews = previewsResult.value;
-  const catalog =
-    catalogResult.status === "fulfilled" ? catalogResult.value : [];
+  const catalog = catalogResult.status === "fulfilled" ? catalogResult.value : [];
   if (catalogResult.status === "rejected") {
-    ports.log?.(
-      `sweep catalog databases failed: ${String(catalogResult.reason)}`,
-    );
+    ports.log?.(`sweep catalog databases failed: ${String(catalogResult.reason)}`);
   }
-  const containers =
-    containersResult.status === "fulfilled" ? containersResult.value : [];
+  const containers = containersResult.status === "fulfilled" ? containersResult.value : [];
   if (containersResult.status === "rejected") {
-    ports.log?.(
-      `sweep preview containers failed: ${String(containersResult.reason)}`,
-    );
+    ports.log?.(`sweep preview containers failed: ${String(containersResult.reason)}`);
   }
-  const dataVolumes =
-    dataVolumesResult.status === "fulfilled" ? dataVolumesResult.value : [];
+  const dataVolumes = dataVolumesResult.status === "fulfilled" ? dataVolumesResult.value : [];
   if (dataVolumesResult.status === "rejected") {
-    ports.log?.(
-      `sweep data volumes failed: ${String(dataVolumesResult.reason)}`,
-    );
+    ports.log?.(`sweep data volumes failed: ${String(dataVolumesResult.reason)}`);
   }
 
   const nowMs = Date.now();
@@ -214,15 +198,10 @@ export async function runSweepPass(ports: SweepPorts): Promise<SweepPassResult> 
     dataVolumes,
   });
 
-  const candidateRepos = [
-    ...new Set(remainingPreviews.map((p) => p.canonicalRepoId)),
-  ];
+  const candidateRepos = [...new Set(remainingPreviews.map((p) => p.canonicalRepoId))];
 
   const forgeResults = await Promise.allSettled(
-    candidateRepos.map(
-      async (repo) =>
-        [repo, new Set(await ports.listOpenPrIds(repo))] as const,
-    ),
+    candidateRepos.map(async (repo) => [repo, new Set(await ports.listOpenPrIds(repo))] as const),
   );
 
   const openByRepo = new Map<string, Set<number>>();
@@ -236,9 +215,7 @@ export async function runSweepPass(ports: SweepPorts): Promise<SweepPassResult> 
     }
     if (!isForgeApiError(result.reason)) throw result.reason;
     forgeRepoFailures.push(repo);
-    ports.log?.(
-      `sweep forge repo failed: ${repo} (${String(result.reason)})`,
-    );
+    ports.log?.(`sweep forge repo failed: ${repo} (${String(result.reason)})`);
   }
 
   const prNotOpenDeletions: SweepDeletion[] = [];

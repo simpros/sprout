@@ -1,14 +1,14 @@
 import {
-  PREVIEW_ENV_KEYS,
-  type CanonicalEnvKey,
-  type DbRolesMode,
-  type PreviewEnvMap,
-} from "@sprout/preview-env";
-import {
-  deriveRestrictedPassword,
   companionRoleLimitMessage,
   companionRoleName,
+  deriveRestrictedPassword,
 } from "@sprout/preview-db";
+import {
+  type CanonicalEnvKey,
+  type DbRolesMode,
+  PREVIEW_ENV_KEYS,
+  type PreviewEnvMap,
+} from "@sprout/preview-env";
 import { applyEnvRemap } from "./env-remap.ts";
 
 export type AppDeployPg = {
@@ -48,16 +48,7 @@ function envKey(entry: string): string {
   return eq === -1 ? entry : entry.slice(0, eq);
 }
 
-export function withGatewayConnectionEnv(
-  userEnv: string[],
-  gatewayEnv: string[],
-): string[] {
-  const reserved = new Set<string>([
-    ...PREVIEW_ENV_KEYS,
-    ...gatewayEnv.map(envKey),
-  ]);
-  return [
-    ...userEnv.filter((e) => !reserved.has(envKey(e))),
-    ...gatewayEnv,
-  ];
+export function withGatewayConnectionEnv(userEnv: string[], gatewayEnv: string[]): string[] {
+  const reserved = new Set<string>([...PREVIEW_ENV_KEYS, ...gatewayEnv.map(envKey)]);
+  return [...userEnv.filter((e) => !reserved.has(envKey(e))), ...gatewayEnv];
 }

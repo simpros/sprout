@@ -18,9 +18,7 @@ function isHostnameTemplate(raw: string, mode: HostnameMode): boolean {
 
 function validateHostnameTemplate(
   template: string,
-):
-  | { ok: true }
-  | { ok: false; issue: HostnameIssue } {
+): { ok: true } | { ok: false; issue: HostnameIssue } {
   if (!template.includes(HOSTNAME_PLACEHOLDER)) {
     return {
       ok: false,
@@ -37,16 +35,10 @@ function validateHostnameTemplate(
       },
     };
   }
-  return validateHostname(
-    template.replaceAll(HOSTNAME_PLACEHOLDER, TEMPLATE_SENTINEL),
-  );
+  return validateHostname(template.replaceAll(HOSTNAME_PLACEHOLDER, TEMPLATE_SENTINEL));
 }
 
-export function validateHostname(
-  host: string,
-):
-  | { ok: true }
-  | { ok: false; issue: HostnameIssue } {
+export function validateHostname(host: string): { ok: true } | { ok: false; issue: HostnameIssue } {
   if (host.length === 0 || host.length > 253) {
     return {
       ok: false,
@@ -77,9 +69,7 @@ export function validateHostname(
 export function validateHostnameValue(
   raw: string,
   mode: HostnameMode,
-):
-  | { ok: true }
-  | { ok: false; issue: HostnameIssue } {
+): { ok: true } | { ok: false; issue: HostnameIssue } {
   if (isHostnameTemplate(raw, mode)) {
     return validateHostnameTemplate(raw);
   }
@@ -89,9 +79,7 @@ export function validateHostnameValue(
 function substituteHostname(
   template: string,
   prId: number,
-):
-  | { ok: true; value: string }
-  | { ok: false; issue: HostnameIssue } {
+): { ok: true; value: string } | { ok: false; issue: HostnameIssue } {
   const templateCheck = validateHostnameTemplate(template);
   if (!templateCheck.ok) return templateCheck;
   const host = template.replaceAll(HOSTNAME_PLACEHOLDER, String(prId));
@@ -104,9 +92,7 @@ export function resolveHostnameValue(
   raw: string,
   prId: number,
   mode: HostnameMode,
-):
-  | { ok: true; value: string }
-  | { ok: false; issue: HostnameIssue } {
+): { ok: true; value: string } | { ok: false; issue: HostnameIssue } {
   if (isHostnameTemplate(raw, mode)) {
     return substituteHostname(raw, prId);
   }

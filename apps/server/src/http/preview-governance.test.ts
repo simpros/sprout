@@ -1,30 +1,22 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import type { GovernanceConfig } from "@sprout/preview-env";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
+import { governanceConfig } from "../preview/governance-fixtures.ts";
 import { removePreview } from "../preview/lifecycle.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
-import {
+  TEST_APP_IMAGE as APP_IMAGE,
   bindTestPreviewApp,
   createTestApp,
   deployBody,
   postDeployAndSettle,
   postDeployToken,
-  TEST_APP_IMAGE as APP_IMAGE,
   TEST_REPO as REPO,
   type TestApp,
 } from "./test-helpers.ts";
-import {
-  governanceConfig,
-} from "../preview/governance-fixtures.ts";
-import type { GovernanceConfig } from "@sprout/preview-env";
 
 let testApp: TestApp | undefined;
 let fakePreviewDb: FakePreviewDb | undefined;
@@ -74,7 +66,9 @@ async function row() {
 
 describe("preview governance lifecycle", () => {
   test("derives expires_at from the gateway ttl on the read surface", async () => {
-    const { deployToken } = await setupGovernance(governanceConfig({ previewTtlMs: 7 * 86400_000 }));
+    const { deployToken } = await setupGovernance(
+      governanceConfig({ previewTtlMs: 7 * 86400_000 }),
+    );
     const res = await postDeployAndSettle(testApp!, deployToken, deployBody());
     expect(res.settleStatus).toBe(200);
     const snap = res.body as {
@@ -88,7 +82,9 @@ describe("preview governance lifecycle", () => {
   });
 
   test("a sweep plan built before a refresh is stale", async () => {
-    const { deployToken } = await setupGovernance(governanceConfig({ previewTtlMs: 7 * 86400_000 }));
+    const { deployToken } = await setupGovernance(
+      governanceConfig({ previewTtlMs: 7 * 86400_000 }),
+    );
     const first = await postDeployAndSettle(testApp!, deployToken, deployBody());
     expect(first.settleStatus).toBe(200);
     const before = await row();
@@ -100,11 +96,7 @@ describe("preview governance lifecycle", () => {
       expectedLastActivityAt: before!.lastActivityAt ?? null,
     };
 
-    const second = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody(),
-    );
+    const second = await postDeployAndSettle(testApp!, deployToken, deployBody());
     expect(second.settleStatus).toBe(200);
     const after = await row();
     expect(after!.lastActivityAt).not.toBe(before!.lastActivityAt);
@@ -118,7 +110,9 @@ describe("preview governance lifecycle", () => {
   });
 
   test("re-provisioning a removed row clears the tombstone reason", async () => {
-    const { deployToken } = await setupGovernance(governanceConfig({ previewTtlMs: 7 * 86400_000 }));
+    const { deployToken } = await setupGovernance(
+      governanceConfig({ previewTtlMs: 7 * 86400_000 }),
+    );
     const first = await postDeployAndSettle(testApp!, deployToken, deployBody());
     expect(first.settleStatus).toBe(200);
     const live = await row();
@@ -134,15 +128,9 @@ describe("preview governance lifecycle", () => {
     expect(removed).toEqual({ ok: true, value: true });
     expect((await row())!.expiryReason).toBe("sweep:ttl-expired");
 
-    const redeploy = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody(),
-    );
+    const redeploy = await postDeployAndSettle(testApp!, deployToken, deployBody());
     expect(redeploy.settleStatus).toBe(200);
     expect((await row())!.expiryReason).toBeNull();
-    expect(
-      (redeploy.body as { expiry_reason: string | null }).expiry_reason,
-    ).toBeNull();
+    expect((redeploy.body as { expiry_reason: string | null }).expiry_reason).toBeNull();
   });
 });

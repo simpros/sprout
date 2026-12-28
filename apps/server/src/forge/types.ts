@@ -2,10 +2,7 @@ export type ForgeClient = {
   listOpenPrIds(canonicalRepoId: string): Promise<number[]>;
 };
 
-export type FetchLike = (
-  input: string | URL | Request,
-  init?: RequestInit,
-) => Promise<Response>;
+export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 export type ForgeApiError = Error & {
   name: "ForgeApiError";

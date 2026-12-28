@@ -34,10 +34,6 @@ export async function postTelemetryEvent(
 }
 
 /** Fire-and-forget: never awaited on a deploy, request, sweep or boot path. */
-export function sendTelemetryEvent(
-  endpoint: string,
-  auth: string,
-  event: TelemetryEvent,
-): void {
+export function sendTelemetryEvent(endpoint: string, auth: string, event: TelemetryEvent): void {
   void postTelemetryEvent(endpoint, auth, event);
 }

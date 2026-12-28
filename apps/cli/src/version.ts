@@ -2,7 +2,5 @@
 declare const SPROUT_CLI_VERSION: string | undefined;
 
 export function cliVersion(): string {
-  return typeof SPROUT_CLI_VERSION !== "undefined"
-    ? SPROUT_CLI_VERSION
-    : "dev";
+  return typeof SPROUT_CLI_VERSION !== "undefined" ? SPROUT_CLI_VERSION : "dev";
 }

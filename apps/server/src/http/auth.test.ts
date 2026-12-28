@@ -4,9 +4,9 @@ import { ensureAdminToken, revokeToken } from "../auth/store.ts";
 import { hashToken } from "../auth/tokens.ts";
 import { createFakeDockerClient } from "../docker/fake.ts";
 import { repos } from "../infrastructure/db/schema.ts";
-import { createFakePreviewDb } from "../preview-db/fake.ts";
 import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
+import { createFakePreviewDb } from "../preview-db/fake.ts";
 import { NO_TELEMETRY } from "../telemetry/contract.ts";
 import { createRoutes } from "./routes.ts";
 import {
@@ -34,9 +34,7 @@ afterEach(async () => {
 describe("createRoutes", () => {
   test("GET /healthz returns ok without auth", async () => {
     testApp = await createTestApp();
-    const res = await testApp.app.handle(
-      new Request("http://localhost/healthz"),
-    );
+    const res = await testApp.app.handle(new Request("http://localhost/healthz"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });
@@ -53,9 +51,7 @@ describe("createRoutes", () => {
 describe("bearer auth", () => {
   test("rejects missing token on /v1/* with 401", async () => {
     testApp = await createTestApp();
-    const res = await testApp.app.handle(
-      new Request("http://localhost/v1/admin/tokens"),
-    );
+    const res = await testApp.app.handle(new Request("http://localhost/v1/admin/tokens"));
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "unauthorized" });
   });
@@ -103,9 +99,7 @@ describe("bearer auth", () => {
       }),
     );
     const listed = await listRes.json();
-    const deploy = listed.tokens.find(
-      (t: { scope: string }) => t.scope === "deploy",
-    );
+    const deploy = listed.tokens.find((t: { scope: string }) => t.scope === "deploy");
     expect(deploy).toBeDefined();
     expect(deploy.token).toBeUndefined();
     expect(deploy.canonical_repo_id).toBe(REPO);
@@ -151,9 +145,7 @@ describe("bearer auth", () => {
 
   test("rejects unauthenticated unknown /v1 routes with 401", async () => {
     testApp = await createTestApp();
-    const res = await testApp.app.handle(
-      new Request("http://localhost/v1/unknown"),
-    );
+    const res = await testApp.app.handle(new Request("http://localhost/v1/unknown"));
     expect(res.status).toBe(401);
   });
 

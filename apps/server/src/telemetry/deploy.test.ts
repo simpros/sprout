@@ -7,19 +7,19 @@ import {
   postDeployToken,
   type TestApp,
 } from "../http/test-helpers.ts";
+import type { TelemetryDeployHook } from "./contract.ts";
 import {
   DEPLOY_FAILED_EVENT_KEYS,
   DEPLOY_SUCCESS_EVENT_KEYS,
   type TelemetryDeployEvent,
 } from "./payload.ts";
-import type { TelemetryDeployHook } from "./contract.ts";
 import { createTelemetryReporter } from "./reporter.ts";
 import {
   captureConsoleWarn,
   startTelemetryReceiver,
+  type TelemetryReceiver,
   tempTelemetryDir,
   waitForTelemetry,
-  type TelemetryReceiver,
 } from "./test-receiver.ts";
 
 const CANARY_REPO = "https://github.com/org/canaryrepo9f3a";
@@ -68,8 +68,7 @@ async function setupDeployHarness(
       exposedPorts: { [CANARY_IMAGE]: 3000 },
     }),
     telemetry: {
-      reportDeployOutcome: (outcome) =>
-        reporter?.reportDeployOutcome(outcome),
+      reportDeployOutcome: (outcome) => reporter?.reportDeployOutcome(outcome),
     },
   });
   reporter = createTelemetryReporter({
@@ -95,9 +94,7 @@ async function setupDeployHarness(
 }
 
 function deployEvents(receiver: TelemetryReceiver): TelemetryDeployEvent[] {
-  return receiver.captured.map(
-    (req) => (req.body as TelemetryDeployEvent[])[0]!,
-  );
+  return receiver.captured.map((req) => (req.body as TelemetryDeployEvent[])[0]!);
 }
 
 describe("deploy telemetry", () => {
@@ -118,9 +115,7 @@ describe("deploy telemetry", () => {
       const events = deployEvents(h.receiver);
       expect(events).toHaveLength(1);
       const event = events[0]!;
-      expect([...Object.keys(event)].sort()).toEqual(
-        [...DEPLOY_SUCCESS_EVENT_KEYS].sort(),
-      );
+      expect([...Object.keys(event)].sort()).toEqual([...DEPLOY_SUCCESS_EVENT_KEYS].sort());
       expect(event.event).toBe("deploy");
       expect(event.outcome).toBe("running");
       expect(event.plan).toBe("full_replace");
@@ -164,9 +159,7 @@ describe("deploy telemetry", () => {
       expect(res.outcome).toBe("failed");
       await waitForTelemetry(() => deployEvents(h.receiver).length > 0);
       const [event] = deployEvents(h.receiver);
-      expect([...Object.keys(event!)].sort()).toEqual(
-        [...DEPLOY_FAILED_EVENT_KEYS].sort(),
-      );
+      expect([...Object.keys(event!)].sort()).toEqual([...DEPLOY_FAILED_EVENT_KEYS].sort());
       expect(event?.outcome).toBe("failed");
       if (event?.outcome !== "failed") {
         throw new Error("expected a failed deploy event");
@@ -186,9 +179,7 @@ describe("deploy telemetry", () => {
   });
 
   test("deploys complete while hanging exports are still open", async () => {
-    const h = await setupDeployHarness(
-      () => new Promise<Response>(() => {}),
-    );
+    const h = await setupDeployHarness(() => new Promise<Response>(() => {}));
     const { warns, restore } = captureConsoleWarn();
     try {
       for (const prId of [42, 43, 44]) {
@@ -209,9 +200,7 @@ describe("deploy telemetry", () => {
         await h.cleanup();
         // Stopping the receiver fails each open export asynchronously; its
         // warn must land here, not in a later test's capture.
-        await waitForTelemetry(
-          () => warns.length >= h.receiver.captured.length,
-        );
+        await waitForTelemetry(() => warns.length >= h.receiver.captured.length);
       } finally {
         restore();
       }
@@ -224,15 +213,12 @@ describe("deploy telemetry", () => {
       const h =
         status === "closed"
           ? await setupDeployHarness()
-          : await setupDeployHarness(
-              () => new Response("nope", { status }),
-            );
+          : await setupDeployHarness(() => new Response("nope", { status }));
       const { warns, restore } = captureConsoleWarn();
       try {
         if (status === "closed") {
           h.receiver.stop();
-          process.env.SPROUT_TELEMETRY_ENDPOINT =
-            "http://127.0.0.1:1/api/o/s/_json";
+          process.env.SPROUT_TELEMETRY_ENDPOINT = "http://127.0.0.1:1/api/o/s/_json";
         }
         const res = await postDeployAndSettle(h.testApp, h.deployToken, {
           canonical_repo_id: CANARY_REPO,

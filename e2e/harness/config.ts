@@ -4,10 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const E2E_COMPOSE_PROJECT = "sprout-e2e";
 
-export const repoRoot = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "../..",
-);
+export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
 export const COMPOSE_E2E_ENV_PATH = join(repoRoot, "e2e/compose.e2e.env");
 
 export function parseEnvFile(path: string): Record<string, string> {
@@ -22,10 +19,7 @@ export function parseEnvFile(path: string): Record<string, string> {
   return out;
 }
 
-export function requireComposeEnv(
-  env: Record<string, string>,
-  key: string,
-): string {
+export function requireComposeEnv(env: Record<string, string>, key: string): string {
   const value = env[key]?.trim();
   if (!value) {
     throw new Error(`e2e/compose.e2e.env missing required key ${key}`);

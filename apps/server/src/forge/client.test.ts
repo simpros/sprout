@@ -33,12 +33,8 @@ describe("createForgeClient", () => {
       },
     });
 
-    await expect(
-      forge.listOpenPrIds("https://github.com/acme/widgets"),
-    ).resolves.toEqual([7]);
-    await expect(
-      forge.listOpenPrIds("https://gitlab.com/acme/widgets"),
-    ).resolves.toEqual([3]);
+    await expect(forge.listOpenPrIds("https://github.com/acme/widgets")).resolves.toEqual([7]);
+    await expect(forge.listOpenPrIds("https://gitlab.com/acme/widgets")).resolves.toEqual([3]);
 
     expect(calls.some((u) => u.includes("api.github.com"))).toBe(true);
     expect(calls.some((u) => u.includes("gitlab.com/api/v4"))).toBe(true);
@@ -54,8 +50,6 @@ describe("createForgeClient", () => {
         return new Response(JSON.stringify([{ iid: 9 }]), { status: 200 });
       },
     });
-    await expect(
-      forge.listOpenPrIds("https://git.example.com/acme/widgets"),
-    ).resolves.toEqual([9]);
+    await expect(forge.listOpenPrIds("https://git.example.com/acme/widgets")).resolves.toEqual([9]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { mailConnectionEnv } from "./mail-env.ts";
 import type { MailConfig } from "../config.ts";
+import { mailConnectionEnv } from "./mail-env.ts";
 import { withGatewayConnectionEnv } from "./pg-env.ts";
 
 const mail: MailConfig = {
@@ -98,9 +98,7 @@ describe("mailConnectionEnv", () => {
   });
 
   test("partial remap keeps unmapped keys canonical", () => {
-    expect(
-      mailConnectionEnv(mail, identity, { MAILHOST: "SMTP_HOST" }).env,
-    ).toEqual([
+    expect(mailConnectionEnv(mail, identity, { MAILHOST: "SMTP_HOST" }).env).toEqual([
       "SMTP_HOST=mailpit",
       "MAILPORT=1025",
       "MAILUSER=mailpit",
@@ -115,9 +113,10 @@ describe("mailConnectionEnv", () => {
 describe("mail reservation via withGatewayConnectionEnv", () => {
   test("preview.app_env cannot override a canonical mail key", () => {
     const gateway = mailConnectionEnv(mail, identity).env;
-    expect(
-      withGatewayConnectionEnv(["FIXTURE_SET=demo", "MAILHOST=attacker"], gateway),
-    ).toEqual(["FIXTURE_SET=demo", ...gateway]);
+    expect(withGatewayConnectionEnv(["FIXTURE_SET=demo", "MAILHOST=attacker"], gateway)).toEqual([
+      "FIXTURE_SET=demo",
+      ...gateway,
+    ]);
   });
 
   test("remapped target names are reserved too", () => {
