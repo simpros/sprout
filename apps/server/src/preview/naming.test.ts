@@ -35,6 +35,7 @@ describe("parsePreviewContainerName", () => {
     expect(parsePreviewContainerName("sprout-widgets")).toBeNull();
     expect(parsePreviewContainerName("widgets-pr-7")).toBeNull();
     expect(parsePreviewContainerName("sprout-widgets-pr-")).toBeNull();
+    expect(parsePreviewContainerName("sprout-widgets-pr-0")).toBeNull();
     expect(parsePreviewContainerName("pb-widgets-pr-7")).toBeNull();
   });
 });

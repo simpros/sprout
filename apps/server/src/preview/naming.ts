@@ -1,5 +1,5 @@
 // Container names only; volume names live in @sprout/preview-env.
-import { previewContainerName } from "@sprout/preview-env";
+import { parsePrefixedName, previewContainerName } from "@sprout/preview-env";
 import type { CatalogContainer } from "../docker/port.ts";
 
 export { previewContainerName };
@@ -26,18 +26,18 @@ export function parsePreviewContainerName(
   | { slug: string; prId: number; kind: "app" }
   | { slug: string; prId: number; kind: "service"; serviceName: string }
   | null {
-  const service = PREVIEW_SERVICE_CONTAINER_RE.exec(name);
+  const service = parsePrefixedName(name, PREVIEW_SERVICE_CONTAINER_RE);
   if (service) {
     return {
-      slug: service[1]!,
-      prId: Number(service[2]),
+      slug: service.slug,
+      prId: service.prId,
       kind: "service",
-      serviceName: service[3]!,
+      serviceName: service.tail[0]!,
     };
   }
-  const app = PREVIEW_APP_CONTAINER_RE.exec(name);
+  const app = parsePrefixedName(name, PREVIEW_APP_CONTAINER_RE);
   if (!app) return null;
-  return { slug: app[1]!, prId: Number(app[2]), kind: "app" };
+  return { slug: app.slug, prId: app.prId, kind: "app" };
 }
 
 export function toCatalogContainer(

@@ -14,14 +14,26 @@ export function dataVolumeName(slug: string, prId: number, index: number): strin
   return `sprout-${slug}-pr-${prId}-data-${index}`;
 }
 
-const SQLITE_VOLUME_RE = /^sprout-([a-zA-Z0-9]+)-pr-(\d+)-sqlite$/;
+type ParsedPrefixedName = {
+  slug: string;
+  prId: number;
+  tail: string[];
+};
 
-export function parseSqliteVolumeName(name: string): { slug: string; prId: number } | null {
-  const match = SQLITE_VOLUME_RE.exec(name);
+/** Patterns capture the slug and prId first; tail holds any trailing captures. */
+export function parsePrefixedName(name: string, pattern: RegExp): ParsedPrefixedName | null {
+  const match = pattern.exec(name);
   if (!match) return null;
   const prId = Number(match[2]);
   if (!Number.isInteger(prId) || prId <= 0) return null;
-  return { slug: match[1]!, prId };
+  return { slug: match[1]!, prId, tail: match.slice(3) };
+}
+
+const SQLITE_VOLUME_RE = /^sprout-([a-zA-Z0-9]+)-pr-(\d+)-sqlite$/;
+
+export function parseSqliteVolumeName(name: string): { slug: string; prId: number } | null {
+  const parsed = parsePrefixedName(name, SQLITE_VOLUME_RE);
+  return parsed && { slug: parsed.slug, prId: parsed.prId };
 }
 
 const DATA_VOLUME_RE = /^sprout-([a-zA-Z0-9]+)-pr-(\d+)-data-(\d+)$/;
@@ -34,11 +46,9 @@ export type DataVolumeRef = {
 };
 
 export function parseDataVolumeName(name: string): Omit<DataVolumeRef, "name"> | null {
-  const match = DATA_VOLUME_RE.exec(name);
-  if (!match) return null;
-  const prId = Number(match[2]);
-  const index = Number(match[3]);
-  if (!Number.isInteger(prId) || prId <= 0) return null;
+  const parsed = parsePrefixedName(name, DATA_VOLUME_RE);
+  if (!parsed) return null;
+  const index = Number(parsed.tail[0]);
   if (!Number.isInteger(index) || index < 0) return null;
-  return { slug: match[1]!, prId };
+  return { slug: parsed.slug, prId: parsed.prId };
 }
