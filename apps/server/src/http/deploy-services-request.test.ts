@@ -140,6 +140,25 @@ describe("resolveServicesRequest", () => {
     }
   });
 
+  test("trims padded service paths and omits whitespace-only paths", () => {
+    expect(
+      resolveServicesRequest({
+        services: [{ name: "api", image: "img:1", path: " /api " }],
+      }),
+    ).toEqual({
+      ok: true,
+      value: [{ name: "api", image: "img:1", path: "/api" }],
+    });
+    expect(
+      resolveServicesRequest({
+        services: [{ name: "api", image: "img:1", path: "   " }],
+      }),
+    ).toEqual({
+      ok: true,
+      value: [{ name: "api", image: "img:1" }],
+    });
+  });
+
   test("rejects an injecting service path with manifest detail", () => {
     expect(
       resolveServicesRequest({

@@ -373,9 +373,10 @@ export function resolveServicesRequest(
     }
     seen.add(name);
     const hostname = entry.hostname?.trim();
+    const rawPath = entry.path?.trim();
     let path: string | undefined;
-    if (entry.path != null && entry.path !== "") {
-      const parsedPath = parseServicePath(entry.path);
+    if (rawPath != null && rawPath !== "") {
+      const parsedPath = parseServicePath(rawPath);
       if (!parsedPath.ok) {
         return {
           ok: false,
