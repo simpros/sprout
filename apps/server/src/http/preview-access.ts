@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { t } from "elysia";
 import type { AuthContext } from "../auth/middleware.ts";
 import { previews } from "../infrastructure/db/schema.ts";
@@ -77,7 +77,7 @@ export function verifyPreviewAccess(deps: AccessDeps) {
         prId: previews.prId,
       })
       .from(previews)
-      .where(eq(previews.hostname, host))
+      .where(and(eq(previews.hostname, host), sql`${previews.status} NOT IN ('removed')`))
       .limit(1);
     if (!row || row.status === "removed" || row.status === "removing") {
       return deny("unknown_preview", 401);

@@ -261,6 +261,82 @@ describe("hostname ownership", () => {
     expect(oldRow?.status).toBe("removed");
   });
 
+  test("a reused hostname resolves to the new live preview, not the removed tombstone", async () => {
+    const { deployToken, otherToken } = await setup({ previewAuth: true });
+    const deployedA = await postDeploy(deployToken, deployBody({ auth: "link" }));
+    expect(deployedA.outcome).toBe("ready");
+
+    const accessARes = await testApp!.app.handle(
+      new Request(
+        `http://localhost/v1/previews/access?canonical_repo_id=${encodeURIComponent(REPO)}&pr_id=42`,
+        { headers: bearer(deployToken) },
+      ),
+    );
+    expect(accessARes.status).toBe(200);
+    const accessA = (await accessARes.json()) as { url: string; hostname: string };
+    expect(accessA.hostname).toBe(HOSTNAME);
+    const oldToken = new URL(accessA.url).searchParams.get("t")!;
+
+    const torn = await postTeardown(deployToken, REPO, 42);
+    expect(torn.status).toBe(200);
+    expect(torn.body).toEqual({ ok: true, status: "removed" });
+
+    const deployedB = await postDeploy(
+      otherToken,
+      deployBody({
+        canonical_repo_id: OTHER_REPO,
+        pr_id: 7,
+        slug: "other",
+        hostname: HOSTNAME,
+        auth: "link",
+      }),
+    );
+    expect(deployedB.outcome).toBe("ready");
+    expect(deployedB.body).toMatchObject({
+      canonical_repo_id: OTHER_REPO,
+      pr_id: 7,
+      hostname: HOSTNAME,
+      status: "running",
+    });
+
+    const accessBRes = await testApp!.app.handle(
+      new Request(
+        `http://localhost/v1/previews/access?canonical_repo_id=${encodeURIComponent(OTHER_REPO)}&pr_id=7`,
+        { headers: bearer(otherToken) },
+      ),
+    );
+    expect(accessBRes.status).toBe(200);
+    const accessB = (await accessBRes.json()) as { url: string; hostname: string };
+    expect(accessB.hostname).toBe(HOSTNAME);
+    const newToken = new URL(accessB.url).searchParams.get("t")!;
+
+    const ungated = await forwardAuth({ host: HOSTNAME });
+    expect(ungated.status).toBe(401);
+    expect(ungated.body).toEqual({ error: "preview_auth_required", reason: "missing" });
+
+    const oldAttempt = await forwardAuth({
+      host: HOSTNAME,
+      uri: `/__sprout/auth?t=${oldToken}`,
+    });
+    expect(oldAttempt.status).toBe(401);
+    expect(oldAttempt.body).toEqual({
+      error: "preview_auth_required",
+      reason: "wrong_preview",
+    });
+
+    const consume = await forwardAuth({
+      host: HOSTNAME,
+      uri: `/__sprout/auth?t=${newToken}`,
+    });
+    expect(consume.status).toBe(302);
+    const cookie = (consume.headers.get("set-cookie") ?? "").split(";")[0]!;
+    expect(cookie.startsWith("sprout_preview_auth=")).toBe(true);
+
+    const authed = await forwardAuth({ host: HOSTNAME, cookie });
+    expect(authed.status).toBe(200);
+    expect(authed.body).toEqual({ ok: true });
+  });
+
   test("after a rejected takeover the host still resolves to the original identity and link", async () => {
     const { deployToken, otherToken } = await setup({ previewAuth: true });
     const deployed = await postDeploy(deployToken, deployBody({ auth: "link" }));
