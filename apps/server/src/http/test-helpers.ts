@@ -8,14 +8,8 @@ import {
   type PreviewAppOps,
 } from "../app-deployment/ops.ts";
 import type { HealthClock, HealthProbe } from "../app-deployment/health.ts";
-import type {
-  TraefikForwardAuth,
-  TraefikTls,
-} from "../app-deployment/labels.ts";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import type { TraefikForwardAuth, TraefikTls } from "../app-deployment/labels.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import type { PreviewDocker } from "../docker/port.ts";
 import { connectState, type StateDb } from "../infrastructure/db/client.ts";
 import { createFakePreviewDb } from "../preview-db/fake.ts";
@@ -24,12 +18,7 @@ import { bindPreviewDataVolumes } from "../preview/data-volumes.ts";
 import type { PreviewMaterializationCtx } from "../preview/runtime.ts";
 import { runMigrations } from "../scripts/migrate.ts";
 import { createRoutes } from "./routes.ts";
-import type {
-  DashboardConfig,
-  MailConfig,
-  PostgresConfig,
-  PreviewAuthConfig,
-} from "../config.ts";
+import type { DashboardConfig, MailConfig, PostgresConfig, PreviewAuthConfig } from "../config.ts";
 import type { GovernanceConfig } from "@sprout/preview-env";
 import { governanceConfig } from "../preview/governance-fixtures.ts";
 import { NO_TELEMETRY, type TelemetryDeployHook } from "../telemetry/contract.ts";
@@ -141,8 +130,7 @@ export async function createTestApp(
       }
     | string = {},
 ): Promise<TestApp> {
-  const opts =
-    typeof options === "string" ? { adminToken: options } : options;
+  const opts = typeof options === "string" ? { adminToken: options } : options;
   const adminToken = opts.adminToken ?? "test-admin-token";
   const previewDb = opts.previewDb ?? createFakePreviewDb();
   const docker = opts.docker ?? createFakeDockerClient();
@@ -241,9 +229,7 @@ export async function postDeployToken(
   return { status: res.status, body: await res.json() };
 }
 
-function snapshotDeployOutcome(
-  data: Record<string, unknown>,
-): "ready" | "failed" | "pending" {
+function snapshotDeployOutcome(data: Record<string, unknown>): "ready" | "failed" | "pending" {
   if (typeof data.last_error === "string") return "failed";
   if (data.status === "failed") return "failed";
   if (
@@ -279,9 +265,7 @@ export async function postDeployAndSettle(
   const acceptStatus = res.status;
   const json: unknown = await res.json();
   const asRecord = (value: unknown): Record<string, unknown> =>
-    typeof value === "object" && value !== null
-      ? (value as Record<string, unknown>)
-      : { value };
+    typeof value === "object" && value !== null ? (value as Record<string, unknown>) : { value };
   if (acceptStatus !== 202) {
     return {
       acceptStatus,
@@ -330,9 +314,7 @@ export async function postDeployAndSettle(
     }
     await new Promise<void>((resolve) => setImmediate(resolve));
   }
-  throw new Error(
-    `deploy did not settle for ${repo} pr=${prId}; last=${JSON.stringify(json)}`,
-  );
+  throw new Error(`deploy did not settle for ${repo} pr=${prId}; last=${JSON.stringify(json)}`);
 }
 
 export type { FakeDockerClient };

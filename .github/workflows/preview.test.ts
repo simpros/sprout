@@ -88,9 +88,7 @@ describe("reusable preview workflow contract", () => {
   });
 
   test("inputs are exactly the contract set", () => {
-    expect(Object.keys(DOC.on.workflow_call.inputs).sort()).toEqual(
-      [...REQUIRED_INPUTS].sort(),
-    );
+    expect(Object.keys(DOC.on.workflow_call.inputs).sort()).toEqual([...REQUIRED_INPUTS].sort());
   });
 
   test("secrets are exactly the contract set; URL/token required", () => {
@@ -110,9 +108,7 @@ describe("reusable preview workflow contract", () => {
     expect(WORKFLOW).not.toContain("refs/tags/");
     expect(WORKFLOW).not.toContain("Resolve sprout version");
     const install = stepByName("preview", "Install sprout");
-    expect(String(install.env?.SPROUT_VERSION)).toContain(
-      "inputs.sprout_version",
-    );
+    expect(String(install.env?.SPROUT_VERSION)).toContain("inputs.sprout_version");
     expect(install.run ?? "").toContain("sprout_version input is empty");
   });
 
@@ -120,22 +116,16 @@ describe("reusable preview workflow contract", () => {
     expect(DOC.on.workflow_call.outputs.preview_url?.value).toContain(
       "jobs.preview.outputs.preview_url",
     );
-    expect(DOC.jobs.preview?.outputs?.preview_url).toContain(
-      "steps.deploy.outputs.preview_url",
-    );
+    expect(DOC.jobs.preview?.outputs?.preview_url).toContain("steps.deploy.outputs.preview_url");
   });
 
   test("concurrency is per-PR and serial", () => {
-    expect(String(DOC.concurrency.group)).toContain(
-      "github.event.pull_request.number",
-    );
+    expect(String(DOC.concurrency.group)).toContain("github.event.pull_request.number");
     expect(DOC.concurrency["cancel-in-progress"]).toBe(false);
   });
 
   test("environment url reads the deploy step output", () => {
-    expect(DOC.jobs.preview?.environment?.url).toContain(
-      "steps.deploy.outputs.preview_url",
-    );
+    expect(DOC.jobs.preview?.environment?.url).toContain("steps.deploy.outputs.preview_url");
   });
 
   test("install uses the glibc asset verified against SHA256SUMS.txt", () => {
@@ -204,9 +194,7 @@ describe("example caller workflow", () => {
     expect(doc.permissions["pull-requests"]).toBe("write");
     const jobs = Object.values(doc.jobs);
     expect(jobs).toHaveLength(1);
-    expect(String(jobs[0]!.uses)).toMatch(
-      /^simpros\/sprout\/\.github\/workflows\/preview\.yml@v/,
-    );
+    expect(String(jobs[0]!.uses)).toMatch(/^simpros\/sprout\/\.github\/workflows\/preview\.yml@v/);
     expect(String(jobs[0]!.with?.sprout_version)).toMatch(/^v/);
     for (const gone of [
       "curl",

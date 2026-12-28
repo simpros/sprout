@@ -59,10 +59,7 @@ describe("assertPullStreamOk", () => {
 
   test("throws on errorDetail.message when error string missing", () => {
     expect(() =>
-      assertPullStreamOk(
-        '{"errorDetail":{"message":"manifest unknown"}}\n',
-        "missing:tag",
-      ),
+      assertPullStreamOk('{"errorDetail":{"message":"manifest unknown"}}\n', "missing:tag"),
     ).toThrow(/Docker pull missing:tag failed: manifest unknown/);
   });
 });
@@ -74,8 +71,7 @@ describe("createDockerEngineClient", () => {
       fetch: async (input, init) => {
         const url = String(input);
         const method = init?.method ?? "GET";
-        const body =
-          typeof init?.body === "string" ? init.body : undefined;
+        const body = typeof init?.body === "string" ? init.body : undefined;
         calls.push({ url, method, body });
         if (url.includes("/containers/create")) {
           return new Response(JSON.stringify({ Id: "cid-1" }), { status: 201 });
@@ -113,8 +109,7 @@ describe("createDockerEngineClient", () => {
     const docker = createDockerEngineClient({
       fetch: async (input, init) => {
         const url = String(input);
-        const body =
-          typeof init?.body === "string" ? init.body : undefined;
+        const body = typeof init?.body === "string" ? init.body : undefined;
         if (url.includes("/containers/create")) {
           calls.push({ body });
           return new Response(JSON.stringify({ Id: "cid-seed" }), {
@@ -178,9 +173,7 @@ describe("createDockerEngineClient", () => {
     const docker = createDockerEngineClient({
       fetch: async () => new Response(JSON.stringify({}), { status: 200 }),
     });
-    await expect(docker.waitForExit("cid-empty", 5_000)).rejects.toThrow(
-      /no StatusCode/,
-    );
+    await expect(docker.waitForExit("cid-empty", 5_000)).rejects.toThrow(/no StatusCode/);
   });
 
   test("waitForExit returns timedOut when aborted", async () => {
@@ -343,9 +336,7 @@ describe("createDockerEngineClient", () => {
     let auth: string | null = "unset";
     const docker = createDockerEngineClient({
       registryPullAuth: {
-        byHost: new Map([
-          ["ghcr.io", { username: "gh", password: "gh-tok" }],
-        ]),
+        byHost: new Map([["ghcr.io", { username: "gh", password: "gh-tok" }]]),
       },
       fetch: async (_input, init) => {
         auth = new Headers(init?.headers).get("X-Registry-Auth");
@@ -359,10 +350,7 @@ describe("createDockerEngineClient", () => {
   test("pullImage throws when progress stream encodes an error", async () => {
     const docker = createDockerEngineClient({
       fetch: async () =>
-        new Response(
-          '{"status":"Pulling"}\n{"error":"pull access denied"}\n',
-          { status: 200 },
-        ),
+        new Response('{"status":"Pulling"}\n{"error":"pull access denied"}\n', { status: 200 }),
     });
     await expect(docker.pullImage("ghcr.io/org/private:tag")).rejects.toThrow(
       /Docker pull ghcr.io\/org\/private:tag failed: pull access denied/,
@@ -427,9 +415,9 @@ describe("createDockerEngineClient", () => {
       },
     });
 
-    await expect(
-      docker.removeByName(previewContainerName("widgets", 7)),
-    ).rejects.toThrow(/Docker remove .* failed: 500/);
+    await expect(docker.removeByName(previewContainerName("widgets", 7))).rejects.toThrow(
+      /Docker remove .* failed: 500/,
+    );
     expect(calls).toEqual([
       `http://localhost/containers/${previewContainerName("widgets", 7)}?force=true`,
     ]);
@@ -452,9 +440,7 @@ describe("createDockerEngineClient", () => {
         );
       },
     });
-    expect(
-      await docker.containerIpOnNetwork("cid-9", "sprout-postgres"),
-    ).toBe("172.20.0.4");
+    expect(await docker.containerIpOnNetwork("cid-9", "sprout-postgres")).toBe("172.20.0.4");
   });
 
   test("containerLogs fetches stdout+stderr with tail and demuxes frames", async () => {

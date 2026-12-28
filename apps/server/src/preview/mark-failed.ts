@@ -2,11 +2,7 @@ import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { and, eq } from "drizzle-orm";
 import { utcIsoNow } from "./row.ts";
-import type {
-  BringUpPlan,
-  PreviewFailureCode,
-  PreviewFailureFamily,
-} from "./types.ts";
+import type { BringUpPlan, PreviewFailureCode, PreviewFailureFamily } from "./types.ts";
 
 /** Must run under withPreviewLock; skips removing/removed rows. */
 export async function markPreviewFailed(
@@ -27,9 +23,7 @@ export async function markPreviewFailed(
       bringUpPlan: null,
       updatedAt: utcIsoNow(),
     })
-    .where(
-      and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-    );
+    .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)));
 }
 
 export type StickyPreviewFailure = {
@@ -67,7 +61,5 @@ export async function markStickyPreviewFailed(
         : {}),
       updatedAt: utcIsoNow(),
     })
-    .where(
-      and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-    );
+    .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)));
 }

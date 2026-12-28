@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createFakeDockerClient } from "../docker/fake.ts";
 import { bindPreviewOps } from "../app-deployment/ops.ts";
-import {
-  mergePreviewLogs,
-  mergeSeedText,
-  readPreviewLogs,
-} from "./preview-logs.ts";
+import { mergePreviewLogs, mergeSeedText, readPreviewLogs } from "./preview-logs.ts";
 
 describe("mergeSeedText", () => {
   test("prefers live text when the seed container exists", () => {
@@ -27,9 +23,10 @@ describe("mergeSeedText", () => {
 
 describe("mergePreviewLogs", () => {
   test("coerces missing app container to empty string", () => {
-    expect(
-      mergePreviewLogs({ app: null, seed: null }, "stored\n"),
-    ).toEqual({ app: "", seed: "stored\n" });
+    expect(mergePreviewLogs({ app: null, seed: null }, "stored\n")).toEqual({
+      app: "",
+      seed: "stored\n",
+    });
   });
 });
 

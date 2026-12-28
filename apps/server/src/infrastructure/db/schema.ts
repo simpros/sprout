@@ -15,12 +15,8 @@ export const previews = sqliteTable(
     appImage: text("app_image"),
     containerId: text("container_id"),
     status: text("status").notNull(),
-    createdAt: text("created_at")
-      .notNull()
-      .default(utcIsoNow),
-    updatedAt: text("updated_at")
-      .notNull()
-      .default(utcIsoNow),
+    createdAt: text("created_at").notNull().default(utcIsoNow),
+    updatedAt: text("updated_at").notNull().default(utcIsoNow),
     seededAt: text("seeded_at"),
     seededSeedImage: text("seeded_seed_image"),
     lastError: text("last_error"),
@@ -47,17 +43,13 @@ export const previews = sqliteTable(
 export const repos = sqliteTable("repos", {
   canonicalId: text("canonical_id").primaryKey(),
   slug: text("slug").notNull(),
-  createdAt: text("created_at")
-    .notNull()
-    .default(utcIsoNow),
+  createdAt: text("created_at").notNull().default(utcIsoNow),
 });
 
 export const apiTokens = sqliteTable("api_tokens", {
   tokenHash: text("token_hash").primaryKey(),
   scope: text("scope").notNull(),
   canonicalRepoId: text("canonical_repo_id"),
-  createdAt: text("created_at")
-    .notNull()
-    .default(utcIsoNow),
+  createdAt: text("created_at").notNull().default(utcIsoNow),
   revokedAt: text("revoked_at"),
 });

@@ -118,24 +118,16 @@ describe("buildPreviewNote with reset", () => {
 describe("resolveResetActor", () => {
   test("prefers GitHub triggering actor, then actor", () => {
     expect(
-      resolveResetActor(
-        { GITHUB_ACTOR: "octo", GITHUB_TRIGGERING_ACTOR: "trigger" },
-        "github",
-      ),
+      resolveResetActor({ GITHUB_ACTOR: "octo", GITHUB_TRIGGERING_ACTOR: "trigger" }, "github"),
     ).toBe("trigger");
     expect(resolveResetActor({ GITHUB_ACTOR: "octo" }, "github")).toBe("octo");
   });
 
   test("prefers GitLab user login, then commit author", () => {
     expect(
-      resolveResetActor(
-        { GITLAB_USER_LOGIN: "ada", CI_COMMIT_AUTHOR: "other" },
-        "gitlab",
-      ),
+      resolveResetActor({ GITLAB_USER_LOGIN: "ada", CI_COMMIT_AUTHOR: "other" }, "gitlab"),
     ).toBe("ada");
-    expect(resolveResetActor({ CI_COMMIT_AUTHOR: "other" }, "gitlab")).toBe(
-      "other",
-    );
+    expect(resolveResetActor({ CI_COMMIT_AUTHOR: "other" }, "gitlab")).toBe("other");
   });
 
   test("falls back to ci", () => {
@@ -159,10 +151,7 @@ describe("upsertForgeNote (GitLab)", () => {
       return jsonResponse({ id: 2 });
     };
     const result = await upsertForgeNote(
-      baseDeps(
-        { CI_JOB_TOKEN: "job-token", CI_PROJECT_ID: "99" },
-        fetchFn,
-      ),
+      baseDeps({ CI_JOB_TOKEN: "job-token", CI_PROJECT_ID: "99" }, fetchFn),
       GITLAB_IDENTITY,
       buildPreviewNote({ previewUrl: "https://x", prId: 17 }),
     );
@@ -185,9 +174,7 @@ describe("upsertForgeNote (GitLab)", () => {
       calls.push({ url, method, body: init?.body ?? null });
       if (method === "GET") {
         return jsonResponse(
-          stored === "first"
-            ? []
-            : [{ id: 7, body: `${SPROUT_NOTE_MARKER}\nfirst` }],
+          stored === "first" ? [] : [{ id: 7, body: `${SPROUT_NOTE_MARKER}\nfirst` }],
         );
       }
       if (method === "POST") {
@@ -196,8 +183,7 @@ describe("upsertForgeNote (GitLab)", () => {
       }
       return jsonResponse({ id: 7 });
     };
-    const deps = (env: NodeJS.ProcessEnv) =>
-      baseDeps(env, fetchFn);
+    const deps = (env: NodeJS.ProcessEnv) => baseDeps(env, fetchFn);
     const first = await upsertForgeNote(
       deps({ CI_JOB_TOKEN: "t", CI_PROJECT_ID: "99" }),
       GITLAB_IDENTITY,
@@ -401,10 +387,7 @@ describe("upsertForgeNote (GitHub)", () => {
       return jsonResponse({ id: 2 });
     };
     const result = await upsertForgeNote(
-      baseDeps(
-        { GITHUB_TOKEN: "gh-token", GITHUB_REPOSITORY: "org/repo" },
-        fetchFn,
-      ),
+      baseDeps({ GITHUB_TOKEN: "gh-token", GITHUB_REPOSITORY: "org/repo" }, fetchFn),
       GITHUB_IDENTITY,
       buildPreviewNote({ previewUrl: "https://x", prId: 42 }),
     );
@@ -427,10 +410,7 @@ describe("upsertForgeNote (GitHub)", () => {
       return jsonResponse({ id: 9 });
     };
     const result = await upsertForgeNote(
-      baseDeps(
-        { GITHUB_TOKEN: "gh-token", GITHUB_REPOSITORY: "org/repo" },
-        fetchFn,
-      ),
+      baseDeps({ GITHUB_TOKEN: "gh-token", GITHUB_REPOSITORY: "org/repo" }, fetchFn),
       GITHUB_IDENTITY,
       buildTeardownNote({ prId: 42 }),
     );
@@ -480,10 +460,7 @@ describe("upsertForgeNote (GitHub)", () => {
       return jsonResponse({ id: 9 });
     };
     const result = await upsertForgeNote(
-      baseDeps(
-        { GITHUB_TOKEN: "gh-token", GITHUB_REPOSITORY: "org/repo" },
-        fetchFn,
-      ),
+      baseDeps({ GITHUB_TOKEN: "gh-token", GITHUB_REPOSITORY: "org/repo" }, fetchFn),
       GITHUB_IDENTITY,
       buildTeardownNote({ prId: 42 }),
     );

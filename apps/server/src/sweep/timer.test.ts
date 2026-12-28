@@ -50,7 +50,10 @@ describe("startSweepTimer", () => {
       schedule: "* * * * *",
       runPass: async () => {
         starts += 1;
-        if (gated) await new Promise<void>((resolve) => { release = resolve; });
+        if (gated)
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
       },
     });
 

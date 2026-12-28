@@ -22,9 +22,7 @@ export function formatLogs(data: LogsResponse): string {
   return `${sections.join("\n")}\n`;
 }
 
-export function parseTailFlag(
-  raw: string | undefined,
-): Result<number | undefined> {
+export function parseTailFlag(raw: string | undefined): Result<number | undefined> {
   if (raw === undefined) return { ok: true, value: undefined };
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1) {
@@ -52,19 +50,13 @@ export function printLogs(io: CliIo, data: LogsResponse): void {
   io.stdout(formatLogs(data).replace(/\n$/, ""));
 }
 
-export async function runLogs(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runLogs(tokens: string[], ctx: CliContext): Promise<number> {
   const flags = parseFlags(tokens, ["--repo", "--tail"]);
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
 
   const [prRaw, ...extra] = flags.value.rest;
   if (!prRaw || extra.length > 0) {
-    return fail(
-      ctx.deps.io,
-      "usage: sprout logs <pr_id> [--tail N] [--repo URL]",
-    );
+    return fail(ctx.deps.io, "usage: sprout logs <pr_id> [--tail N] [--repo URL]");
   }
   const prId = Number(prRaw);
   if (!Number.isInteger(prId) || prId <= 0) {

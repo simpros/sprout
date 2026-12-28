@@ -11,12 +11,7 @@ import {
   siteEntryPath,
   type SidebarGroup,
 } from "./shell.ts";
-import {
-  extractPromptText,
-  promptFence,
-  renderMarkdown,
-  rewritePageLinks,
-} from "./markdown.ts";
+import { extractPromptText, promptFence, renderMarkdown, rewritePageLinks } from "./markdown.ts";
 
 export { marketingSourcePath, siteEntryPath };
 
@@ -41,24 +36,79 @@ export type DocsPage = {
 type PageGroup = { name: string; pages: DocsPage[] };
 
 export const docsGroups: PageGroup[] = [
-  { name: "Start", pages: [
-    { file: "docs/getting-started.md", title: "Getting started", description: "first preview in one sitting.", role: "Human" },
-    { file: "docs/onboarding-prompt.md", title: "Onboarding prompt", description: "copy-paste agent block (entry point for agents).", role: "Agent", entry: true },
-  ] },
-  { name: "Adopting", pages: [
-    { file: "docs/adopting-a-repo.md", title: "Adopting a repo", description: "write .sprout.yaml and the app entrypoint." },
-    { file: "docs/ci-integration.md", title: "CI integration", description: "GitLab component, GitHub reusable workflow, variables, reset, notes." },
-  ] },
-  { name: "Previews", pages: [
-    { file: "docs/previews.md", title: "Previews", description: "lifecycle: database providers, seeding, services, mail." },
-  ] },
-  { name: "Operating", pages: [
-    { file: "docs/operator-deploy.md", title: "Operator deploy", description: "gateway compose stack, Traefik, env reference, admin token." },
-    { file: "docs/cli-reference.md", title: "CLI reference", description: "every sprout command, debugging, tokens." },
-    { file: "docs/troubleshooting.md", title: "Troubleshooting", description: "symptom → fix catalogue for adopters and operators." },
-    { file: "docs/telemetry.md", title: "Telemetry", description: "what is sent, what it costs, how to stop it." },
-    { file: "docs/herdr-integration.md", title: "Herdr integration", description: "operator-side review automation." },
-  ] },
+  {
+    name: "Start",
+    pages: [
+      {
+        file: "docs/getting-started.md",
+        title: "Getting started",
+        description: "first preview in one sitting.",
+        role: "Human",
+      },
+      {
+        file: "docs/onboarding-prompt.md",
+        title: "Onboarding prompt",
+        description: "copy-paste agent block (entry point for agents).",
+        role: "Agent",
+        entry: true,
+      },
+    ],
+  },
+  {
+    name: "Adopting",
+    pages: [
+      {
+        file: "docs/adopting-a-repo.md",
+        title: "Adopting a repo",
+        description: "write .sprout.yaml and the app entrypoint.",
+      },
+      {
+        file: "docs/ci-integration.md",
+        title: "CI integration",
+        description: "GitLab component, GitHub reusable workflow, variables, reset, notes.",
+      },
+    ],
+  },
+  {
+    name: "Previews",
+    pages: [
+      {
+        file: "docs/previews.md",
+        title: "Previews",
+        description: "lifecycle: database providers, seeding, services, mail.",
+      },
+    ],
+  },
+  {
+    name: "Operating",
+    pages: [
+      {
+        file: "docs/operator-deploy.md",
+        title: "Operator deploy",
+        description: "gateway compose stack, Traefik, env reference, admin token.",
+      },
+      {
+        file: "docs/cli-reference.md",
+        title: "CLI reference",
+        description: "every sprout command, debugging, tokens.",
+      },
+      {
+        file: "docs/troubleshooting.md",
+        title: "Troubleshooting",
+        description: "symptom → fix catalogue for adopters and operators.",
+      },
+      {
+        file: "docs/telemetry.md",
+        title: "Telemetry",
+        description: "what is sent, what it costs, how to stop it.",
+      },
+      {
+        file: "docs/herdr-integration.md",
+        title: "Herdr integration",
+        description: "operator-side review automation.",
+      },
+    ],
+  },
 ];
 // The only description of the page set: the publish list, the rendered HTML,
 // docs/index.html, and llms.txt are all derived from this.
@@ -113,7 +163,7 @@ export function renderDocsIndexHtml(): string {
     ].join("\n");
   const bodyHtml = [
     "    <h1>sprout docs</h1>",
-    "    <p>Markdown is canonical: every page below is served as plain <code>.md</code> (agents) and as rendered <code>.html</code> (humans) from the same source. Machine-readable index: <a href=\"../llms.txt\">llms.txt</a>.</p>",
+    '    <p>Markdown is canonical: every page below is served as plain <code>.md</code> (agents) and as rendered <code>.html</code> (humans) from the same source. Machine-readable index: <a href="../llms.txt">llms.txt</a>.</p>',
     ...docsGroups.map(groupSection),
   ].join("\n");
   return renderShell({
@@ -185,11 +235,7 @@ export const publishFiles = [
   ...generatedFiles,
 ];
 
-export const publishDirs = [
-  "assets",
-  "templates",
-  "examples/adopting-repo",
-];
+export const publishDirs = ["assets", "templates", "examples/adopting-repo"];
 
 export async function listFilesRecursive(root: string): Promise<string[]> {
   const out: string[] = [];
@@ -222,10 +268,7 @@ export function rootRedirectHtml(): string {
   ].join("\n");
 }
 
-export async function assembleSite(
-  repoRoot: string,
-  outDir: string,
-): Promise<string[]> {
+export async function assembleSite(repoRoot: string, outDir: string): Promise<string[]> {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   const published: string[] = [];
@@ -254,13 +297,9 @@ export async function assembleSite(
   // marker embed it. It is a docsPage, read unconditionally below, so
   // extract it eagerly here: one extraction, one substitution helper for
   // both surfaces.
-  const prompt = extractPromptText(
-    await readFile(join(repoRoot, docsEntry().file), "utf8"),
-  );
-  const resolvePrompt = (
-    text: string,
-    render: (prompt: string) => string,
-  ): string => text.split(PROMPT_MARKER).join(render(prompt));
+  const prompt = extractPromptText(await readFile(join(repoRoot, docsEntry().file), "utf8"));
+  const resolvePrompt = (text: string, render: (prompt: string) => string): string =>
+    text.split(PROMPT_MARKER).join(render(prompt));
 
   const htmlPages = renderedHtmlPages();
   for (const page of docsPages) {

@@ -43,11 +43,7 @@ async function docker(args: string[], env?: NodeJS.ProcessEnv): Promise<string> 
   return stdout;
 }
 
-async function waitFor(
-  check: () => boolean,
-  what: string,
-  timeoutMs = 120_000,
-): Promise<void> {
+async function waitFor(check: () => boolean, what: string, timeoutMs = 120_000): Promise<void> {
   const startedAt = Date.now();
   for (;;) {
     if (check()) return;
@@ -113,47 +109,48 @@ describe.skipIf(!enabled)("install telemetry image path", () => {
     containers.push(name);
     try {
       const image = "sprout-telemetry-e2e:with-destination";
-      await docker(["build", "-t", image, "--build-arg", endpointEnvName, "--build-arg", authEnvName, "."], {
-        [endpointEnvName]: receiver.url(receiver.port),
-        [authEnvName]: "Basic telemetry-e2e-value",
-      });
-      const hostPort = 17332;
-      await docker([
-        "run",
-        "-d",
-        "--name",
-        name,
-        "--add-host=host.docker.internal:host-gateway",
-        "-p",
-        `127.0.0.1:${hostPort}:7331`,
-        "-e",
-        traefikEnvName,
-        "-e",
-        endpointEnvName,
-        "-e",
-        authEnvName,
-        "-e",
-        `${statePathEnvName}=/data/sprout.db`,
-        "-v",
-        `${dataDir}:/data`,
-        image,
-      ], {
-        [traefikEnvName]: "sprout-e2e-traefik",
-        [endpointEnvName]: receiver.url(receiver.port),
-        [authEnvName]: "Basic telemetry-e2e-value",
-      });
-      await waitHealthy(hostPort);
-      await waitFor(
-        () => receiver.captured.length > 0,
-        "install event at the receiver",
+      await docker(
+        ["build", "-t", image, "--build-arg", endpointEnvName, "--build-arg", authEnvName, "."],
+        {
+          [endpointEnvName]: receiver.url(receiver.port),
+          [authEnvName]: "Basic telemetry-e2e-value",
+        },
       );
+      const hostPort = 17332;
+      await docker(
+        [
+          "run",
+          "-d",
+          "--name",
+          name,
+          "--add-host=host.docker.internal:host-gateway",
+          "-p",
+          `127.0.0.1:${hostPort}:7331`,
+          "-e",
+          traefikEnvName,
+          "-e",
+          endpointEnvName,
+          "-e",
+          authEnvName,
+          "-e",
+          `${statePathEnvName}=/data/sprout.db`,
+          "-v",
+          `${dataDir}:/data`,
+          image,
+        ],
+        {
+          [traefikEnvName]: "sprout-e2e-traefik",
+          [endpointEnvName]: receiver.url(receiver.port),
+          [authEnvName]: "Basic telemetry-e2e-value",
+        },
+      );
+      await waitHealthy(hostPort);
+      await waitFor(() => receiver.captured.length > 0, "install event at the receiver");
       expect(receiver.captured.length).toBeGreaterThan(0);
       const [first] = receiver.captured;
       expect(first?.authorization).toBe("Basic telemetry-e2e-value");
       const [event] = first?.body as Array<Record<string, unknown>>;
-      expect([...Object.keys(event!)].sort()).toEqual(
-        [...INSTALL_EVENT_KEYS].sort(),
-      );
+      expect([...Object.keys(event!)].sort()).toEqual([...INSTALL_EVENT_KEYS].sort());
       expect(event?.event).toBe("install");
       const logs = await docker(["logs", name]);
       expect(logs).toContain("telemetry on → ");
@@ -163,10 +160,7 @@ describe.skipIf(!enabled)("install telemetry image path", () => {
       // A restart reuses the same install identity.
       await docker(["restart", name]);
       await waitHealthy(hostPort);
-      await waitFor(
-        () => receiver.captured.length > 1,
-        "second install event after restart",
-      );
+      await waitFor(() => receiver.captured.length > 1, "second install event after restart");
       const second = (receiver.captured[1]?.body as Array<Record<string, unknown>>)[0];
       expect(second?.install_id).toBe(installId);
     } finally {

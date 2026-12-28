@@ -3,10 +3,7 @@ import { fail } from "../context.ts";
 import { readEden } from "../eden.ts";
 import { rejectUnexpectedArgs } from "../json-get.ts";
 
-export async function runDoctor(
-  tokens: string[],
-  ctx: CliContext,
-): Promise<number> {
+export async function runDoctor(tokens: string[], ctx: CliContext): Promise<number> {
   const bad = rejectUnexpectedArgs(tokens);
   if (bad) return fail(ctx.deps.io, bad);
 

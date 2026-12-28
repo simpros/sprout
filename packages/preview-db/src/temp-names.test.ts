@@ -36,17 +36,11 @@ describe("temp db names", () => {
   });
 
   test("managed guard accepts temp and worktree objects only", () => {
-    expect(() =>
-      assertManagedObjectName("sprout_tmp_abc"),
-    ).not.toThrow();
-    expect(() =>
-      assertManagedObjectName("sprout_wt_abc"),
-    ).not.toThrow();
+    expect(() => assertManagedObjectName("sprout_tmp_abc")).not.toThrow();
+    expect(() => assertManagedObjectName("sprout_wt_abc")).not.toThrow();
     expect(() => assertManagedObjectName("postgres")).toThrow(/unmanaged/);
     expect(() => assertManagedObjectName("sprout_app_pr1")).toThrow(/unmanaged/);
-    expect(() => assertManagedObjectName("sprout_widgets_pr1")).toThrow(
-      /unmanaged/,
-    );
+    expect(() => assertManagedObjectName("sprout_widgets_pr1")).toThrow(/unmanaged/);
     expect(() => assertManagedObjectName("sprout_tmp_")).toThrow(/unmanaged/);
   });
 });

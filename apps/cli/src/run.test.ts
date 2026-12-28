@@ -113,16 +113,12 @@ describe("sprout CLI command surface", () => {
           GITHUB_REF: "refs/pull/42/merge",
         },
         readTextFile: async (path) =>
-          path.endsWith(".sprout.yaml")
-            ? await Bun.file(path).text()
-            : null,
+          path.endsWith(".sprout.yaml") ? await Bun.file(path).text() : null,
       }),
     );
 
     expect(code).toBe(0);
-    expect(stdout).toEqual([
-      "preview_url=https://pr-42.myapp.preview.example.com",
-    ]);
+    expect(stdout).toEqual(["preview_url=https://pr-42.myapp.preview.example.com"]);
     expect(captured).toEqual([
       {
         method: "POST",
@@ -162,16 +158,12 @@ describe("sprout CLI command surface", () => {
           GITHUB_REF: "refs/pull/42/merge",
         },
         readTextFile: async (path) =>
-          path.endsWith(".sprout.yaml")
-            ? await Bun.file(path).text()
-            : null,
+          path.endsWith(".sprout.yaml") ? await Bun.file(path).text() : null,
       }),
     );
 
     expect(code).toBe(1);
-    expect(stderr[0]).toBe(
-      "500 preview_app_deploy_failed: access forbidden",
-    );
+    expect(stderr[0]).toBe("500 preview_app_deploy_failed: access forbidden");
   });
 
   test("deploy prints HTTP status and body on failure", async () => {
@@ -618,28 +610,14 @@ preview:
     ).toBe(0);
     expect(
       await runCli(
-        [
-          "admin",
-          "token",
-          "create",
-          "--scope",
-          "deploy",
-          "--repo",
-          "https://github.com/org/repo",
-        ],
+        ["admin", "token", "create", "--scope", "deploy", "--repo", "https://github.com/org/repo"],
         deps(common),
       ),
     ).toBe(0);
-    expect(
-      await runCli(["admin", "token", "list"], deps(common)),
-    ).toBe(0);
-    expect(
-      await runCli(["admin", "token", "revoke", "hash"], deps(common)),
-    ).toBe(0);
+    expect(await runCli(["admin", "token", "list"], deps(common))).toBe(0);
+    expect(await runCli(["admin", "token", "revoke", "hash"], deps(common))).toBe(0);
 
-    expect(captured.every((c) => c.authorization === "Bearer admin-token")).toBe(
-      true,
-    );
+    expect(captured.every((c) => c.authorization === "Bearer admin-token")).toBe(true);
     expect(captured.map((c) => `${c.method} ${c.path}`)).toEqual([
       "GET /v1/previews",
       "GET /v1/doctor",
@@ -655,10 +633,7 @@ preview:
   });
 
   test("unknown command fails before requiring SPROUT_TOKEN", async () => {
-    const code = await runCli(
-      ["totally-bogus"],
-      deps({ env: {} }),
-    );
+    const code = await runCli(["totally-bogus"], deps({ env: {} }));
     expect(code).toBe(1);
     expect(stderr[0]).toBe("unknown command: totally-bogus");
   });
@@ -718,8 +693,7 @@ preview:
           SPROUT_URL: baseUrl,
           SPROUT_ADMIN_TOKEN_PATH: "/data/admin-token",
         },
-        readTextFile: async (path) =>
-          path === "/data/admin-token" ? "file-admin\n" : null,
+        readTextFile: async (path) => (path === "/data/admin-token" ? "file-admin\n" : null),
       }),
     );
     expect(code).toBe(0);
@@ -791,13 +765,7 @@ preview:
 
     const cwd = await withWorkspace(MINIMAL_YAML);
     const code = await runCli(
-      [
-        "admin",
-        "token",
-        "create",
-        "--repo",
-        "git@github.com:org/repo.git",
-      ],
+      ["admin", "token", "create", "--repo", "git@github.com:org/repo.git"],
       deps({
         cwd,
         env: { SPROUT_URL: baseUrl, SPROUT_TOKEN: "admin" },
@@ -833,13 +801,7 @@ preview:
 
     const cwd = await withWorkspace(MINIMAL_YAML);
     const code = await runCli(
-      [
-        "deploy",
-        "-i",
-        "app:1",
-        "--repo",
-        "git@github.com:org/repo.git",
-      ],
+      ["deploy", "-i", "app:1", "--repo", "git@github.com:org/repo.git"],
       deps({
         cwd,
         env: {
@@ -860,13 +822,7 @@ preview:
   test("admin token create forwards invalid .sprout.yaml errors", async () => {
     const cwd = await withWorkspace("slug: [broken");
     const code = await runCli(
-      [
-        "admin",
-        "token",
-        "create",
-        "--repo",
-        "https://github.com/org/repo",
-      ],
+      ["admin", "token", "create", "--repo", "https://github.com/org/repo"],
       deps({
         cwd,
         env: { SPROUT_TOKEN: "admin" },

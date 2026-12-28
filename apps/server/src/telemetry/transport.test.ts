@@ -97,11 +97,7 @@ describe("telemetry transport", () => {
 
   test("closed port never throws and warns at most once", async () => {
     captureWarns();
-    await postTelemetryEvent(
-      "http://127.0.0.1:1/api/o/s/_json",
-      "Basic test-value",
-      testEvent(),
-    );
+    await postTelemetryEvent("http://127.0.0.1:1/api/o/s/_json", "Basic test-value", testEvent());
     expect(warns.length).toBeLessThanOrEqual(1);
     expect(warns).toHaveLength(1);
   });

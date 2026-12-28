@@ -103,9 +103,7 @@ describe("resolveServicesRequest", () => {
   test("rejects malformed service labels with the manifest path", () => {
     expect(
       resolveServicesRequest({
-        services: [
-          { name: "api", image: "img:1", labels: { "bad key": "x" } },
-        ],
+        services: [{ name: "api", image: "img:1", labels: { "bad key": "x" } }],
       }),
     ).toEqual({
       ok: false,
@@ -161,9 +159,7 @@ describe("resolvePreviewLabelsRequest", () => {
   });
 
   test("rejects malformed preview labels with the manifest path", () => {
-    expect(
-      resolvePreviewLabelsRequest({ labels: { "bad key": "x" } }),
-    ).toEqual({
+    expect(resolvePreviewLabelsRequest({ labels: { "bad key": "x" } })).toEqual({
       ok: false,
       error: "invalid_labels",
       detail: "preview.labels.bad key is invalid",
@@ -243,8 +239,7 @@ describe("resolveLabelCollisions", () => {
     ).toEqual({
       ok: false,
       error: "reserved_preview_label",
-      detail:
-        "preview.services[0].labels.traefik.enable collides with a gateway label",
+      detail: "preview.services[0].labels.traefik.enable collides with a gateway label",
     });
   });
 
@@ -330,8 +325,7 @@ describe("resolveLabelCollisions", () => {
         prId: 42,
         hostname,
         labels: {
-          [`traefik.http.routers.${router}.tls.domains[0].main`]:
-            "*.evil.example.com",
+          [`traefik.http.routers.${router}.tls.domains[0].main`]: "*.evil.example.com",
         },
         services: undefined,
         policy: wildcardPolicy,
@@ -347,8 +341,7 @@ describe("resolveLabelCollisions", () => {
         prId: 42,
         hostname,
         labels: {
-          [`traefik.http.routers.${router}.tls.domains[0].main`]:
-            "*.evil.example.com",
+          [`traefik.http.routers.${router}.tls.domains[0].main`]: "*.evil.example.com",
         },
         services: undefined,
         policy,
@@ -372,9 +365,7 @@ describe("resolveWildcardHostnameGate", () => {
     expect(
       resolveWildcardHostnameGate({
         hostname: "pr-42.a.previews.example.com",
-        services: [
-          { name: "api", image: "img:1", hostname: "api-pr-42.a.previews.example.com" },
-        ],
+        services: [{ name: "api", image: "img:1", hostname: "api-pr-42.a.previews.example.com" }],
         wildcard: true,
       }),
     ).toEqual({ ok: true });

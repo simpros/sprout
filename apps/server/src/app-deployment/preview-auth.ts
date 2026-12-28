@@ -1,8 +1,5 @@
 import type { PreviewAuthConfig } from "../config.ts";
-import {
-  hashBasicPassword,
-  previewAuthMiddleware,
-} from "../preview/auth.ts";
+import { hashBasicPassword, previewAuthMiddleware } from "../preview/auth.ts";
 import type { PreviewAccessLabels } from "./workload-labels.ts";
 
 export type StoredPreviewAuth = {

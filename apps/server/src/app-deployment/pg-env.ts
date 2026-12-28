@@ -48,16 +48,7 @@ function envKey(entry: string): string {
   return eq === -1 ? entry : entry.slice(0, eq);
 }
 
-export function withGatewayConnectionEnv(
-  userEnv: string[],
-  gatewayEnv: string[],
-): string[] {
-  const reserved = new Set<string>([
-    ...PREVIEW_ENV_KEYS,
-    ...gatewayEnv.map(envKey),
-  ]);
-  return [
-    ...userEnv.filter((e) => !reserved.has(envKey(e))),
-    ...gatewayEnv,
-  ];
+export function withGatewayConnectionEnv(userEnv: string[], gatewayEnv: string[]): string[] {
+  const reserved = new Set<string>([...PREVIEW_ENV_KEYS, ...gatewayEnv.map(envKey)]);
+  return [...userEnv.filter((e) => !reserved.has(envKey(e))), ...gatewayEnv];
 }

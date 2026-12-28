@@ -53,11 +53,7 @@ const previewLock = createKeyedLock();
 /** Catalog DROP/CREATE serialize per dbName so sweep cannot race provision. */
 const dbNameLock = createKeyedLock();
 
-export function withPreviewLock<T>(
-  repo: string,
-  prId: number,
-  fn: () => Promise<T>,
-): Promise<T> {
+export function withPreviewLock<T>(repo: string, prId: number, fn: () => Promise<T>): Promise<T> {
   return previewLock.withLock(previewKey(repo, prId), fn);
 }
 
@@ -70,9 +66,6 @@ export function tryWithPreviewLock<T>(
   return previewLock.tryWithLock(previewKey(repo, prId), fn);
 }
 
-export function withDbNameLock<T>(
-  dbName: string,
-  fn: () => Promise<T>,
-): Promise<T> {
+export function withDbNameLock<T>(dbName: string, fn: () => Promise<T>): Promise<T> {
   return dbNameLock.withLock(dbName, fn);
 }

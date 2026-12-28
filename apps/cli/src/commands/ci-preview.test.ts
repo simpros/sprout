@@ -16,8 +16,7 @@ type Captured = {
 let server: ReturnType<typeof Bun.serve> | undefined;
 let captured: Captured[] = [];
 let dockerCalls: string[][] = [];
-let dockerBehavior: (argv: string[]) => number = (argv) =>
-  argv[1] === "manifest" ? 1 : 0;
+let dockerBehavior: (argv: string[]) => number = (argv) => (argv[1] === "manifest" ? 1 : 0);
 let written: Record<string, string> = {};
 let stdout: string[] = [];
 let stderr: string[] = [];
@@ -33,9 +32,7 @@ afterEach(() => {
   stderr = [];
 });
 
-function startGateway(
-  handler: (req: Request, url: URL) => Response | Promise<Response>,
-) {
+function startGateway(handler: (req: Request, url: URL) => Response | Promise<Response>) {
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -46,10 +43,7 @@ function startGateway(
   return `http://127.0.0.1:${server.port}`;
 }
 
-async function withWorkspace(
-  yaml: string,
-  files: Record<string, string> = {},
-): Promise<string> {
+async function withWorkspace(yaml: string, files: Record<string, string> = {}): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "sprout-ci-preview-"));
   await writeFile(join(dir, ".sprout.yaml"), yaml);
   for (const [name, content] of Object.entries(files)) {
@@ -64,15 +58,12 @@ async function readRealFile(path: string): Promise<string | null> {
   return file.text();
 }
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? "/",
     readTextFile:
       overrides.readTextFile ??
-      (async (path) =>
-        path.endsWith(".sprout.yaml") ? MINIMAL_YAML : null),
+      (async (path) => (path.endsWith(".sprout.yaml") ? MINIMAL_YAML : null)),
     getGitRemoteUrl: overrides.getGitRemoteUrl ?? (() => null),
     createClient:
       overrides.createClient ??
@@ -209,12 +200,9 @@ describe("sprout ci preview", () => {
       app_image: APP_REF,
       seed_image: COMMIT_SEED_REF,
     });
-    expect(stdout).toEqual([
-      "preview_url=https://pr-17.myapp.preview.example.com",
-    ]);
+    expect(stdout).toEqual(["preview_url=https://pr-17.myapp.preview.example.com"]);
     expect(written).toEqual({
-      [`${cwd}/sprout-preview.env`]:
-        "PREVIEW_URL=https://pr-17.myapp.preview.example.com\n",
+      [`${cwd}/sprout-preview.env`]: "PREVIEW_URL=https://pr-17.myapp.preview.example.com\n",
     });
   });
 
@@ -448,8 +436,7 @@ describe("sprout ci preview", () => {
     );
     expect(code).toBe(0);
     expect(written).toEqual({
-      [`${cwd}/artifacts/preview.env`]:
-        "PREVIEW_URL=https://pr-17.myapp.preview.example.com\n",
+      [`${cwd}/artifacts/preview.env`]: "PREVIEW_URL=https://pr-17.myapp.preview.example.com\n",
     });
   });
 
@@ -511,10 +498,7 @@ health:
     expect(captured[0]?.body).toMatchObject({
       app_image: APP_REF,
       seed_image: COMMIT_SEED_REF,
-      seed_env: [
-        "FIXTURE_SET=demo",
-        "SEED_URL=https://pr-17.myapp.preview.example.com",
-      ],
+      seed_env: ["FIXTURE_SET=demo", "SEED_URL=https://pr-17.myapp.preview.example.com"],
       seed_arg: ["--reset", "--fixtures=demo"],
     });
   });
@@ -622,22 +606,12 @@ preview:
     );
     expect(code).toBe(0);
     expect(dockerCalls).toEqual([
-      [
-        "docker",
-        "build",
-        "-f",
-        "Dockerfile.seed",
-        "-t",
-        COMMIT_SEED_REF,
-        ".",
-      ],
+      ["docker", "build", "-f", "Dockerfile.seed", "-t", COMMIT_SEED_REF, "."],
       ["docker", "push", COMMIT_SEED_REF],
       ["docker", "build", "-f", "Dockerfile", "-t", APP_REF, "."],
       ["docker", "push", APP_REF],
     ]);
-    expect(stdout).toEqual([
-      "preview_url=https://pr-17.myapp.preview.example.com",
-    ]);
+    expect(stdout).toEqual(["preview_url=https://pr-17.myapp.preview.example.com"]);
     expect(captured).toHaveLength(1);
     expect(captured[0]?.body).toMatchObject({
       app_image: APP_REF,
@@ -678,9 +652,7 @@ preview:
     const secondRef = secondSeedBuilds[0]?.[5];
     expect(firstRef).not.toEqual(secondRef);
     expect(secondRef).toMatch(/^registry\.gitlab\.com\/group\/repo:seed-[0-9a-f]{12}$/);
-    expect(String(secondRef).split(":")[0]).toBe(
-      "registry.gitlab.com/group/repo",
-    );
+    expect(String(secondRef).split(":")[0]).toBe("registry.gitlab.com/group/repo");
   });
 
   test("failed registry check degrades to build + push, never a silent skip", async () => {
@@ -738,9 +710,7 @@ health:
       }),
     );
     expect(code).toBe(1);
-    expect(stderr).toEqual([
-      "seed input not readable: missing-entrypoint.sh",
-    ]);
+    expect(stderr).toEqual(["seed input not readable: missing-entrypoint.sh"]);
     expect(dockerCalls).toEqual([]);
     expect(captured).toEqual([]);
   });
@@ -779,9 +749,7 @@ health:
       }),
     );
     expect(code).toBe(1);
-    expect(stderr).toEqual([
-      "--reseed requires a seed block in .sprout.yaml",
-    ]);
+    expect(stderr).toEqual(["--reseed requires a seed block in .sprout.yaml"]);
     expect(dockerCalls).toEqual([]);
     expect(captured).toEqual([]);
   });

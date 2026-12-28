@@ -3,9 +3,7 @@ import { mergeAppEnv, mergeSeedEnv, readEnvFiles } from "./app-env.ts";
 
 describe("mergeAppEnv", () => {
   test("yaml-only → KEY=VALUE list", () => {
-    expect(
-      mergeAppEnv({ BETTER_AUTH_URL: "https://pr.example.com" }, undefined, [], []),
-    ).toEqual({
+    expect(mergeAppEnv({ BETTER_AUTH_URL: "https://pr.example.com" }, undefined, [], [])).toEqual({
       ok: true,
       value: ["BETTER_AUTH_URL=https://pr.example.com"],
     });
@@ -29,12 +27,7 @@ FILE_ONLY=1
       ),
     ).toEqual({
       ok: true,
-      value: [
-        "SHARED=from-cli",
-        "KEEP=yaml",
-        "FILE_ONLY=1",
-        "NEW=flag",
-      ],
+      value: ["SHARED=from-cli", "KEEP=yaml", "FILE_ONLY=1", "NEW=flag"],
     });
   });
 
@@ -88,23 +81,13 @@ FILE_ONLY=1
 
   test("invalid dotenv line fails with path and line number, without the line", () => {
     expect(
-      mergeAppEnv(
-        undefined,
-        undefined,
-        [{ pathLabel: "ci.env", content: "OK=1\nNOTAKEY\n" }],
-        [],
-      ),
+      mergeAppEnv(undefined, undefined, [{ pathLabel: "ci.env", content: "OK=1\nNOTAKEY\n" }], []),
     ).toEqual({
       ok: false,
       error: "invalid --app-env-file ci.env:2: expected KEY=VALUE",
     });
     expect(
-      mergeAppEnv(
-        undefined,
-        undefined,
-        [{ pathLabel: "/tmp/x.env", content: "=novalue\n" }],
-        [],
-      ),
+      mergeAppEnv(undefined, undefined, [{ pathLabel: "/tmp/x.env", content: "=novalue\n" }], []),
     ).toEqual({
       ok: false,
       error: "invalid --app-env-file /tmp/x.env:1: expected KEY=VALUE",
@@ -167,8 +150,8 @@ FILE_ONLY=1
   test("expander errors name the key once (no per-layer branch)", () => {
     const expand = (value: string) =>
       value.includes("{host}")
-        ? ({ ok: false, error: "unknown placeholder {host}" }) as const
-        : ({ ok: true, value }) as const;
+        ? ({ ok: false, error: "unknown placeholder {host}" } as const)
+        : ({ ok: true, value } as const);
     expect(
       mergeAppEnv(
         undefined,
@@ -181,12 +164,10 @@ FILE_ONLY=1
       ok: false,
       error: "preview.app_env.ORIGIN: unknown placeholder {host}",
     });
-    expect(mergeAppEnv(undefined, undefined, [], ["ORIGIN={host}"], expand)).toEqual(
-      {
-        ok: false,
-        error: "preview.app_env.ORIGIN: unknown placeholder {host}",
-      },
-    );
+    expect(mergeAppEnv(undefined, undefined, [], ["ORIGIN={host}"], expand)).toEqual({
+      ok: false,
+      error: "preview.app_env.ORIGIN: unknown placeholder {host}",
+    });
   });
 
   test("required key missing fails naming the key (app-surface only)", () => {
@@ -213,38 +194,24 @@ FILE_ONLY=1
         [],
       ),
     ).toEqual({ ok: true, value: ["STRIPE_API_KEY=sk_live"] });
-    expect(
-      mergeAppEnv(undefined, ["STRIPE_API_KEY"], [], ["STRIPE_API_KEY=sk_live"]),
-    ).toEqual({ ok: true, value: ["STRIPE_API_KEY=sk_live"] });
+    expect(mergeAppEnv(undefined, ["STRIPE_API_KEY"], [], ["STRIPE_API_KEY=sk_live"])).toEqual({
+      ok: true,
+      value: ["STRIPE_API_KEY=sk_live"],
+    });
   });
 
   test("empty / comments-only dotenv → no keys from file", () => {
     expect(
-      mergeAppEnv(
-        undefined,
-        undefined,
-        [{ pathLabel: "empty.env", content: "" }],
-        [],
-      ),
+      mergeAppEnv(undefined, undefined, [{ pathLabel: "empty.env", content: "" }], []),
     ).toEqual({ ok: true, value: undefined });
     expect(
-      mergeAppEnv(
-        undefined,
-        undefined,
-        [{ pathLabel: "c.env", content: "# only\n\n" }],
-        [],
-      ),
+      mergeAppEnv(undefined, undefined, [{ pathLabel: "c.env", content: "# only\n\n" }], []),
     ).toEqual({ ok: true, value: undefined });
   });
 
   test("values may contain `=`", () => {
     expect(
-      mergeAppEnv(
-        undefined,
-        undefined,
-        [{ pathLabel: "p.env", content: "FOO=bar=baz\n" }],
-        [],
-      ),
+      mergeAppEnv(undefined, undefined, [{ pathLabel: "p.env", content: "FOO=bar=baz\n" }], []),
     ).toEqual({
       ok: true,
       value: ["FOO=bar=baz"],
@@ -259,21 +226,14 @@ FILE_ONLY=1
         [
           {
             pathLabel: "q.env",
-            content:
-              'PADDED =spaced\nDOUBLE="a b"\nSINGLE=\'c d\'\nUNBALANCED="oops\nEMPTY=\n',
+            content: 'PADDED =spaced\nDOUBLE="a b"\nSINGLE=\'c d\'\nUNBALANCED="oops\nEMPTY=\n',
           },
         ],
         [],
       ),
     ).toEqual({
       ok: true,
-      value: [
-        "PADDED=spaced",
-        "DOUBLE=a b",
-        "SINGLE=c d",
-        'UNBALANCED="oops',
-        "EMPTY=",
-      ],
+      value: ["PADDED=spaced", "DOUBLE=a b", "SINGLE=c d", 'UNBALANCED="oops', "EMPTY="],
     });
   });
 
@@ -321,12 +281,7 @@ describe("mergeSeedEnv", () => {
       error: "invalid --seed-env (expected KEY=VALUE)",
     });
     expect(
-      mergeSeedEnv(
-        undefined,
-        undefined,
-        [{ pathLabel: "seed.env", content: "NOTAKEY\n" }],
-        [],
-      ),
+      mergeSeedEnv(undefined, undefined, [{ pathLabel: "seed.env", content: "NOTAKEY\n" }], []),
     ).toEqual({
       ok: false,
       error: "invalid --seed-env-file seed.env:1: expected KEY=VALUE",
@@ -336,8 +291,8 @@ describe("mergeSeedEnv", () => {
   test("expander errors use the seed manifest label", () => {
     const expand = (value: string) =>
       value.includes("{host}")
-        ? ({ ok: false, error: "unknown placeholder {host}" }) as const
-        : ({ ok: true, value }) as const;
+        ? ({ ok: false, error: "unknown placeholder {host}" } as const)
+        : ({ ok: true, value } as const);
     expect(
       mergeSeedEnv(
         undefined,
@@ -368,9 +323,10 @@ describe("mergeSeedEnv", () => {
   });
 
   test("required key satisfied by yaml, file, or flag passes", () => {
-    expect(
-      mergeSeedEnv({ SEED_SECRET: "yaml" }, ["SEED_SECRET"], [], []),
-    ).toEqual({ ok: true, value: ["SEED_SECRET=yaml"] });
+    expect(mergeSeedEnv({ SEED_SECRET: "yaml" }, ["SEED_SECRET"], [], [])).toEqual({
+      ok: true,
+      value: ["SEED_SECRET=yaml"],
+    });
     expect(
       mergeSeedEnv(
         undefined,
@@ -379,9 +335,10 @@ describe("mergeSeedEnv", () => {
         [],
       ),
     ).toEqual({ ok: true, value: ["SEED_SECRET=file"] });
-    expect(
-      mergeSeedEnv(undefined, ["SEED_SECRET"], [], ["SEED_SECRET=flag"]),
-    ).toEqual({ ok: true, value: ["SEED_SECRET=flag"] });
+    expect(mergeSeedEnv(undefined, ["SEED_SECRET"], [], ["SEED_SECRET=flag"])).toEqual({
+      ok: true,
+      value: ["SEED_SECRET=flag"],
+    });
   });
 
   test("empty yaml, files, and flags → omit", () => {
@@ -425,8 +382,7 @@ describe("readEnvFiles", () => {
       {
         cwd: "/ws",
         env: { SPROUT_APP_ENV: "/tmp/secrets.env" },
-        readTextFile: async (path) =>
-          path === "/tmp/secrets.env" ? "A=1\n" : null,
+        readTextFile: async (path) => (path === "/tmp/secrets.env" ? "A=1\n" : null),
       },
       "SPROUT_APP_ENV",
       [],

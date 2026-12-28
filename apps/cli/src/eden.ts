@@ -31,8 +31,7 @@ function bodyDetail(body: unknown): string {
     try {
       const raw = JSON.stringify(body);
       if (raw && raw !== "{}") return raw.slice(0, 500);
-    } catch {
-    }
+    } catch {}
   }
   return "request failed";
 }
@@ -40,9 +39,7 @@ function bodyDetail(body: unknown): string {
 export function readEden<T = unknown>(response: EdenLike): EdenResult<T> {
   const status = response.status ?? (response.error ? 500 : 200);
   if (response.error || status >= 400) {
-    const body = response.error
-      ? errorBody(response.error)
-      : response.data;
+    const body = response.error ? errorBody(response.error) : response.data;
     return {
       ok: false,
       status,

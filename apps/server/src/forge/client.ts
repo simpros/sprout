@@ -1,11 +1,7 @@
 import { createGitHubForge } from "./github.ts";
 import { createGitLabForge } from "./gitlab.ts";
 import { resolveForgeKind, type ForgeKind } from "./kind.ts";
-import {
-  forgeApiError,
-  type FetchLike,
-  type ForgeClient,
-} from "./types.ts";
+import { forgeApiError, type FetchLike, type ForgeClient } from "./types.ts";
 
 export { resolveForgeKind, type ForgeKind } from "./kind.ts";
 
@@ -16,14 +12,8 @@ export type CreateForgeClientOptions = {
   fetch?: FetchLike;
 };
 
-function tokenForKind(
-  kind: ForgeKind,
-  options: CreateForgeClientOptions,
-): string {
-  const raw =
-    kind === "github"
-      ? (options.githubToken ?? "")
-      : (options.gitlabToken ?? "");
+function tokenForKind(kind: ForgeKind, options: CreateForgeClientOptions): string {
+  const raw = kind === "github" ? (options.githubToken ?? "") : (options.gitlabToken ?? "");
   return raw.trim();
 }
 
@@ -55,9 +45,7 @@ function clientForKind(
   throw new Error(`Unsupported forge: ${kind satisfies never}`);
 }
 
-export function createForgeClient(
-  options: CreateForgeClientOptions,
-): ForgeClient {
+export function createForgeClient(options: CreateForgeClientOptions): ForgeClient {
   const byKind = new Map<ForgeKind, ForgeClient>();
 
   function getClient(kind: ForgeKind): ForgeClient {

@@ -18,20 +18,14 @@ function parseGitHubRepo(canonicalRepoId: string): {
   try {
     url = new URL(canonicalRepoId);
   } catch {
-    throw forgeApiError(
-      `Invalid GitHub canonical repo id: ${canonicalRepoId}`,
-      400,
-    );
+    throw forgeApiError(`Invalid GitHub canonical repo id: ${canonicalRepoId}`, 400);
   }
   if (!GITHUB_HOSTS.has(url.hostname.toLowerCase())) {
     throw forgeApiError(`Not a github.com repo id: ${canonicalRepoId}`, 400);
   }
   const parts = url.pathname.replace(/^\/+|\/+$/g, "").split("/");
   if (parts.length !== 2 || !parts[0] || !parts[1]) {
-    throw forgeApiError(
-      `Invalid GitHub canonical repo id: ${canonicalRepoId}`,
-      400,
-    );
+    throw forgeApiError(`Invalid GitHub canonical repo id: ${canonicalRepoId}`, 400);
   }
   return { owner: parts[0], repo: parts[1].replace(/\.git$/, "") };
 }
@@ -64,10 +58,7 @@ export function createGitHubForge(options: GitHubForgeOptions): ForgeClient {
           },
         });
         if (!res.ok) {
-          throw forgeApiError(
-            `GitHub open-PR list failed: ${res.status}`,
-            res.status,
-          );
+          throw forgeApiError(`GitHub open-PR list failed: ${res.status}`, res.status);
         }
         ids.push(...finiteIdsFromArray(await res.json(), "number"));
         url = nextLink(res.headers.get("link"));

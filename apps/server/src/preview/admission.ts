@@ -41,9 +41,7 @@ export async function checkDeployAdmission(
     })
     .from(previews)
     .where(ne(previews.status, "removed"));
-  const isNew = !rows.some(
-    (row) => row.canonicalRepoId === input.repo && row.prId === input.prId,
-  );
+  const isNew = !rows.some((row) => row.canonicalRepoId === input.repo && row.prId === input.prId);
   const status: GovernanceStatus = governanceStatus(rows);
 
   if (isNew) {

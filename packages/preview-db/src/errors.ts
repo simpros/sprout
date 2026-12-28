@@ -1,17 +1,10 @@
-type WorktreeInputErrorCode =
-  | "invalid_admin_url"
-  | "invalid_worktree_key"
-  | "invalid_temp_key";
+type WorktreeInputErrorCode = "invalid_admin_url" | "invalid_worktree_key" | "invalid_temp_key";
 
 class WorktreeInputError extends Error {
   readonly code: WorktreeInputErrorCode;
   readonly value: string;
 
-  constructor(
-    code: WorktreeInputErrorCode,
-    value: string,
-    message: string,
-  ) {
+  constructor(code: WorktreeInputErrorCode, value: string, message: string) {
     super(message);
     this.name = "WorktreeInputError";
     this.code = code;
@@ -19,9 +12,7 @@ class WorktreeInputError extends Error {
   }
 }
 
-export function isWorktreeInputError(
-  err: unknown,
-): err is WorktreeInputError {
+export function isWorktreeInputError(err: unknown): err is WorktreeInputError {
   return err instanceof WorktreeInputError;
 }
 

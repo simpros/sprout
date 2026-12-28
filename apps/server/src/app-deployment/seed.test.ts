@@ -2,10 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { defaultDbSpec } from "@sprout/preview-env";
 import { createFakeDockerClient } from "../docker/fake.ts";
 import { runSeedImage, type SeedImageInput } from "./seed.ts";
-import {
-  resolvePreviewPlan,
-  type PreviewMaterializationCtx,
-} from "../preview/runtime.ts";
+import { resolvePreviewPlan, type PreviewMaterializationCtx } from "../preview/runtime.ts";
 
 function materialization(): PreviewMaterializationCtx {
   return {

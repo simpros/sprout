@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { bindTestPreviewApp, createTestDb } from "../http/test-helpers.ts";
 import { previews, repos } from "../infrastructure/db/schema.ts";
 import type { PreviewDbRouter } from "../preview-db/routing.ts";
@@ -14,8 +11,7 @@ import { runSweepPass } from "./reconcile.ts";
 const offGovernance = offGovernanceConfig();
 
 function stubPreviewDb(
-  partial: Partial<PreviewDbRouter> &
-    Pick<PreviewDbRouter, "listPreviewDatabases">,
+  partial: Partial<PreviewDbRouter> & Pick<PreviewDbRouter, "listPreviewDatabases">,
 ): PreviewDbRouter {
   return {
     forCreate: () => {

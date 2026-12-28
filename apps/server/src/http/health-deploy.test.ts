@@ -1,14 +1,8 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
-import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import type { HealthProbe } from "../app-deployment/health.ts";
 import {
   bearer,
@@ -162,9 +156,7 @@ describe("POST /v1/deploy health polling", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(snap.expires_at).toBeNull();
     expect(row?.status).toBe("running");
@@ -236,9 +228,7 @@ describe("POST /v1/deploy health polling", () => {
       const [row] = await testApp!.db
         .select()
         .from(previews)
-        .where(
-          and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-        )
+        .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
         .limit(1);
       expect(row?.status).toBe("failed");
       expect(row?.containerId).toBeNull();

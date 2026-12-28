@@ -1,15 +1,9 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { parseUnambiguousUtcMs } from "../infrastructure/db/instant.ts";
 import { previews } from "../infrastructure/db/schema.ts";
-import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
   bearer,
   createTestApp,
@@ -91,10 +85,7 @@ async function postTeardown(token: string, body: Record<string, unknown>) {
 describe("POST /v1/deploy", () => {
   test("rejects invalid slug before SQL", async () => {
     const { deployToken } = await setup();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ slug: "bad_slug!" }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ slug: "bad_slug!" }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toEqual({ error: "invalid_slug" });
     expect(fakePreviewDb!.created).toEqual([]);
@@ -136,9 +127,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      );
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)));
     expect(row?.hostname).toBe("pr-42.myapp.preview.example.com");
   });
 
@@ -164,9 +153,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     // Read surface and sweep share one derivation: a governed deploy with
     // both bounds off records activity with null bounds, so the preview is
@@ -204,8 +191,7 @@ describe("POST /v1/deploy", () => {
     expect(fakePreviewDb!.restrictedEnsured).toEqual([]);
     expect(fakeDocker!.creates[0]!.labels).toEqual({
       "traefik.enable": "true",
-      "traefik.http.routers.sprout-myapp-pr-42.rule":
-        "Host(`pr-42.myapp.preview.example.com`)",
+      "traefik.http.routers.sprout-myapp-pr-42.rule": "Host(`pr-42.myapp.preview.example.com`)",
       "traefik.http.services.sprout-myapp-pr-42.loadbalancer.server.port": "3000",
     });
   });
@@ -224,8 +210,7 @@ describe("POST /v1/deploy", () => {
     expect(res.settleStatus).toBe(200);
     expect(fakeDocker!.creates[0]!.labels).toEqual({
       "traefik.enable": "true",
-      "traefik.http.routers.sprout-myapp-pr-42.rule":
-        "Host(`pr-42.myapp.preview.example.com`)",
+      "traefik.http.routers.sprout-myapp-pr-42.rule": "Host(`pr-42.myapp.preview.example.com`)",
       "traefik.http.services.sprout-myapp-pr-42.loadbalancer.server.port": "3000",
       "traefik.docker.network": "traefik",
       "com.example.backup": "true",
@@ -248,10 +233,7 @@ describe("POST /v1/deploy", () => {
 
   test("rejects malformed preview labels before SQL", async () => {
     const { deployToken } = await setup();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ labels: { "bad key": "x" } }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ labels: { "bad key": "x" } }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toEqual({
       error: "invalid_labels",
@@ -262,10 +244,7 @@ describe("POST /v1/deploy", () => {
 
   test("deploy token cannot deploy for a different canonical repo", async () => {
     const { deployToken } = await setup();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ canonical_repo_id: OTHER_REPO }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ canonical_repo_id: OTHER_REPO }));
     expect(res.settleStatus).toBe(403);
     expect(res.body).toEqual({ error: "forbidden" });
     expect(fakePreviewDb!.created).toEqual([]);
@@ -304,9 +283,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.appImage).toBe("ghcr.io/org/myapp:sha-def");
     expect(row?.containerId).toBe("fake-2");
@@ -323,10 +300,7 @@ describe("POST /v1/deploy", () => {
     fakeDocker!.pullImage = async () => {
       throw new Error("registry blip");
     };
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ app_image: "ghcr.io/org/myapp:bad" }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ app_image: "ghcr.io/org/myapp:bad" }));
     expect(res.outcome).toBe("failed");
     expect(res.body).toMatchObject({
       status: "running",
@@ -337,9 +311,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("running");
     expect(row?.appImage).toBe(APP_IMAGE);
@@ -376,9 +348,7 @@ describe("POST /v1/deploy", () => {
       exposedPorts: { [APP_IMAGE]: 3000 },
     });
     fakeDocker!.pullImage = async () => {
-      throw new Error(
-        "Docker pull registry.example/private:1 failed: access forbidden",
-      );
+      throw new Error("Docker pull registry.example/private:1 failed: access forbidden");
     };
     const res = await postDeploy(deployToken, deployBody());
     expect(res.outcome).toBe("failed");
@@ -430,15 +400,12 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row!.createdAt).not.toBe("2026-08-01T12:00:00.000Z");
     expect(row!.createdAt).toMatch(/Z$/);
     expect(parseUnambiguousUtcMs(row!.createdAt)).not.toBeNull();
-    const ageMs =
-      Date.now() - parseUnambiguousUtcMs(row!.createdAt)!;
+    const ageMs = Date.now() - parseUnambiguousUtcMs(row!.createdAt)!;
     expect(ageMs).toBeLessThan(72 * 60 * 60 * 1000);
   });
 
@@ -463,9 +430,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row!.createdAt).toBe("2026-08-01T12:00:00.000Z");
   });
@@ -476,16 +441,11 @@ describe("POST /v1/deploy", () => {
     await postTeardown(deployToken, teardownBody());
     const res = await postDeploy(deployToken, deployBody());
     expect(res.settleStatus).toBe(200);
-    expect(fakePreviewDb!.created).toEqual([
-      "sprout_myapp_pr42",
-      "sprout_myapp_pr42",
-    ]);
+    expect(fakePreviewDb!.created).toEqual(["sprout_myapp_pr42", "sprout_myapp_pr42"]);
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("running");
   });
@@ -506,9 +466,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("failed");
   });
@@ -541,9 +499,7 @@ describe("POST /v1/deploy", () => {
     expect(a.settleStatus).toBe(200);
     expect(b.settleStatus).toBe(200);
     expect(fakePreviewDb!.created.length).toBeGreaterThanOrEqual(1);
-    expect(fakePreviewDb!.created.every((n) => n === "sprout_myapp_pr42")).toBe(
-      true,
-    );
+    expect(fakePreviewDb!.created.every((n) => n === "sprout_myapp_pr42")).toBe(true);
   });
 
   test("deploy while removing returns 409", async () => {
@@ -587,9 +543,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(names.has(row!.dbName!)).toBe(true);
     expect(row!.slug).toBe((winner.body as { slug: string }).slug);
@@ -616,9 +570,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row!.createdAt).toBe("2026-08-01T12:00:00.000Z");
   });
@@ -648,15 +600,12 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row!.createdAt).not.toBe("2026-08-01T12:00:00.000Z");
     expect(row!.createdAt).toMatch(/Z$/);
     expect(parseUnambiguousUtcMs(row!.createdAt)).not.toBeNull();
-    const ageMs =
-      Date.now() - parseUnambiguousUtcMs(row!.createdAt)!;
+    const ageMs = Date.now() - parseUnambiguousUtcMs(row!.createdAt)!;
     expect(ageMs).toBeLessThan(72 * 60 * 60 * 1000);
   });
 
@@ -673,9 +622,7 @@ describe("POST /v1/deploy", () => {
       await testApp!.db
         .select()
         .from(previews)
-        .where(
-          and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-        )
+        .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
         .limit(1)
     )[0]!.createdAt;
 
@@ -683,10 +630,7 @@ describe("POST /v1/deploy", () => {
     fakeDocker!.createAndStart = async () => {
       throw new Error("engine blip");
     };
-    const fail = await postDeploy(
-      deployToken,
-      deployBody({ app_image: "ghcr.io/org/myapp:next" }),
-    );
+    const fail = await postDeploy(deployToken, deployBody({ app_image: "ghcr.io/org/myapp:next" }));
     expect(fail.outcome).toBe("failed");
     expect(fail.body).toMatchObject({
       status: "failed",
@@ -696,28 +640,21 @@ describe("POST /v1/deploy", () => {
     const [failedRow] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(failedRow!.status).toBe("failed");
     expect(failedRow!.containerId).toBeNull();
     expect(failedRow!.lastError).toBe("preview_app_deploy_failed");
 
     fakeDocker!.createAndStart = originalCreate;
-    const ok = await postDeploy(
-      deployToken,
-      deployBody({ app_image: "ghcr.io/org/myapp:next" }),
-    );
+    const ok = await postDeploy(deployToken, deployBody({ app_image: "ghcr.io/org/myapp:next" }));
     expect(ok.settleStatus).toBe(200);
     expect(ok.body).toMatchObject({ status: "running" });
 
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row!.createdAt).toBe(createdAtAfterReady);
     expect(row!.status).toBe("running");
@@ -740,9 +677,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.slug).toBe("myapp");
     expect(row?.dbName).toBe("sprout_myapp_pr42");
@@ -773,9 +708,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.slug).toBe("myapp");
     expect(row?.dbName).toBe("sprout_myapp_pr42");
@@ -792,9 +725,7 @@ describe("POST /v1/deploy", () => {
       await testApp!.db
         .select()
         .from(previews)
-        .where(
-          and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-        )
+        .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
         .limit(1)
     )[0]!.createdAt;
 
@@ -813,9 +744,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row!.createdAt).toBe(createdAtAfterReady);
     expect(row!.hostname).toBe("pr-42.alt.preview.example.com");
@@ -867,9 +796,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.dbName).toBe("sprout_beta_pr42");
     expect(row?.status).toBe("running");
@@ -898,9 +825,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("running");
     expect(row?.dbName).toBe("sprout_myapp_pr42");
@@ -932,9 +857,7 @@ describe("POST /v1/deploy", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("failed");
     expect(row?.lastError).toBe("preview_db_create_failed");
@@ -953,9 +876,7 @@ describe("POST /v1/teardown", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("removed");
     expect(row!.updatedAt).toMatch(/Z$/);
@@ -1013,9 +934,7 @@ describe("POST /v1/teardown", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row?.status).toBe("failed");
   });

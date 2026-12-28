@@ -25,9 +25,7 @@ afterEach(() => {
   stderr = [];
 });
 
-function startGateway(
-  handler: (req: Request, url: URL) => Response | Promise<Response>,
-) {
+function startGateway(handler: (req: Request, url: URL) => Response | Promise<Response>) {
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -44,9 +42,7 @@ async function withWorkspace(yaml: string): Promise<string> {
   return dir;
 }
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? process.cwd(),
     readTextFile: overrides.readTextFile ?? (async () => null),
@@ -266,9 +262,7 @@ preview:
       }),
     );
     expect(code).toBe(1);
-    expect(stderr[0]).toBe(
-      "preview.app_env.ORIGIN: unknown placeholder {host}",
-    );
+    expect(stderr[0]).toBe("preview.app_env.ORIGIN: unknown placeholder {host}");
     expect(captured).toEqual([]);
   });
 
@@ -386,9 +380,7 @@ FILE_ONLY=1
       }),
     );
     expect(code).toBe(1);
-    expect(stderr[0]).toBe(
-      "invalid --app-env-file bad.env:2: expected KEY=VALUE",
-    );
+    expect(stderr[0]).toBe("invalid --app-env-file bad.env:2: expected KEY=VALUE");
     expect(captured).toEqual([]);
   });
 
@@ -442,13 +434,9 @@ export STRIPE_API_KEY=sk_live_abc123
 
     expect(code).toBe(0);
     const body = captured[0]?.body as { app_env: string[] };
-    expect(body.app_env).toContain(
-      "BETTER_AUTH_URL=https://pr-12.example.com",
-    );
+    expect(body.app_env).toContain("BETTER_AUTH_URL=https://pr-12.example.com");
     expect(body.app_env).toContain("STRIPE_API_KEY=sk_live_abc123");
-    expect(body.app_env.some((e) => e.startsWith("BETTER_AUTH_SECRET="))).toBe(
-      true,
-    );
+    expect(body.app_env.some((e) => e.startsWith("BETTER_AUTH_SECRET="))).toBe(true);
     // Secrets never reach stdout or stderr (job log).
     expect(stdout).toEqual(["preview_url=https://pr-12.example.com"]);
     expect(stdout.join("\n")).not.toContain("sk_live_abc123");
@@ -537,10 +525,7 @@ preview:
     });
 
     const cwd = await withWorkspace(HEALTH_YAML);
-    await Bun.write(
-      `${cwd}/seed.env`,
-      "export FIXTURE_SET=demo\nSEED_URL=https://{hostname}\n",
-    );
+    await Bun.write(`${cwd}/seed.env`, "export FIXTURE_SET=demo\nSEED_URL=https://{hostname}\n");
     const code = await runCli(
       [
         "deploy",
@@ -567,10 +552,7 @@ preview:
 
     expect(code).toBe(0);
     expect(captured[0]?.body).toMatchObject({
-      seed_env: [
-        "FIXTURE_SET=flag",
-        "SEED_URL=https://pr-12.myapp.preview.example.com",
-      ],
+      seed_env: ["FIXTURE_SET=flag", "SEED_URL=https://pr-12.myapp.preview.example.com"],
     });
   });
 
@@ -607,15 +589,7 @@ seed:
       generate: stable_per_pr
 `);
     const code = await runCli(
-      [
-        "deploy",
-        "-i",
-        "app:1",
-        "-s",
-        "seed:1",
-        "--seed-env",
-        "FIXTURE_SET=flag",
-      ],
+      ["deploy", "-i", "app:1", "-s", "seed:1", "--seed-env", "FIXTURE_SET=flag"],
       deps({
         cwd,
         env: {
@@ -631,9 +605,7 @@ seed:
     expect(code).toBe(0);
     const body = captured[0]?.body as { seed_env: string[] };
     expect(body.seed_env).toContain("FIXTURE_SET=flag");
-    expect(body.seed_env).toContain(
-      "SEED_URL=https://pr-12.myapp.preview.example.com",
-    );
+    expect(body.seed_env).toContain("SEED_URL=https://pr-12.myapp.preview.example.com");
     expect(body.seed_env.some((e) => e.startsWith("SEED_SECRET="))).toBe(true);
   });
 

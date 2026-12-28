@@ -94,9 +94,7 @@ preview:
       env: { GITHUB_SHA: "deadbeef" },
     });
     expect(code).toBe(0);
-    expect(images).toEqual([
-      "registry.example.com/landing:pr-9-landing-pr-9.example.com",
-    ]);
+    expect(images).toEqual(["registry.example.com/landing:pr-9-landing-pr-9.example.com"]);
     const body = captured[0]?.body as {
       hostname?: string;
       services?: { image: string; hostname?: string; name: string }[];
@@ -136,9 +134,7 @@ preview:
 `,
     });
     expect(code).toBe(1);
-    expect(stderr[0]).toBe(
-      "preview.services[0].image: unknown placeholder {nope}",
-    );
+    expect(stderr[0]).toBe("preview.services[0].image: unknown placeholder {nope}");
     expect(captured).toEqual([]);
   });
 });

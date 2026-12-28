@@ -1,8 +1,6 @@
 import type { CliDeps } from "../context.ts";
 
-export function fetchFor(
-  deps: CliDeps,
-): (url: string, init?: RequestInit) => Promise<Response> {
+export function fetchFor(deps: CliDeps): (url: string, init?: RequestInit) => Promise<Response> {
   return deps.fetchFn ?? globalThis.fetch;
 }
 

@@ -49,9 +49,7 @@ export function appRouting(
     tls: policy.traefikTls,
     forwardAuth: policy.traefikForwardAuth,
     ...(access?.mode === "basic" ? { basicAuth: access.basicAuth } : {}),
-    ...(access?.mode === "link"
-      ? { previewForwardAuth: access.previewForwardAuth }
-      : {}),
+    ...(access?.mode === "link" ? { previewForwardAuth: access.previewForwardAuth } : {}),
   };
 }
 
@@ -94,10 +92,7 @@ export function gatewayLabels(
  * Key-only derivation for fail-fast validation: key names never depend on
  * the hostname, path, or port values, so callers pass no dummy sentinels.
  */
-export function gatewayLabelKeys(
-  name: string,
-  routing: PreviewWorkloadRouting,
-): string[] {
+export function gatewayLabelKeys(name: string, routing: PreviewWorkloadRouting): string[] {
   if (routing.kind !== "routed") return [];
   return traefikLabelKeys({
     routerName: name,

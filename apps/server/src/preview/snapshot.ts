@@ -2,11 +2,7 @@ import { deriveMailFromName } from "@sprout/preview-env";
 import { resolveRowExpiry } from "./governance.ts";
 import type { Result } from "./result.ts";
 import type { PreviewRow } from "./row.ts";
-import type {
-  DisplayPreviewStatus,
-  PreviewSnapshot,
-  PreviewStatus,
-} from "./types.ts";
+import type { DisplayPreviewStatus, PreviewSnapshot, PreviewStatus } from "./types.ts";
 
 /**
  * Single home for the mailbox invariant: a preview with no From identity
@@ -35,10 +31,7 @@ export function parsePreviewStatus(status: string): Result<PreviewStatus> {
  * Tombstones report null, matching the pre-derivation display.
  */
 function expiresAtForRow(
-  row: Pick<
-    PreviewRow,
-    "status" | "lastActivityAt" | "createdAt" | "ttlMs" | "idleMs"
-  >,
+  row: Pick<PreviewRow, "status" | "lastActivityAt" | "createdAt" | "ttlMs" | "idleMs">,
   legacyTtlMs: number,
 ): string | null {
   if (row.status === "removed") return null;
@@ -46,10 +39,7 @@ function expiresAtForRow(
   return expiresAtMs === null ? null : new Date(expiresAtMs).toISOString();
 }
 
-export function previewSnapshotFromRow(
-  row: PreviewRow,
-  legacyTtlMs: number,
-): PreviewSnapshot {
+export function previewSnapshotFromRow(row: PreviewRow, legacyTtlMs: number): PreviewSnapshot {
   const status = parsePreviewStatus(row.status);
   const parsed = status.ok ? status.value : "failed";
   const effectiveFrom = row.mailFrom ?? undefined;
@@ -71,9 +61,7 @@ export function previewSnapshotFromRow(
         }
       : {}),
     ...(row.lastError != null ? { last_error: row.lastError } : {}),
-    ...(row.lastErrorDetail != null
-      ? { last_error_detail: row.lastErrorDetail }
-      : {}),
+    ...(row.lastErrorDetail != null ? { last_error_detail: row.lastErrorDetail } : {}),
     last_activity_at: row.lastActivityAt ?? null,
     expires_at: expiresAtForRow(row, legacyTtlMs),
     expiry_reason: row.expiryReason ?? null,
@@ -137,11 +125,7 @@ export function presentListedPreview(
     expires_at: snap.expires_at,
     expiry_reason: snap.expiry_reason,
     ...(snap.mail_from !== undefined ? { mail_from: snap.mail_from } : {}),
-    ...(snap.mail_from_name !== undefined
-      ? { mail_from_name: snap.mail_from_name }
-      : {}),
-    ...(snap.mailbox_url !== undefined
-      ? { mailbox_url: snap.mailbox_url }
-      : {}),
+    ...(snap.mail_from_name !== undefined ? { mail_from_name: snap.mail_from_name } : {}),
+    ...(snap.mailbox_url !== undefined ? { mailbox_url: snap.mailbox_url } : {}),
   };
 }

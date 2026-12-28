@@ -51,13 +51,7 @@ export function createDeployToken(db: StateDb) {
 }
 
 export function revokeToken(db: StateDb) {
-  return async ({
-    params,
-    set,
-  }: {
-    params: { id: string };
-    set: { status?: number | string };
-  }) => {
+  return async ({ params, set }: { params: { id: string }; set: { status?: number | string } }) => {
     const found = await revokeTokenRow(db, params.id);
     if (!found) {
       set.status = 404;

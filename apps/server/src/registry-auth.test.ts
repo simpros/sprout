@@ -19,23 +19,13 @@ describe("canonicalizeRegistryHost", () => {
   });
 
   test("extracts authority: strips scheme and path", () => {
-    expect(canonicalizeRegistryHost("https://index.docker.io/v1/")).toBe(
-      "docker.io",
-    );
-    expect(canonicalizeRegistryHost("http://index.docker.io/v1")).toBe(
-      "docker.io",
-    );
-    expect(canonicalizeRegistryHost("https://registry-1.docker.io/v2/")).toBe(
-      "docker.io",
-    );
+    expect(canonicalizeRegistryHost("https://index.docker.io/v1/")).toBe("docker.io");
+    expect(canonicalizeRegistryHost("http://index.docker.io/v1")).toBe("docker.io");
+    expect(canonicalizeRegistryHost("https://registry-1.docker.io/v2/")).toBe("docker.io");
     expect(canonicalizeRegistryHost("docker.io/v1")).toBe("docker.io");
     expect(canonicalizeRegistryHost("https://ghcr.io/v2/")).toBe("ghcr.io");
-    expect(canonicalizeRegistryHost("https://registry.gitlab.com/v2/")).toBe(
-      "registry.gitlab.com",
-    );
-    expect(canonicalizeRegistryHost("registry.gitlab.com:443/foo")).toBe(
-      "registry.gitlab.com:443",
-    );
+    expect(canonicalizeRegistryHost("https://registry.gitlab.com/v2/")).toBe("registry.gitlab.com");
+    expect(canonicalizeRegistryHost("registry.gitlab.com:443/foo")).toBe("registry.gitlab.com:443");
   });
 
   test("strips scheme so https://ghcr.io matches image-ref host", () => {
@@ -158,39 +148,27 @@ describe("parseRegistryAuthsJson", () => {
 
   test("rejects non-object root", () => {
     expect(() => parseRegistryAuthsJson("[]")).toThrow("expected a JSON object");
-    expect(() => parseRegistryAuthsJson('"x"')).toThrow(
-      "expected a JSON object",
-    );
+    expect(() => parseRegistryAuthsJson('"x"')).toThrow("expected a JSON object");
   });
 
   test("rejects entry missing username/password strings", () => {
+    expect(() => parseRegistryAuthsJson(JSON.stringify({ "ghcr.io": { username: "u" } }))).toThrow(
+      'entry for "ghcr.io"',
+    );
+    expect(() => parseRegistryAuthsJson(JSON.stringify({ "ghcr.io": { password: "p" } }))).toThrow(
+      'entry for "ghcr.io"',
+    );
     expect(() =>
-      parseRegistryAuthsJson(
-        JSON.stringify({ "ghcr.io": { username: "u" } }),
-      ),
-    ).toThrow('entry for "ghcr.io"');
-    expect(() =>
-      parseRegistryAuthsJson(
-        JSON.stringify({ "ghcr.io": { password: "p" } }),
-      ),
-    ).toThrow('entry for "ghcr.io"');
-    expect(() =>
-      parseRegistryAuthsJson(
-        JSON.stringify({ "ghcr.io": { user: "u", password: "p" } }),
-      ),
+      parseRegistryAuthsJson(JSON.stringify({ "ghcr.io": { user: "u", password: "p" } })),
     ).toThrow("expected string fields username and password");
   });
 
   test("rejects empty username", () => {
     expect(() =>
-      parseRegistryAuthsJson(
-        JSON.stringify({ "ghcr.io": { username: "", password: "p" } }),
-      ),
+      parseRegistryAuthsJson(JSON.stringify({ "ghcr.io": { username: "", password: "p" } })),
     ).toThrow("username must be non-empty");
     expect(() =>
-      parseRegistryAuthsJson(
-        JSON.stringify({ "ghcr.io": { username: "", password: "" } }),
-      ),
+      parseRegistryAuthsJson(JSON.stringify({ "ghcr.io": { username: "", password: "" } })),
     ).toThrow("username must be non-empty");
   });
 });
@@ -231,21 +209,17 @@ describe("buildRegistryPullAuth", () => {
         legacyUser: "",
         legacyPassword: "only-password",
       }),
-    ).toThrow(
-      "SPROUT_REGISTRY_PASSWORD is set but SPROUT_REGISTRY_USER is empty",
-    );
+    ).toThrow("SPROUT_REGISTRY_PASSWORD is set but SPROUT_REGISTRY_USER is empty");
   });
 });
 
 describe("registryHostFromImageRef", () => {
   test("extracts explicit registry hosts", () => {
     expect(registryHostFromImageRef("ghcr.io/org/app:tag")).toBe("ghcr.io");
-    expect(
-      registryHostFromImageRef("registry.gitlab.com/group/app:1.0"),
-    ).toBe("registry.gitlab.com");
-    expect(registryHostFromImageRef("localhost:5000/app:latest")).toBe(
-      "localhost:5000",
+    expect(registryHostFromImageRef("registry.gitlab.com/group/app:1.0")).toBe(
+      "registry.gitlab.com",
     );
+    expect(registryHostFromImageRef("localhost:5000/app:latest")).toBe("localhost:5000");
     expect(registryHostFromImageRef("registry.example.com:443/a/b@sha256:abc")).toBe(
       "registry.example.com:443",
     );
@@ -258,9 +232,7 @@ describe("registryHostFromImageRef", () => {
   });
 
   test("canonicalizes Hub synonym hosts in image refs", () => {
-    expect(registryHostFromImageRef("index.docker.io/library/ubuntu:22.04")).toBe(
-      "docker.io",
-    );
+    expect(registryHostFromImageRef("index.docker.io/library/ubuntu:22.04")).toBe("docker.io");
   });
 });
 
@@ -278,9 +250,7 @@ describe("resolveRegistryAuth", () => {
       password: "gh-tok",
       serveraddress: "ghcr.io",
     });
-    expect(
-      resolveRegistryAuth("registry.gitlab.com/g/seed:t", store),
-    ).toEqual({
+    expect(resolveRegistryAuth("registry.gitlab.com/g/seed:t", store)).toEqual({
       username: "gl",
       password: "gl-tok",
       serveraddress: "registry.gitlab.com",
@@ -289,9 +259,7 @@ describe("resolveRegistryAuth", () => {
 
   test("anonymous when host has no match and no fallback", () => {
     expect(resolveRegistryAuth("quay.io/org/app:t", store)).toBeUndefined();
-    expect(
-      resolveRegistryAuth("ubuntu:22.04", { byHost: new Map() }),
-    ).toBeUndefined();
+    expect(resolveRegistryAuth("ubuntu:22.04", { byHost: new Map() })).toBeUndefined();
   });
 
   test("falls back to global pair when host not in map", () => {
@@ -411,9 +379,7 @@ describe("encodeRegistryAuthHeader", () => {
 
 describe("xRegistryAuthHeader", () => {
   test("returns undefined when store has no match", () => {
-    expect(
-      xRegistryAuthHeader("quay.io/org/app:t", { byHost: new Map() }),
-    ).toBeUndefined();
+    expect(xRegistryAuthHeader("quay.io/org/app:t", { byHost: new Map() })).toBeUndefined();
   });
 
   test("encodes resolved AuthConfig", () => {

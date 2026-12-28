@@ -106,12 +106,8 @@ describe("runMigrations", () => {
       expect(preview?.createdAt).toMatch(ISO_Z);
       expect(preview?.updatedAt).toMatch(ISO_Z);
 
-      expect(parseUnambiguousUtcMs(repo!.createdAt)).toBe(
-        Date.parse(repo!.createdAt),
-      );
-      expect(parseUnambiguousUtcMs(preview!.createdAt)).toBe(
-        Date.parse(preview!.createdAt),
-      );
+      expect(parseUnambiguousUtcMs(repo!.createdAt)).toBe(Date.parse(repo!.createdAt));
+      expect(parseUnambiguousUtcMs(preview!.createdAt)).toBe(Date.parse(preview!.createdAt));
 
       expect(parseUnambiguousUtcMs("2026-09-02 12:00:00")).toBeNull();
       expect(parseUnambiguousUtcMs("not-a-timestamp")).toBeNull();

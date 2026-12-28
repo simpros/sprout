@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
-import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
   bearer,
   createTestApp,
@@ -145,10 +139,7 @@ describe("POST /v1/deploy mail", () => {
 
   test("invalid mail.from template rejects with named error", async () => {
     const { deployToken } = await setup();
-    const res = await postDeploy(
-      deployToken,
-      deployBody({ mail: { from: "not-an-address" } }),
-    );
+    const res = await postDeploy(deployToken, deployBody({ mail: { from: "not-an-address" } }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toMatchObject({ error: "invalid_mail" });
     expect(JSON.stringify(res.body)).toContain("mail.from");
@@ -173,9 +164,7 @@ describe("POST /v1/deploy mail", () => {
       }),
     );
     expect(res.settleStatus).toBe(200);
-    expect(fakeDocker!.creates[0]!.env).toContain(
-      "MAILFROM=noreply+42@preview.invalid",
-    );
+    expect(fakeDocker!.creates[0]!.env).toContain("MAILFROM=noreply+42@preview.invalid");
     expect(res.body).toMatchObject({ mail_from: "noreply+42@preview.invalid" });
   });
 

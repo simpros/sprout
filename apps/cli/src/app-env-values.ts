@@ -20,10 +20,7 @@ export type ResolvedAppEnv = {
 };
 
 /** The error is a bare reason with no key prefix so merge can label with the final key. */
-export function expandAppEnvValue(
-  value: string,
-  ctx: AppEnvResolveContext,
-): Result<string> {
+export function expandAppEnvValue(value: string, ctx: AppEnvResolveContext): Result<string> {
   let unknown: string | undefined;
   let needsCommitSha = false;
   const replaced = value.replace(PLACEHOLDER_RE, (match, name: string) => {

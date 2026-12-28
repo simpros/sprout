@@ -75,7 +75,9 @@ export function governanceIssueMessage(path: string, raw: string): string {
  * they choose the path and error code. The honest cheap activity signal is
  * the last successful deploy (including reseed/reset) — see docs/previews.md.
  */
-export function parsePreviewGovernanceField(raw: unknown):
+export function parsePreviewGovernanceField(
+  raw: unknown,
+):
   | { ok: true; value: { raw: string; ms: number | null } | undefined }
   | { ok: false; raw: string } {
   if (raw === undefined) return { ok: true, value: undefined };
@@ -86,8 +88,7 @@ export function parsePreviewGovernanceField(raw: unknown):
   if (trimmed === "") {
     return { ok: false, raw };
   }
-  if (trimmed.toLowerCase() === "off")
-    return { ok: true, value: { raw: "off", ms: null } };
+  if (trimmed.toLowerCase() === "off") return { ok: true, value: { raw: "off", ms: null } };
   const ms = parseDurationMs(trimmed);
   if (ms === null) {
     return { ok: false, raw };

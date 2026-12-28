@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  resolveHostnameValue,
-  validateHostname,
-  validateHostnameValue,
-} from "./hostname.ts";
+import { resolveHostnameValue, validateHostname, validateHostnameValue } from "./hostname.ts";
 
 describe("validateHostname", () => {
   test("accepts substituted hosts", () => {
@@ -28,14 +24,12 @@ describe("validateHostname", () => {
 describe("validateHostnameValue / resolveHostnameValue", () => {
   test("required_template accepts {pr_id} templates", () => {
     expect(
-      validateHostnameValue(
-        "pr-{pr_id}.myapp.preview.example.com",
-        "required_template",
-      ),
+      validateHostnameValue("pr-{pr_id}.myapp.preview.example.com", "required_template"),
     ).toEqual({ ok: true });
-    expect(
-      resolveHostnameValue("pr-{pr_id}.example.com", 42, "required_template"),
-    ).toEqual({ ok: true, value: "pr-42.example.com" });
+    expect(resolveHostnameValue("pr-{pr_id}.example.com", 42, "required_template")).toEqual({
+      ok: true,
+      value: "pr-42.example.com",
+    });
   });
 
   test("required_template always requires {pr_id}", () => {
@@ -43,18 +37,14 @@ describe("validateHostnameValue / resolveHostnameValue", () => {
       ok: false,
       issue: { code: "hostname_template_missing_placeholder" },
     });
-    expect(
-      resolveHostnameValue("pr-42.example.com", 7, "required_template"),
-    ).toEqual({
+    expect(resolveHostnameValue("pr-42.example.com", 7, "required_template")).toEqual({
       ok: false,
       issue: { code: "hostname_template_missing_placeholder" },
     });
   });
 
   test("rejects other placeholders", () => {
-    expect(
-      validateHostnameValue("pr-{pr_id}-{sha}.example.com", "required_template"),
-    ).toEqual({
+    expect(validateHostnameValue("pr-{pr_id}-{sha}.example.com", "required_template")).toEqual({
       ok: false,
       issue: {
         code: "hostname_template_invalid",
@@ -85,34 +75,28 @@ describe("validateHostnameValue / resolveHostnameValue", () => {
     ]) {
       const parsed = validateHostnameValue(template, "required_template");
       expect(parsed.ok).toBe(false);
-      expect(
-        resolveHostnameValue(template, 42, "required_template").ok,
-      ).toBe(false);
+      expect(resolveHostnameValue(template, 42, "required_template").ok).toBe(false);
     }
   });
 
   test("static_or_template accepts static hosts and templates", () => {
-    expect(
-      validateHostnameValue("api.example.com", "static_or_template"),
-    ).toEqual({ ok: true });
-    expect(
-      resolveHostnameValue("api.example.com", 7, "static_or_template"),
-    ).toEqual({ ok: true, value: "api.example.com" });
-    expect(
-      resolveHostnameValue("api-{pr_id}.example.com", 7, "static_or_template"),
-    ).toEqual({ ok: true, value: "api-7.example.com" });
+    expect(validateHostnameValue("api.example.com", "static_or_template")).toEqual({ ok: true });
+    expect(resolveHostnameValue("api.example.com", 7, "static_or_template")).toEqual({
+      ok: true,
+      value: "api.example.com",
+    });
+    expect(resolveHostnameValue("api-{pr_id}.example.com", 7, "static_or_template")).toEqual({
+      ok: true,
+      value: "api-7.example.com",
+    });
   });
 
   test("static_or_template treats stray braces as templates", () => {
-    expect(
-      validateHostnameValue("api-{sha}.example.com", "static_or_template"),
-    ).toEqual({
+    expect(validateHostnameValue("api-{sha}.example.com", "static_or_template")).toEqual({
       ok: false,
       issue: { code: "hostname_template_missing_placeholder" },
     });
-    expect(
-      resolveHostnameValue("api-{sha}.example.com", 7, "static_or_template"),
-    ).toEqual({
+    expect(resolveHostnameValue("api-{sha}.example.com", 7, "static_or_template")).toEqual({
       ok: false,
       issue: { code: "hostname_template_missing_placeholder" },
     });

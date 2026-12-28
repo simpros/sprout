@@ -59,7 +59,7 @@ describe("preview component contract", () => {
   test("stop runs teardown in app_context so seed tags resolve from the manifest", () => {
     const stop = stopScript();
     expect(stop).toContain("sprout ci teardown");
-    expect(stop).toContain('$[[ inputs.app_context ]]');
+    expect(stop).toContain("$[[ inputs.app_context ]]");
     expect(stop).toContain('\ncd "$APP_CONTEXT"');
   });
 
@@ -79,13 +79,7 @@ describe("preview component contract", () => {
 
   test("reset shares the deploy prelude with preview so the two cannot drift", () => {
     expect(deployPrelude(resetScript())).toBe(deployPrelude(previewScript()));
-    for (const input of [
-      "app_context",
-      "app_env_file",
-      "seed_env_file",
-      "dotenv_file",
-      "tail",
-    ]) {
+    for (const input of ["app_context", "app_env_file", "seed_env_file", "dotenv_file", "tail"]) {
       expect(resetScript()).toContain(`$[[ inputs.${input} ]]`);
     }
   });
@@ -127,9 +121,7 @@ describe("preview component contract", () => {
   test("reset writes the dotenv artifact with the pipeline CLI version", () => {
     const { jobs } = componentDocs();
     expect(jobs["sprout-reset"].extends).toBe(".sprout-cli");
-    expect(jobs["sprout-reset"].artifacts.reports.dotenv).toBe(
-      "$[[ inputs.dotenv_file ]]",
-    );
+    expect(jobs["sprout-reset"].artifacts.reports.dotenv).toBe("$[[ inputs.dotenv_file ]]");
     expect(jobs["sprout-reset"].artifacts.reports.dotenv).toBe(
       jobs["sprout-preview"].artifacts.reports.dotenv,
     );
@@ -137,13 +129,9 @@ describe("preview component contract", () => {
 
   test("dotenv artifact feeds environment:url; auto_stop_in is an input", () => {
     const { jobs } = componentDocs();
-    expect(jobs["sprout-preview"].artifacts.reports.dotenv).toBe(
-      "$[[ inputs.dotenv_file ]]",
-    );
+    expect(jobs["sprout-preview"].artifacts.reports.dotenv).toBe("$[[ inputs.dotenv_file ]]");
     expect(jobs["sprout-preview"].environment.url).toBe("$PREVIEW_URL");
-    expect(jobs["sprout-preview"].environment.auto_stop_in).toBe(
-      "$[[ inputs.auto_stop_in ]]",
-    );
+    expect(jobs["sprout-preview"].environment.auto_stop_in).toBe("$[[ inputs.auto_stop_in ]]");
   });
 
   test("self-contained: no spec:include, no global keywords", () => {
@@ -166,13 +154,9 @@ function componentDocs(): {
   spec: { inputs: Record<string, { default?: unknown }> };
   jobs: Record<string, Record<string, any>>;
 } {
-  const docs = Bun.YAML.parse(COMPONENT, { multiDocument: true }) as Array<
-    Record<string, any>
-  >;
+  const docs = Bun.YAML.parse(COMPONENT, { multiDocument: true }) as Array<Record<string, any>>;
   const specDoc = docs.find((d) => d && typeof d === "object" && "spec" in d);
-  const jobsDoc = docs.find(
-    (d) => d && typeof d === "object" && ".sprout-cli" in d,
-  );
+  const jobsDoc = docs.find((d) => d && typeof d === "object" && ".sprout-cli" in d);
   if (!specDoc) throw new Error("spec document missing from preview.yml");
   if (!jobsDoc) throw new Error("jobs document missing from preview.yml");
   return { spec: specDoc.spec, jobs: jobsDoc };
@@ -311,12 +295,7 @@ describe("preview component shell syntax", () => {
   });
 
   test("every embedded script passes sh -n after input interpolation", async () => {
-    const scripts = [
-      cliBeforeScript(),
-      previewScript(),
-      resetScript(),
-      stopScript(),
-    ];
+    const scripts = [cliBeforeScript(), previewScript(), resetScript(), stopScript()];
     for (const [i, script] of scripts.entries()) {
       const interpolated = interpolateInputs(script);
       expect(interpolated).not.toContain("$[[");

@@ -24,25 +24,14 @@ describe("env key partitions", () => {
       ...COMPANION_ENV_KEYS,
       ...SQLITE_ENV_KEYS,
     ]);
-    expect([...PREVIEW_ENV_KEYS]).toEqual([
-      ...CANONICAL_ENV_KEYS,
-      ...MAIL_ENV_KEYS,
-    ]);
-    expect(OWNER_ENV_KEYS).toEqual([
-      "PGHOST",
-      "PGPORT",
-      "PGUSER",
-      "PGPASSWORD",
-      "PGDATABASE",
-    ]);
+    expect([...PREVIEW_ENV_KEYS]).toEqual([...CANONICAL_ENV_KEYS, ...MAIL_ENV_KEYS]);
+    expect(OWNER_ENV_KEYS).toEqual(["PGHOST", "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE"]);
     expect(COMPANION_ENV_KEYS).toEqual(["PGAPPUSER", "PGAPPPASSWORD"]);
     expect(SQLITE_ENV_KEYS).toEqual(["DATABASE_URL"]);
   });
 
   test("every database key has a home in the map; mail keys stay exempt", () => {
-    expect(Object.keys(ENV_KEY_HOME).sort()).toEqual(
-      [...CANONICAL_ENV_KEYS].sort(),
-    );
+    expect(Object.keys(ENV_KEY_HOME).sort()).toEqual([...CANONICAL_ENV_KEYS].sort());
     expect(ENV_KEY_HOME.DATABASE_URL).toBe("sqlite");
     expect(ENV_KEY_HOME.PGHOST).toBe("postgres");
   });
@@ -58,9 +47,7 @@ describe("parsePreviewEnvMap", () => {
   });
 
   test("accepts identity and partial maps", () => {
-    expect(
-      parsePreviewEnvMap({ PGHOST: "PGHOST", PGUSER: "DATABASE_USER" }),
-    ).toEqual({
+    expect(parsePreviewEnvMap({ PGHOST: "PGHOST", PGUSER: "DATABASE_USER" })).toEqual({
       ok: true,
       value: { PGHOST: "PGHOST", PGUSER: "DATABASE_USER" },
     });
@@ -149,9 +136,7 @@ describe("envProviderMismatch", () => {
       home: "sqlite",
     });
     expect(envProviderMismatch({ PGHOST: "H" }, "postgres")).toBeNull();
-    expect(
-      envProviderMismatch({ DATABASE_URL: "U" }, "sqlite"),
-    ).toBeNull();
+    expect(envProviderMismatch({ DATABASE_URL: "U" }, "sqlite")).toBeNull();
     expect(envProviderMismatch(undefined, "sqlite")).toBeNull();
   });
 
@@ -176,18 +161,18 @@ describe("envProviderMismatch", () => {
 
 describe("parsePreviewEnvForProvider", () => {
   test("accepts in-scope keys", () => {
-    expect(
-      parsePreviewEnvForProvider({ PGHOST: "H" }, "postgres"),
-    ).toEqual({ ok: true, value: { PGHOST: "H" } });
-    expect(
-      parsePreviewEnvForProvider({ DATABASE_URL: "U" }, "sqlite"),
-    ).toEqual({ ok: true, value: { DATABASE_URL: "U" } });
+    expect(parsePreviewEnvForProvider({ PGHOST: "H" }, "postgres")).toEqual({
+      ok: true,
+      value: { PGHOST: "H" },
+    });
+    expect(parsePreviewEnvForProvider({ DATABASE_URL: "U" }, "sqlite")).toEqual({
+      ok: true,
+      value: { DATABASE_URL: "U" },
+    });
   });
 
   test("rejects out-of-scope keys with their home provider", () => {
-    expect(
-      parsePreviewEnvForProvider({ DATABASE_URL: "U" }, "postgres"),
-    ).toEqual({
+    expect(parsePreviewEnvForProvider({ DATABASE_URL: "U" }, "postgres")).toEqual({
       ok: false,
       issue: {
         code: "env_requires_provider",
@@ -206,26 +191,24 @@ describe("parsePreviewEnvForProvider", () => {
   });
 
   test("still surfaces shape issues first", () => {
-    expect(parsePreviewEnvForProvider({ REDIS_URL: "R" }, "postgres")).toEqual(
-      {
-        ok: false,
-        issue: { code: "unknown_env_key", key: "REDIS_URL" },
-      },
-    );
+    expect(parsePreviewEnvForProvider({ REDIS_URL: "R" }, "postgres")).toEqual({
+      ok: false,
+      issue: { code: "unknown_env_key", key: "REDIS_URL" },
+    });
   });
 });
 
 describe("previewEnvIssueMessage", () => {
   test("covers every issue code under one path", () => {
-    expect(previewEnvIssueMessage("preview.env", { code: "unknown_env_key", key: "REDIS_URL" })).toBe(
-      "unknown key: preview.env.REDIS_URL",
-    );
+    expect(
+      previewEnvIssueMessage("preview.env", { code: "unknown_env_key", key: "REDIS_URL" }),
+    ).toBe("unknown key: preview.env.REDIS_URL");
     expect(previewEnvIssueMessage("preview.env", { code: "empty_env_target", key: "PGHOST" })).toBe(
       "preview.env.PGHOST is required",
     );
-    expect(previewEnvIssueMessage("preview.env", { code: "invalid_env_target", key: "PGHOST" })).toBe(
-      "preview.env.PGHOST is invalid",
-    );
+    expect(
+      previewEnvIssueMessage("preview.env", { code: "invalid_env_target", key: "PGHOST" }),
+    ).toBe("preview.env.PGHOST is invalid");
     expect(
       previewEnvIssueMessage("preview.env", {
         code: "env_target_collision",
@@ -249,15 +232,9 @@ describe("healthIssueMessage", () => {
     expect(healthIssueMessage({ code: "invalid_health_path" })).toBe(
       "health.path must start with /",
     );
-    expect(healthIssueMessage({ code: "invalid_health_interval" })).toContain(
-      "health.interval",
-    );
-    expect(healthIssueMessage({ code: "invalid_health_timeout" })).toContain(
-      "health.timeout",
-    );
-    expect(healthIssueMessage({ code: "invalid_health_expect" })).toContain(
-      "health.expect",
-    );
+    expect(healthIssueMessage({ code: "invalid_health_interval" })).toContain("health.interval");
+    expect(healthIssueMessage({ code: "invalid_health_timeout" })).toContain("health.timeout");
+    expect(healthIssueMessage({ code: "invalid_health_expect" })).toContain("health.expect");
   });
 });
 

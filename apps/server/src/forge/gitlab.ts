@@ -9,30 +9,19 @@ export type GitLabForgeOptions = {
 
 const PER_PAGE = 100;
 
-export function parseGitLabProject(
-  canonicalRepoId: string,
-): { host: string; path: string } {
+export function parseGitLabProject(canonicalRepoId: string): { host: string; path: string } {
   let url: URL;
   try {
     url = new URL(canonicalRepoId);
   } catch {
-    throw forgeApiError(
-      `Invalid GitLab canonical repo id: ${canonicalRepoId}`,
-      400,
-    );
+    throw forgeApiError(`Invalid GitLab canonical repo id: ${canonicalRepoId}`, 400);
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw forgeApiError(
-      `Invalid GitLab canonical repo id: ${canonicalRepoId}`,
-      400,
-    );
+    throw forgeApiError(`Invalid GitLab canonical repo id: ${canonicalRepoId}`, 400);
   }
   const path = url.pathname.replace(/^\/+|\/+$/g, "").replace(/\.git$/, "");
   if (!path || !path.includes("/")) {
-    throw forgeApiError(
-      `Invalid GitLab canonical repo id: ${canonicalRepoId}`,
-      400,
-    );
+    throw forgeApiError(`Invalid GitLab canonical repo id: ${canonicalRepoId}`, 400);
   }
   return { host: url.hostname, path };
 }
@@ -43,8 +32,7 @@ export function createGitLabForge(options: GitLabForgeOptions): ForgeClient {
   return {
     async listOpenPrIds(canonicalRepoId: string): Promise<number[]> {
       const { host, path } = parseGitLabProject(canonicalRepoId);
-      const apiBase =
-        options.apiBase ?? `${new URL(canonicalRepoId).protocol}//${host}/api/v4`;
+      const apiBase = options.apiBase ?? `${new URL(canonicalRepoId).protocol}//${host}/api/v4`;
       const encoded = encodeURIComponent(path);
       const ids: number[] = [];
       let page = 1;
@@ -57,10 +45,7 @@ export function createGitLabForge(options: GitLabForgeOptions): ForgeClient {
           },
         });
         if (!res.ok) {
-          throw forgeApiError(
-            `GitLab open-MR list failed: ${res.status}`,
-            res.status,
-          );
+          throw forgeApiError(`GitLab open-MR list failed: ${res.status}`, res.status);
         }
         const pageIds = finiteIdsFromArray(await res.json(), "iid");
         ids.push(...pageIds);

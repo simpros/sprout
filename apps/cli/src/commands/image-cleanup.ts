@@ -1,12 +1,7 @@
 import type { CliDeps } from "../context.ts";
 import type { CiIdentity } from "./ci-identity.ts";
 import type { Result } from "../result.ts";
-import {
-  fetchFor,
-  githubHeaders,
-  readErrorBody,
-  stripTrailingSlash,
-} from "./forge-http.ts";
+import { fetchFor, githubHeaders, readErrorBody, stripTrailingSlash } from "./forge-http.ts";
 
 export type ParsedImageRef = {
   registry: string;
@@ -79,8 +74,7 @@ function resolveGitlabTarget(env: NodeJS.ProcessEnv): Result<GitlabTarget> {
   if (!projectId && !projectPath) {
     return {
       ok: false,
-      error:
-        "cannot resolve GitLab project (set CI_PROJECT_ID or CI_PROJECT_PATH)",
+      error: "cannot resolve GitLab project (set CI_PROJECT_ID or CI_PROJECT_PATH)",
     };
   }
 
@@ -203,11 +197,7 @@ function unauthorizedWarning(scope: string): string {
 
 type CleanupTally = ImageCleanupReport & { sawUnauthorized: boolean };
 
-function recordOutcome(
-  tally: CleanupTally,
-  ref: string,
-  outcome: DeleteOutcome,
-): void {
+function recordOutcome(tally: CleanupTally, ref: string, outcome: DeleteOutcome): void {
   switch (outcome.status) {
     case "deleted":
       tally.deleted.push(ref);
@@ -224,10 +214,7 @@ function recordOutcome(
   }
 }
 
-async function cleanupGitlab(
-  deps: CliDeps,
-  refs: string[],
-): Promise<ImageCleanupReport> {
+async function cleanupGitlab(deps: CliDeps, refs: string[]): Promise<ImageCleanupReport> {
   const target = resolveGitlabTarget(deps.env);
   if (!target.ok) {
     return { deleted: [], warnings: [`registry tag cleanup skipped: ${target.error}`] };
@@ -246,11 +233,7 @@ async function cleanupGitlab(
     const unauthorized = repositories.error.includes("unauthorized");
     return {
       deleted: [],
-      warnings: [
-        unauthorized
-          ? unauthorizedWarning("api")
-          : `${repositories.error}`,
-      ],
+      warnings: [unauthorized ? unauthorizedWarning("api") : `${repositories.error}`],
     };
   }
 
@@ -287,8 +270,7 @@ function resolveGithubTarget(env: NodeJS.ProcessEnv): Result<GithubTarget> {
   if (!token) {
     return {
       ok: false,
-      error:
-        "no GitHub token available (set GITHUB_TOKEN with delete:packages or package admin)",
+      error: "no GitHub token available (set GITHUB_TOKEN with delete:packages or package admin)",
     };
   }
   const fallbackToken =
@@ -298,9 +280,7 @@ function resolveGithubTarget(env: NodeJS.ProcessEnv): Result<GithubTarget> {
   return {
     ok: true,
     value: {
-      api: stripTrailingSlash(
-        env.GITHUB_API_URL?.trim() || "https://api.github.com",
-      ),
+      api: stripTrailingSlash(env.GITHUB_API_URL?.trim() || "https://api.github.com"),
       token,
       ...(fallbackToken ? { fallbackToken } : {}),
     },
@@ -326,10 +306,10 @@ async function resolveGithubPackage(
 
   let res: Response;
   try {
-    res = await doFetch(
-      `${target.api}/users/${encodeURIComponent(owner)}`,
-      { method: "GET", headers: githubHeaders(target.token) },
-    );
+    res = await doFetch(`${target.api}/users/${encodeURIComponent(owner)}`, {
+      method: "GET",
+      headers: githubHeaders(target.token),
+    });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     return { ok: false, error: `GHCR owner lookup failed: ${detail}` };
@@ -349,9 +329,7 @@ async function resolveGithubPackage(
     return { ok: false, error: "GHCR owner lookup returned invalid JSON" };
   }
   const type =
-    typeof data === "object" && data !== null
-      ? (data as { type?: unknown }).type
-      : undefined;
+    typeof data === "object" && data !== null ? (data as { type?: unknown }).type : undefined;
   const ownerBase = type === "Organization" ? "orgs" : "users";
   return {
     ok: true,
@@ -379,9 +357,7 @@ async function findGithubVersions(
   target: GithubTarget,
   pkg: GithubPackage,
   wanted: ReadonlySet<string>,
-): Promise<
-  Result<{ versions: Map<string, GithubVersion>; exhausted: boolean }>
-> {
+): Promise<Result<{ versions: Map<string, GithubVersion>; exhausted: boolean }>> {
   const versions = new Map<string, GithubVersion>();
   let url = `${target.api}/${pkg.packageBase}/${encodeURIComponent(pkg.packageName)}/versions?per_page=100`;
   for (let page = 0; page < MAX_GHCR_VERSION_PAGES; page++) {
@@ -456,21 +432,9 @@ async function deleteGithubVersion(
   pkg: GithubPackage,
   versionId: number,
 ): Promise<DeleteOutcome> {
-  const outcome = await deleteGithubVersionWithToken(
-    doFetch,
-    target,
-    target.token,
-    pkg,
-    versionId,
-  );
+  const outcome = await deleteGithubVersionWithToken(doFetch, target, target.token, pkg, versionId);
   if (outcome.status !== "unauthorized" || !target.fallbackToken) return outcome;
-  return deleteGithubVersionWithToken(
-    doFetch,
-    target,
-    target.fallbackToken,
-    pkg,
-    versionId,
-  );
+  return deleteGithubVersionWithToken(doFetch, target, target.fallbackToken, pkg, versionId);
 }
 
 type GithubGroup = {
@@ -479,10 +443,7 @@ type GithubGroup = {
   refs: Array<{ ref: string; tag: string }>;
 };
 
-async function cleanupGithub(
-  deps: CliDeps,
-  refs: string[],
-): Promise<ImageCleanupReport> {
+async function cleanupGithub(deps: CliDeps, refs: string[]): Promise<ImageCleanupReport> {
   const target = resolveGithubTarget(deps.env);
   if (!target.ok) {
     return { deleted: [], warnings: [`registry tag cleanup skipped: ${target.error}`] };
@@ -493,9 +454,7 @@ async function cleanupGithub(
   for (const ref of refs) {
     const image = parseImageRef(ref);
     if (!image) {
-      tally.warnings.push(
-        `registry tag cleanup skipped for ${ref}: unsupported image reference`,
-      );
+      tally.warnings.push(`registry tag cleanup skipped for ${ref}: unsupported image reference`);
       continue;
     }
     if (image.registry.toLowerCase() !== "ghcr.io") {
@@ -540,12 +499,7 @@ async function cleanupGithub(
       skip(pkg.error);
       continue;
     }
-    const versions = await findGithubVersions(
-      doFetch,
-      target.value,
-      pkg.value,
-      group.tags,
-    );
+    const versions = await findGithubVersions(doFetch, target.value, pkg.value, group.tags);
     if (!versions.ok) {
       skip(versions.error);
       continue;
@@ -567,12 +521,7 @@ async function cleanupGithub(
         );
         continue;
       }
-      const outcome = await deleteGithubVersion(
-        doFetch,
-        target.value,
-        pkg.value,
-        version.id,
-      );
+      const outcome = await deleteGithubVersion(doFetch, target.value, pkg.value, version.id);
       recordOutcome(tally, ref, outcome);
     }
   }

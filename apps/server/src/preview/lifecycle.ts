@@ -3,11 +3,7 @@ import { previewAuthMode } from "@sprout/preview-env";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { completeBringUp, pullImagesOutsideLock } from "./bring-up.ts";
-import {
-  tryWithPreviewLock,
-  withDbNameLock,
-  withPreviewLock,
-} from "./locks.ts";
+import { tryWithPreviewLock, withDbNameLock, withPreviewLock } from "./locks.ts";
 import { markPreviewFailed } from "./mark-failed.ts";
 import { desiredPreviewAuthState } from "./auth.ts";
 import {
@@ -19,9 +15,7 @@ import {
 } from "./row.ts";
 import { canSeedWithoutAppReplace, seedWorkOutstanding } from "./seed-phase.ts";
 import type { Result } from "./result.ts";
-import {
-  parsePreviewStatus,
-} from "./snapshot.ts";
+import { parsePreviewStatus } from "./snapshot.ts";
 import type {
   BringUpPlan,
   DisplayPreviewStatus,
@@ -70,7 +64,6 @@ export function toDisplayStatus(status: PreviewStatus): DisplayPreviewStatus {
   }
 }
 
-
 export async function getPreviewRow(
   db: StateDb,
   repo: string,
@@ -79,9 +72,7 @@ export async function getPreviewRow(
   const [existing] = await db
     .select()
     .from(previews)
-    .where(
-      and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-    )
+    .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)))
     .limit(1);
   return existing ?? null;
 }
@@ -121,9 +112,7 @@ async function persistPullFailure(
         bringUpPlan: null,
         updatedAt: utcIsoNow(),
       })
-      .where(
-        and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-      );
+      .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)));
     return;
   }
 
@@ -138,9 +127,7 @@ async function persistPullFailure(
       bringUpPlan: null,
       updatedAt: utcIsoNow(),
     })
-    .where(
-      and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-    );
+    .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)));
 }
 
 type StoredAuth = {
@@ -150,10 +137,7 @@ type StoredAuth = {
   authBasicPassword: string | null;
 };
 
-function authColumnsFor(
-  mode: ReturnType<typeof previewAuthMode>,
-  stored: StoredAuth | null,
-) {
+function authColumnsFor(mode: ReturnType<typeof previewAuthMode>, stored: StoredAuth | null) {
   const auth = desiredPreviewAuthState({
     mode,
     stored: stored ?? {
@@ -276,10 +260,7 @@ function planAcceptBringUp(
     if (row.bringUpPlan === "close") {
       return { status: "provisioning", plan: "close" };
     }
-    if (
-      row.bringUpPlan === "seed_resume" &&
-      (status === "failed" || status === "seeding")
-    ) {
+    if (row.bringUpPlan === "seed_resume" && (status === "failed" || status === "seeding")) {
       return { status: "seeding", plan: "seed_resume" };
     }
     // Back-compat: rows seeded before close plans existed resume as close.
@@ -343,10 +324,7 @@ export async function claimDeployIntent(
   // bring-up reconciles (old backend dropped, new one created). A null
   // desired name keeps the stale name through the intent so bring-up can
   // drop it before nulling the column.
-  if (
-    status.value !== "removing" &&
-    needsBackendRemint(row, input.plan.provider)
-  ) {
+  if (status.value !== "removing" && needsBackendRemint(row, input.plan.provider)) {
     const intentDbName = requestedDbName ?? row.dbName;
     const intent = await writeProvisioningIntent(deps, input, intentDbName, row);
     return { ok: true, value: intent };
@@ -360,12 +338,7 @@ export async function claimDeployIntent(
         error: "preview_teardown_in_progress",
       };
     case "removed": {
-      const intent = await writeProvisioningIntent(
-        deps,
-        input,
-        requestedDbName,
-        row,
-      );
+      const intent = await writeProvisioningIntent(deps, input, requestedDbName, row);
       return { ok: true, value: intent };
     }
     case "failed": {
@@ -374,12 +347,7 @@ export async function claimDeployIntent(
         const next = await patchAccept(deps, row, input, planned);
         return { ok: true, value: next };
       }
-      const intent = await writeProvisioningIntent(
-        deps,
-        input,
-        requestedDbName,
-        row,
-      );
+      const intent = await writeProvisioningIntent(deps, input, requestedDbName, row);
       return { ok: true, value: intent };
     }
     case "seeding": {
@@ -451,9 +419,7 @@ async function destroyPreviewRow(
   await deps.db
     .update(previews)
     .set({ status: "removing", updatedAt: utcIsoNow() })
-    .where(
-      and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-    );
+    .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)));
 
   try {
     await deps.app.remove(existing.slug, existing.prId);
@@ -477,9 +443,7 @@ async function destroyPreviewRow(
     if (disposition === "purge") {
       await deps.db
         .delete(previews)
-        .where(
-          and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-        );
+        .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)));
     } else {
       await deps.db
         .update(previews)
@@ -495,9 +459,7 @@ async function destroyPreviewRow(
           expiryReason: expiryReason ?? null,
           updatedAt: utcIsoNow(),
         })
-        .where(
-          and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)),
-        );
+        .where(and(eq(previews.canonicalRepoId, repo), eq(previews.prId, prId)));
     }
 
     return { ok: true, value: { ok: true, status: "removed" } };
@@ -510,9 +472,7 @@ async function destroyPreviewRow(
   const dbName = existing.dbName;
   return withDbNameLock(dbName, async () => {
     try {
-      await deps.previewDb
-        .forDrop(storedProvider(existing))
-        .dropDatabase(dbName);
+      await deps.previewDb.forDrop(storedProvider(existing)).dropDatabase(dbName);
     } catch {
       await markPreviewFailed(deps.db, repo, prId, "preview_db_drop_failed");
       return { ok: false as const, status: 500, error: "preview_db_drop_failed" };
@@ -557,13 +517,7 @@ export async function provisionPreview(
   const pull = await pullImagesOutsideLock(deps, input);
   return withPreviewLock(input.repo, input.prId, async () => {
     if (!pull.ok) {
-      await persistPullFailure(
-        deps.db,
-        input.repo,
-        input.prId,
-        pull.error,
-        pull.detail,
-      );
+      await persistPullFailure(deps.db, input.repo, input.prId, pull.error, pull.detail);
       return pull;
     }
     return completeProvisionUnlocked(deps, input);
@@ -574,9 +528,7 @@ export function teardownPreview(
   deps: TeardownDeps,
   input: TeardownInput,
 ): Promise<Result<TeardownSnapshot>> {
-  return withPreviewLock(input.repo, input.prId, () =>
-    teardownUnlocked(deps, input),
-  );
+  return withPreviewLock(input.repo, input.prId, () => teardownUnlocked(deps, input));
 }
 
 /** Purge holds one lock throughout; confirm binds (repo, prId) only, unversioned. */
@@ -618,12 +570,7 @@ async function removePreviewUnlocked(
   const status = parsePreviewStatus(existing.status);
   if (!status.ok) return status;
 
-  const result = await destroyPreviewRow(
-    deps,
-    existing,
-    "tombstone",
-    input.expiryReason,
-  );
+  const result = await destroyPreviewRow(deps, existing, "tombstone", input.expiryReason);
   if (!result.ok) return result;
   return { ok: true, value: true };
 }
@@ -632,9 +579,7 @@ export function removePreview(
   deps: TeardownDeps,
   input: RemovePreviewInput,
 ): Promise<Result<boolean>> {
-  return withPreviewLock(input.repo, input.prId, () =>
-    removePreviewUnlocked(deps, input),
-  );
+  return withPreviewLock(input.repo, input.prId, () => removePreviewUnlocked(deps, input));
 }
 
 /** Sweep expiry never steals a preview mid-deploy: skip when the lock is held. */
@@ -642,12 +587,12 @@ export function tryRemovePreview(
   deps: TeardownDeps,
   input: RemovePreviewInput,
 ): Promise<Result<boolean>> {
-  return tryWithPreviewLock(input.repo, input.prId, () =>
-    removePreviewUnlocked(deps, input),
-  ).then((attempt) => {
-    if (!attempt.acquired) return { ok: true as const, value: false };
-    return attempt.value;
-  });
+  return tryWithPreviewLock(input.repo, input.prId, () => removePreviewUnlocked(deps, input)).then(
+    (attempt) => {
+      if (!attempt.acquired) return { ok: true as const, value: false };
+      return attempt.value;
+    },
+  );
 }
 
 /** Shared claim-check-then-act unit behind both orphan droppers. */
@@ -660,10 +605,7 @@ async function dropUnlessClaimed(
   return true;
 }
 
-export function dropOrphanDatabase(
-  deps: TeardownDeps,
-  dbName: string,
-): Promise<boolean> {
+export function dropOrphanDatabase(deps: TeardownDeps, dbName: string): Promise<boolean> {
   return withDbNameLock(dbName, () =>
     dropUnlessClaimed(
       () =>

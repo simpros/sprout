@@ -6,11 +6,7 @@ import {
   parseEnvFile,
   requireComposeEnv,
 } from "./harness/config.ts";
-import {
-  containerEnv,
-  envMap,
-  previewAppContainerName,
-} from "./harness/docker.ts";
+import { containerEnv, envMap, previewAppContainerName } from "./harness/docker.ts";
 import { sendMail } from "./harness/smtp.ts";
 
 const enabled = process.env.SPROUT_E2E_MANAGED === "1";
@@ -27,12 +23,9 @@ type MailpitMessage = {
 describe.skipIf(!enabled)("preview mail", () => {
   test("example app sends and Mailpit API reads back the deployment From", async () => {
     const composeEnv = parseEnvFile(COMPOSE_E2E_ENV_PATH);
-    const smtpPort = Number(
-      requireComposeEnv(composeEnv, "MAILPIT_SMTP_HOST_PORT"),
-    );
+    const smtpPort = Number(requireComposeEnv(composeEnv, "MAILPIT_SMTP_HOST_PORT"));
     const uiPort = requireComposeEnv(composeEnv, "MAILPIT_UI_HOST_PORT");
-    const fromDomain =
-      composeEnv["SPROUT_MAIL_FROM_DOMAIN"]?.trim() || "preview.invalid";
+    const fromDomain = composeEnv["SPROUT_MAIL_FROM_DOMAIN"]?.trim() || "preview.invalid";
     const mailpitApi = `http://127.0.0.1:${uiPort}/api/v1/messages`;
 
     const admin = createApiClient(e2eConfig.gatewayUrl, {
@@ -79,14 +72,10 @@ describe.skipIf(!enabled)("preview mail", () => {
       status = (polled.data as { status?: string })?.status;
       snapshot = polled.data;
     }
-    expect(
-      (snapshot as { mail_from?: string })?.mail_from,
-    ).toBe(expectedFrom);
+    expect((snapshot as { mail_from?: string })?.mail_from).toBe(expectedFrom);
 
     try {
-      const env = envMap(
-        await containerEnv(previewAppContainerName(e2eConfig.slug, prId)),
-      );
+      const env = envMap(await containerEnv(previewAppContainerName(e2eConfig.slug, prId)));
       expect(env.get("MAILFROM")).toBe(expectedFrom);
       expect(env.get("MAILFROMNAME")).toBe(expectedName);
       expect(env.get("MAILREPLYTO")).toBe(expectedFrom);

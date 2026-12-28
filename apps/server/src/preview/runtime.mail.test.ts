@@ -168,16 +168,10 @@ describe("resolvePreviewPlan mail", () => {
         roles: "single",
       },
     );
-    expect(withNet.appNetworks).toEqual([
-      "sprout-traefik",
-      "sprout-postgres",
-      "mailnet",
-    ]);
+    expect(withNet.appNetworks).toEqual(["sprout-traefik", "sprout-postgres", "mailnet"]);
     expect(withNet.seedNetworks).toEqual(["sprout-postgres", "mailnet"]);
     expect(withNet.gatewayEnv).toContain("MAILSECURE=true");
-    expect(withNet.gatewayEnv).toContain(
-      "MAILUIURL=https://mail.example.com",
-    );
+    expect(withNet.gatewayEnv).toContain("MAILUIURL=https://mail.example.com");
 
     const withoutNet = resolvePreviewPlan(ctxWithMail(), {
       spec: defaultDbSpec(),
@@ -186,10 +180,7 @@ describe("resolvePreviewPlan mail", () => {
       prId: 42,
       roles: "single",
     });
-    expect(withoutNet.appNetworks).toEqual([
-      "sprout-traefik",
-      "sprout-postgres",
-    ]);
+    expect(withoutNet.appNetworks).toEqual(["sprout-traefik", "sprout-postgres"]);
   });
 
   test("MAILFROM derives per preview and remaps", () => {
@@ -246,9 +237,7 @@ describe("buildMaterializationCtx", () => {
       secret: "sekrit",
       address: "http://gateway:7331/v1/internal/preview-auth",
     });
-    const bare = buildMaterializationCtx(
-      testConfig({ traefikNetwork: "sprout-traefik" }),
-    );
+    const bare = buildMaterializationCtx(testConfig({ traefikNetwork: "sprout-traefik" }));
     expect(bare.previewAuth).toBeUndefined();
   });
 });

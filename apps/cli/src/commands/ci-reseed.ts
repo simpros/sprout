@@ -3,11 +3,7 @@ import { fail, loadYaml } from "../context.ts";
 import { parseFlags } from "../flags.ts";
 import type { CiIdentity } from "./ci-identity.ts";
 import { resolveImageRef } from "./ci-identity.ts";
-import {
-  applyDeployEnv,
-  buildReseedRequest,
-  postDeployAndWait,
-} from "./deploy-core.ts";
+import { applyDeployEnv, buildReseedRequest, postDeployAndWait } from "./deploy-core.ts";
 
 export async function runCiReseed(
   identity: CiIdentity,
@@ -24,10 +20,7 @@ export async function runCiReseed(
   ]);
   if (!flags.ok) return fail(ctx.deps.io, flags.error);
   if (flags.value.rest.length > 0) {
-    return fail(
-      ctx.deps.io,
-      `unexpected arguments: ${flags.value.rest.join(" ")}`,
-    );
+    return fail(ctx.deps.io, `unexpected arguments: ${flags.value.rest.join(" ")}`);
   }
   if (!flags.value.seedImage) {
     return fail(ctx.deps.io, "ci reseed requires -s <seed-image>");

@@ -16,9 +16,7 @@ export async function run(
     proc.exited,
   ]);
   if (exitCode !== 0 && !opts.allowFailure) {
-    throw new Error(
-      `${cmd.join(" ")} failed (${exitCode})\n${stdout}\n${stderr}`,
-    );
+    throw new Error(`${cmd.join(" ")} failed (${exitCode})\n${stdout}\n${stderr}`);
   }
   return { exitCode, stdout, stderr };
 }

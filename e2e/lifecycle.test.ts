@@ -7,11 +7,7 @@ import {
   parseEnvFile,
   requireComposeEnv,
 } from "./harness/config.ts";
-import {
-  containerEnv,
-  envMap,
-  previewAppContainerName,
-} from "./harness/docker.ts";
+import { containerEnv, envMap, previewAppContainerName } from "./harness/docker.ts";
 import { companionRoleExists, waitForPreviewRunning } from "./harness/stack.ts";
 
 const enabled = process.env.SPROUT_E2E_MANAGED === "1";

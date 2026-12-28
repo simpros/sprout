@@ -280,10 +280,7 @@ export function renderShell(opts: ShellOptions): string {
     // The drawer checkbox precedes the header and the shell as a sibling of
     // both, so the `:checked` selectors can reach the nav it toggles.
     `<input class="sidebar-state" type="checkbox" id="docs-sidebar-toggle" />`,
-    siteHeader(
-      location.homeHref,
-      `${location.toRoot}/assets/sprout-mark.png`,
-    ),
+    siteHeader(location.homeHref, `${location.toRoot}/assets/sprout-mark.png`),
     '<div class="shell">',
     renderSidebar(opts.sidebar),
     "<main>",

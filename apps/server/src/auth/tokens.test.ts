@@ -5,9 +5,7 @@ import { generateToken, hashToken, parseBearer } from "./tokens.ts";
 describe("tokens", () => {
   test("hashToken matches SHA-256 hex", () => {
     const token = "sprout_test";
-    expect(hashToken(token)).toBe(
-      createHash("sha256").update(token).digest("hex"),
-    );
+    expect(hashToken(token)).toBe(createHash("sha256").update(token).digest("hex"));
   });
 
   test("parseBearer extracts token from Authorization header", () => {

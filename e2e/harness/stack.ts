@@ -1,11 +1,6 @@
 import { createApiClient } from "@sprout/api-client";
 import { join } from "node:path";
-import {
-  COMPOSE_E2E_ENV_PATH,
-  E2E_COMPOSE_PROJECT,
-  e2eConfig,
-  repoRoot,
-} from "./config.ts";
+import { COMPOSE_E2E_ENV_PATH, E2E_COMPOSE_PROJECT, e2eConfig, repoRoot } from "./config.ts";
 import { run } from "./exec.ts";
 
 function composeArgs(extra: string[]): string[] {
@@ -65,14 +60,10 @@ export async function waitForPreviewRunning(
       },
     });
     if (polled.error != null) {
-      throw new Error(
-        `preview poll for pr=${prId} failed: ${JSON.stringify(polled.error)}`,
-      );
+      throw new Error(`preview poll for pr=${prId} failed: ${JSON.stringify(polled.error)}`);
     }
     if (polled.status !== 200) {
-      throw new Error(
-        `preview poll for pr=${prId} failed: status ${polled.status}`,
-      );
+      throw new Error(`preview poll for pr=${prId} failed: status ${polled.status}`);
     }
     if (polled.data?.status === "running") return;
     if (Date.now() >= deadline) {
@@ -98,10 +89,7 @@ export async function companionRoleExists(dbName: string): Promise<boolean> {
   return found.stdout.trim() === "1";
 }
 
-export async function waitForGateway(
-  timeoutMs = 120_000,
-  intervalMs = 1_000,
-): Promise<void> {
+export async function waitForGateway(timeoutMs = 120_000, intervalMs = 1_000): Promise<void> {
   const client = createApiClient(e2eConfig.gatewayUrl);
   const deadline = Date.now() + timeoutMs;
   let lastError = "not started";
@@ -118,10 +106,9 @@ export async function waitForGateway(
     }
     await Bun.sleep(intervalMs);
   }
-  const logs = await run(
-    ["docker", ...composeArgs(["logs", "--tail", "200", "gateway"])],
-    { allowFailure: true },
-  );
+  const logs = await run(["docker", ...composeArgs(["logs", "--tail", "200", "gateway"])], {
+    allowFailure: true,
+  });
   throw new Error(
     `gateway at ${e2eConfig.gatewayUrl} not healthy within ${timeoutMs}ms (${lastError})\n` +
       `--- docker compose logs gateway ---\n${logs.stdout}${logs.stderr}`,

@@ -12,8 +12,6 @@ export function offGovernanceConfig(): GovernanceConfig {
 }
 
 /** Governance with overrides over the all-off default. */
-export function governanceConfig(
-  overrides: Partial<GovernanceConfig> = {},
-): GovernanceConfig {
+export function governanceConfig(overrides: Partial<GovernanceConfig> = {}): GovernanceConfig {
   return { ...offGovernanceConfig(), ...overrides };
 }

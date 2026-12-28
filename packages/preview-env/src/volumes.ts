@@ -34,8 +34,7 @@ export function parsePreviewVolumes(
   if (raw.length === 0) return { ok: true, value: [] };
   const out: string[] = [];
   // The db.path collision only applies to the sqlite provider.
-  const dbPath =
-    spec?.provider === "sqlite" ? normalizeContainerPath(spec.path) : undefined;
+  const dbPath = spec?.provider === "sqlite" ? normalizeContainerPath(spec.path) : undefined;
   for (let index = 0; index < raw.length; index++) {
     const entry = raw[index];
     if (typeof entry !== "string" || entry.trim() === "") {
@@ -80,10 +79,7 @@ export function parsePreviewVolumes(
   return { ok: true, value: out };
 }
 
-export function previewVolumeIssueMessage(
-  path: string,
-  issue: PreviewVolumeIssue,
-): string {
+export function previewVolumeIssueMessage(path: string, issue: PreviewVolumeIssue): string {
   switch (issue.code) {
     case "volumes_not_a_list":
       return `${path} must be a list`;

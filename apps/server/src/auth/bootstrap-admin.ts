@@ -1,14 +1,8 @@
 import type { StateDb } from "../infrastructure/db/client.ts";
-import {
-  persistAdminTokenFile,
-  resolveAdminTokenPath,
-} from "./admin-token-file.ts";
+import { persistAdminTokenFile, resolveAdminTokenPath } from "./admin-token-file.ts";
 import { ensureAdminToken, findActive } from "./store.ts";
 
-export async function bootstrapAdminToken(
-  db: StateDb,
-  configured?: string,
-): Promise<void> {
+export async function bootstrapAdminToken(db: StateDb, configured?: string): Promise<void> {
   const result = await ensureAdminToken(db, configured);
 
   if (result.status === "pinned" || result.status === "generated") {

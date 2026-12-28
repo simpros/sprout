@@ -2,10 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  assembleSite,
-  SITE_ORIGIN,
-} from "./assemble.ts";
+import { assembleSite, SITE_ORIGIN } from "./assemble.ts";
 import {
   check,
   defaultCheckPaths,
@@ -36,11 +33,7 @@ describe("docs link extraction", () => {
 
   test("extracts html targets from href and src", () => {
     const html = `<a href="../deploy.md">deploy</a><a href="#cli">CLI</a><img src="../assets/sprout-mark.png" alt="" />`;
-    expect(extractHtmlTargets(html)).toEqual([
-      "../deploy.md",
-      "#cli",
-      "../assets/sprout-mark.png",
-    ]);
+    expect(extractHtmlTargets(html)).toEqual(["../deploy.md", "#cli", "../assets/sprout-mark.png"]);
   });
 
   test("inline data payloads are external; relative targets are not", () => {
@@ -70,8 +63,7 @@ describe("defaultCheckPaths", () => {
     root = await mkdtemp(join(tmpdir(), "sprout-docs-check-"));
     await writeCorpusFixture(root);
     const paths = await defaultCheckPaths(root);
-    const rel = (kind: string) =>
-      paths.files.filter((f) => f.kind === kind).map((f) => f.path);
+    const rel = (kind: string) => paths.files.filter((f) => f.kind === kind).map((f) => f.path);
     expect(rel("html")).toContain(join(root, "docs/site/index.html"));
     expect(rel("html")).toContain(join(root, "docs/index.html"));
     expect(rel("text")).toContain(join(root, "llms.txt"));
@@ -103,9 +95,7 @@ describe("defaultCheckPaths", () => {
     root = await mkdtemp(join(tmpdir(), "sprout-docs-check-"));
     await writeCorpusFixture(root);
     await writeFile(join(root, "index.html"), `<a href="docs/site/nope.html">x</a>`);
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead link/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead link/);
   });
 
   test("fails on a dead image src", async () => {
@@ -115,9 +105,7 @@ describe("defaultCheckPaths", () => {
       join(root, "docs", "index.html"),
       `<html><body><img src="../assets/no-such-mark.png" alt="" /></body></html>\n`,
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead link/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead link/);
   });
 
   test("fails on a dead image src embedded in markdown", async () => {
@@ -127,9 +115,7 @@ describe("defaultCheckPaths", () => {
       join(root, "README.md"),
       `# r\n<img src="assets/no-such-mark.png" width="132" alt="sprout">\n`,
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead link/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead link/);
   });
 
   test("passes an inline data-uri image src", async () => {
@@ -149,12 +135,8 @@ describe("defaultCheckPaths", () => {
       join(root, "docs", "getting-started.md"),
       "See [missing](../no-such-file.md).\n",
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead link/,
-    );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /getting-started\.md/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead link/);
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/getting-started\.md/);
   });
 
   test("fails on a dead link in llms.txt", async () => {
@@ -164,9 +146,7 @@ describe("defaultCheckPaths", () => {
       join(root, "llms.txt"),
       `Start.\n- [Missing](${SITE_ORIGIN}/docs/no-such-page.md): gone.\n`,
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead link/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead link/);
   });
 
   test("resolves absolute index links against the checked tree", async () => {
@@ -205,9 +185,7 @@ describe("fragment resolution", () => {
       join(root, "docs", "getting-started.md"),
       "See [deploy](operator-deploy.md#no-such-heading).\n",
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead fragment/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead fragment/);
   });
 
   test("fragments speak GitHub anchors, not the collapsed form", async () => {
@@ -223,9 +201,7 @@ describe("fragment resolution", () => {
       join(root, "docs", "getting-started.md"),
       "See [u](operator-deploy.md#upgrade-redeploy).\n",
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead fragment/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead fragment/);
   });
 
   test("rejects an html fragment whose id is missing", async () => {
@@ -235,9 +211,7 @@ describe("fragment resolution", () => {
       join(root, "docs", "index.html"),
       `<html><body><a href="getting-started.md">start</a><a href="#no-such-id">x</a></body></html>\n`,
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead fragment/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead fragment/);
   });
 
   test("accepts a same-page anchor whose id exists", async () => {
@@ -368,9 +342,7 @@ describe("agent-first index", () => {
     const out = join(root, "site");
     await assembleSite(root, out);
     const llms = await readFile(join(out, "llms.txt"), "utf8");
-    const urls = extractMarkdownDestinations(llms).filter((u) =>
-      u.startsWith(`${SITE_ORIGIN}/`),
-    );
+    const urls = extractMarkdownDestinations(llms).filter((u) => u.startsWith(`${SITE_ORIGIN}/`));
     expect(urls.length).toBeGreaterThan(5);
     expect(llms).toMatch(/onboarding/i);
     for (const url of urls) {
@@ -381,9 +353,9 @@ describe("agent-first index", () => {
   });
 
   test("bare same-site URLs are gated, placeholders are not", async () => {
-    expect(
-      extractBareSiteUrls(`1. ${SITE_ORIGIN}/llms.txt — the index.\n`),
-    ).toEqual([`${SITE_ORIGIN}/llms.txt`]);
+    expect(extractBareSiteUrls(`1. ${SITE_ORIGIN}/llms.txt — the index.\n`)).toEqual([
+      `${SITE_ORIGIN}/llms.txt`,
+    ]);
     expect(extractBareSiteUrls("See https://example.com/x.\n")).toEqual([]);
 
     root = await mkdtemp(join(tmpdir(), "sprout-docs-check-"));
@@ -392,8 +364,6 @@ describe("agent-first index", () => {
       join(root, "docs", "onboarding-prompt.md"),
       `Start here: ${SITE_ORIGIN}/docs/no-such-page.md\n`,
     );
-    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(
-      /dead link/,
-    );
+    await expect(check(await defaultCheckPaths(root))).rejects.toThrow(/dead link/);
   });
 });

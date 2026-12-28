@@ -35,8 +35,7 @@ export function requireCiSource(env: NodeJS.ProcessEnv): Result<CiSource> {
   const gitlabSource = env.CI_PIPELINE_SOURCE?.trim();
   const githubEvent = env.GITHUB_EVENT_NAME?.trim();
   const gitlabPositive = gitlabSource === "merge_request_event";
-  const githubPositive =
-    githubEvent === "pull_request" || githubEvent === "pull_request_target";
+  const githubPositive = githubEvent === "pull_request" || githubEvent === "pull_request_target";
 
   if (gitlabPositive && githubPositive) {
     return {
@@ -99,9 +98,7 @@ export function resolveImageRef(
   return { ok: true, value: `${registry}:${sha}` };
 }
 
-export async function resolveCiIdentity(
-  deps: CliDeps,
-): Promise<Result<CiIdentity>> {
+export async function resolveCiIdentity(deps: CliDeps): Promise<Result<CiIdentity>> {
   const source = requireCiSource(deps.env);
   if (!source.ok) return source;
 
@@ -128,8 +125,7 @@ export async function resolveCiIdentity(
 
   const commitSha =
     source.value.forge === "github"
-      ? resolvePullRequestHeadSha(eventPayload) ??
-        resolveCommitSha(deps.env, "github")
+      ? (resolvePullRequestHeadSha(eventPayload) ?? resolveCommitSha(deps.env, "github"))
       : resolveCommitSha(deps.env, "gitlab");
 
   return {
@@ -143,9 +139,7 @@ export async function resolveCiIdentity(
   };
 }
 
-export async function resolveCiPreviewIdentity(
-  deps: CliDeps,
-): Promise<Result<CiPreviewIdentity>> {
+export async function resolveCiPreviewIdentity(deps: CliDeps): Promise<Result<CiPreviewIdentity>> {
   const base = await resolveCiIdentity(deps);
   if (!base.ok) return base;
 
@@ -203,12 +197,7 @@ export async function resolveCiPushedImageRefs(
   if (isSharedSeedTarget(yaml.value.seed)) {
     return { refs: [app.value], warnings: [] };
   }
-  const seed = await resolveSeedTarget(
-    yaml.value.seed,
-    app.value,
-    deps.cwd,
-    deps.readTextFile,
-  );
+  const seed = await resolveSeedTarget(yaml.value.seed, app.value, deps.cwd, deps.readTextFile);
   if (!seed.ok) {
     return {
       refs: [app.value],

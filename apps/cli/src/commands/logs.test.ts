@@ -22,9 +22,7 @@ afterEach(() => {
   stderr = [];
 });
 
-function startGateway(
-  handler: (req: Request, url: URL) => Response | Promise<Response>,
-) {
+function startGateway(handler: (req: Request, url: URL) => Response | Promise<Response>) {
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -35,9 +33,7 @@ function startGateway(
   return `http://127.0.0.1:${server.port}`;
 }
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? process.cwd(),
     readTextFile: overrides.readTextFile ?? (async () => null),
@@ -65,10 +61,7 @@ describe("sprout logs", () => {
         body: Object.fromEntries(url.searchParams),
         authorization: req.headers.get("authorization"),
       });
-      if (
-        url.pathname === "/v1/previews/42/logs" &&
-        req.method === "GET"
-      ) {
+      if (url.pathname === "/v1/previews/42/logs" && req.method === "GET") {
         return Response.json({
           ok: true,
           canonical_repo_id: "https://github.com/org/repo",
@@ -82,14 +75,7 @@ describe("sprout logs", () => {
     });
 
     const code = await runCli(
-      [
-        "logs",
-        "42",
-        "--tail",
-        "50",
-        "--repo",
-        "https://github.com/org/repo",
-      ],
+      ["logs", "42", "--tail", "50", "--repo", "https://github.com/org/repo"],
       deps({
         env: {
           SPROUT_URL: baseUrl,
@@ -109,9 +95,7 @@ describe("sprout logs", () => {
         authorization: "Bearer deploy-token",
       },
     ]);
-    expect(stdout).toEqual([
-      "=== app ===\nhello app\n=== seed ===\nhello seed",
-    ]);
+    expect(stdout).toEqual(["=== app ===\nhello app\n=== seed ===\nhello seed"]);
   });
 
   test("omits seed section when seed logs are empty", async () => {

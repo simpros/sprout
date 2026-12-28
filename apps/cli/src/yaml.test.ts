@@ -259,8 +259,7 @@ seed:
 `),
     ).toEqual({
       ok: false,
-      error:
-        "seed requires db.provider postgres or sqlite (db.provider is none)",
+      error: "seed requires db.provider postgres or sqlite (db.provider is none)",
     });
   });
 
@@ -569,8 +568,7 @@ preview:
 `),
     ).toEqual({
       ok: false,
-      error:
-        "preview.app_env.SECRET: unknown generate kind: once",
+      error: "preview.app_env.SECRET: unknown generate kind: once",
     });
   });
 
@@ -728,15 +726,11 @@ preview:
       "pr-{pr_id}.example.com:8080",
       "pr-{pr_id}-{sha}.example.com",
     ]) {
-      const result = parseSproutYaml(
-        `slug: myapp\npreview:\n  hostname: "${hostname}"\n`,
-      );
+      const result = parseSproutYaml(`slug: myapp\npreview:\n  hostname: "${hostname}"\n`);
       expect(result.ok).toBe(false);
     }
     expect(
-      parseSproutYaml(
-        `slug: myapp\npreview:\n  hostname: "https://pr-{pr_id}.example.com"\n`,
-      ),
+      parseSproutYaml(`slug: myapp\npreview:\n  hostname: "https://pr-{pr_id}.example.com"\n`),
     ).toMatchObject({ ok: false, error: expect.stringContaining("preview.hostname") });
   });
 
@@ -822,9 +816,7 @@ preview:
 
   test("rejects malformed build and seed blocks", () => {
     const base = (extra: string) =>
-      parseSproutYaml(
-        `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`,
-      );
+      parseSproutYaml(`slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`);
     expect(base("build: Dockerfile\n")).toEqual({
       ok: false,
       error: "build must be a mapping",
@@ -851,7 +843,8 @@ preview:
     });
   });
 
-  test("parses seed env and args", () => {    const result = parseSproutYaml(`
+  test("parses seed env and args", () => {
+    const result = parseSproutYaml(`
 slug: myapp
 seed:
   dockerfile: Dockerfile.seed
@@ -925,11 +918,7 @@ preview:
         preview: { hostname: "pr-{pr_id}.example.com" },
         seed: {
           dockerfile: "Dockerfile.seed",
-          inputs: [
-            "Dockerfile.seed",
-            "docker-seed-entrypoint.sh",
-            "bun.lock",
-          ],
+          inputs: ["Dockerfile.seed", "docker-seed-entrypoint.sh", "bun.lock"],
         },
       },
     });
@@ -956,9 +945,7 @@ preview:
 
   test("rejects malformed seed inputs", () => {
     const base = (extra: string) =>
-      parseSproutYaml(
-        `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`,
-      );
+      parseSproutYaml(`slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`);
     expect(base("seed:\n  inputs: not-a-list\n")).toEqual({
       ok: false,
       error: "seed.inputs must be a list",
@@ -1034,9 +1021,7 @@ preview:
 
   test("rejects malformed preview.labels", () => {
     const base = (extra: string) =>
-      parseSproutYaml(
-        `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`,
-      );
+      parseSproutYaml(`slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`);
     expect(base("  labels: not-a-map\n")).toEqual({
       ok: false,
       error: "preview.labels must be a mapping",
@@ -1200,14 +1185,12 @@ db:
 describe("preview.auth", () => {
   test("parses string and mapping forms, defaults to absent", () => {
     const base = (extra: string) =>
-      parseSproutYaml(
-        `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`,
-      );
+      parseSproutYaml(`slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`);
     expect(base("")).toEqual({
       ok: true,
       value: { slug: "myapp", preview: { hostname: "pr-{pr_id}.example.com" } },
     });
-    expect(base('  auth: basic\n')).toEqual({
+    expect(base("  auth: basic\n")).toEqual({
       ok: true,
       value: {
         slug: "myapp",
@@ -1217,7 +1200,7 @@ describe("preview.auth", () => {
         },
       },
     });
-    expect(base('  auth:\n    mode: link\n')).toEqual({
+    expect(base("  auth:\n    mode: link\n")).toEqual({
       ok: true,
       value: {
         slug: "myapp",
@@ -1227,7 +1210,7 @@ describe("preview.auth", () => {
         },
       },
     });
-    expect(base('  auth: oidc\n')).toEqual({
+    expect(base("  auth: oidc\n")).toEqual({
       ok: false,
       error: 'preview.auth must be none, basic, or link (got "oidc")',
     });
@@ -1236,9 +1219,7 @@ describe("preview.auth", () => {
 
 describe("preview.ttl / preview.idle_teardown", () => {
   const base = (extra: string) =>
-    parseSproutYaml(
-      `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`,
-    );
+    parseSproutYaml(`slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n${extra}`);
 
   test("absent governance keys stay absent", () => {
     expect(base("")).toEqual({

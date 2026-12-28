@@ -16,10 +16,8 @@ const dirSamples: Record<string, string> = {
 const overlays: Record<string, string> = {
   // Body fragment like the production source: no envelope, no theme marker —
   // the shell supplies those.
-  "docs/site/marketing.html":
-    `<a href="../operator-deploy.md">deploy</a><a href="../getting-started.md">start</a>\n`,
-  "docs/index.html":
-    `<html><body><a href="operator-deploy.md">deploy</a><a href="getting-started.md">start</a></body></html>\n`,
+  "docs/site/marketing.html": `<a href="../operator-deploy.md">deploy</a><a href="../getting-started.md">start</a>\n`,
+  "docs/index.html": `<html><body><a href="operator-deploy.md">deploy</a><a href="getting-started.md">start</a></body></html>\n`,
   // Real meta-tagged fence like the production source: assembly extracts the
   // prompt from this file on every run.
   "docs/onboarding-prompt.md":

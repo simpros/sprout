@@ -47,12 +47,7 @@ function footerBlock(html: string): string {
 
 describe("grouped docs navigation", () => {
   test("group order and membership live in the manifest once", () => {
-    expect(docsGroups.map((g) => g.name)).toEqual([
-      "Start",
-      "Adopting",
-      "Previews",
-      "Operating",
-    ]);
+    expect(docsGroups.map((g) => g.name)).toEqual(["Start", "Adopting", "Previews", "Operating"]);
     for (const group of docsGroups) {
       expect(group.pages.length).toBeGreaterThan(0);
     }
@@ -78,9 +73,7 @@ describe("grouped docs navigation", () => {
       expect(actual).toEqual(expected);
     }
     // The model covers the manifest exactly once.
-    const titles = docsSidebar("docs/index.html").flatMap((g) =>
-      g.items.map((i) => i.title),
-    );
+    const titles = docsSidebar("docs/index.html").flatMap((g) => g.items.map((i) => i.title));
     expect([...titles].sort()).toEqual(docsPages.map((p) => p.title).sort());
     expect(new Set(titles).size).toBe(docsPages.length);
   });
@@ -88,9 +81,9 @@ describe("grouped docs navigation", () => {
   test("the current page is marked", async () => {
     for (const page of docsPages) {
       const groups = docsSidebar(pageHtmlFile(page.file), page.file);
-      expect(
-        groups.flatMap((g) => g.items.filter((i) => i.current)).map((i) => i.title),
-      ).toEqual([page.title]);
+      expect(groups.flatMap((g) => g.items.filter((i) => i.current)).map((i) => i.title)).toEqual([
+        page.title,
+      ]);
     }
     // Index and marketing pages belong to no group: nothing is current.
     for (const rel of [siteEntryPath, "docs/index.html"]) {
@@ -99,9 +92,7 @@ describe("grouped docs navigation", () => {
     }
     // A supplied current page must be a manifest file: typos fail loudly
     // instead of rendering with no marker.
-    expect(() => docsSidebar("docs/x.html", "docs/does-not-exist.md")).toThrow(
-      "not in manifest",
-    );
+    expect(() => docsSidebar("docs/x.html", "docs/does-not-exist.md")).toThrow("not in manifest");
     // One assembled smoke check that the model reaches the markup: groups
     // render expanded as labelled sections and the current page carries
     // `aria-current` with no disclosure hiding it.
@@ -154,9 +145,7 @@ describe("grouped docs navigation", () => {
     const sidebarHrefs = new Set(
       docsSidebar("docs/index.html").flatMap((g) => g.items.map((i) => i.href)),
     );
-    expect([...sidebarHrefs].sort()).toEqual(
-      docsPages.map(pageIndexHref).sort(),
-    );
+    expect([...sidebarHrefs].sort()).toEqual(docsPages.map(pageIndexHref).sort());
   });
 
   test("the marketing page exposes Docs and the onboarding prompt only", async () => {
@@ -165,7 +154,9 @@ describe("grouped docs navigation", () => {
     // exactly one filled primary action.
     expect(html).toContain('<a class="btn primary" href="../index.html">Read the docs</a>');
     expect(html.match(/class="[^"]*\bprimary\b/g)).toHaveLength(1);
-    expect(html).toContain('<a class="btn ghost" href="../onboarding-prompt.html">Let your agent do it</a>');
+    expect(html).toContain(
+      '<a class="btn ghost" href="../onboarding-prompt.html">Let your agent do it</a>',
+    );
     // In-page jumps stay on-page: no Docs entry pointing at the footer.
     const toc = /<nav class="hero-toc"[\s\S]*?<\/nav>/.exec(html)?.[0];
     expect(toc).toBeDefined();
@@ -179,9 +170,7 @@ describe("grouped docs navigation", () => {
     const footerHrefs = [...footerBlock(html).matchAll(/<a href="([^"]+)"/g)]
       .map((m) => m[1]!)
       .filter((href) => !isExternalHref(href));
-    expect(footerHrefs.sort()).toEqual(
-      ["../index.html", "../onboarding-prompt.html"].sort(),
-    );
+    expect(footerHrefs.sort()).toEqual(["../index.html", "../onboarding-prompt.html"].sort());
     // The slim top bar carries GitHub only; docs movement lives in the
     // sidebar, so no page title may leak into the header.
     const headerHtml = /<header class="topbar">[\s\S]*?<\/header>/.exec(html)?.[0];
@@ -212,18 +201,16 @@ describe("grouped docs navigation", () => {
       expect(html).not.toMatch(/<script[^>]*\ssrc=/);
       expect(html).not.toContain('<link rel="stylesheet"');
       for (const src of [...html.matchAll(/\ssrc="([^"]+)"/g)].map((m) => m[1]!)) {
-        expect(src.startsWith("http://") || src.startsWith("https://") || src.startsWith("//")).toBe(false);
+        expect(
+          src.startsWith("http://") || src.startsWith("https://") || src.startsWith("//"),
+        ).toBe(false);
       }
     }
   });
 
   test("every page stays navigable with JavaScript disabled", async () => {
     const expected = docsPages.map((p) => pageHtmlFile(p.file)).sort();
-    const shelled = [
-      siteEntryPath,
-      "docs/index.html",
-      ...expected,
-    ];
+    const shelled = [siteEntryPath, "docs/index.html", ...expected];
     for (const rel of shelled) {
       const html = await readOut(rel);
       const withoutScript = html.replace(/<script>[\s\S]*?<\/script>/, "");
@@ -246,7 +233,9 @@ describe("grouped docs navigation", () => {
     expect(theme).toContain("@media (min-width: 860px)");
     expect(theme).toContain(".sidebar-state:checked ~ .shell .docs-sidebar");
     const html = await readOut("docs/previews.html");
-    expect(html).toContain('<input class="sidebar-state" type="checkbox" id="docs-sidebar-toggle" />');
+    expect(html).toContain(
+      '<input class="sidebar-state" type="checkbox" id="docs-sidebar-toggle" />',
+    );
     expect(html).toContain('<label class="drawer-toggle" for="docs-sidebar-toggle">');
     // The CSS-only drawer only works when the checkbox precedes the header
     // (which holds the label) and the shell (which holds the nav) as

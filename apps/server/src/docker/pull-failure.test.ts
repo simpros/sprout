@@ -4,9 +4,7 @@ import { extractPullDetail } from "./pull-failure.ts";
 describe("extractPullDetail", () => {
   test("strips Docker pull prefix", () => {
     expect(
-      extractPullDetail(
-        new Error("Docker pull registry.example/app:1 failed: access forbidden"),
-      ),
+      extractPullDetail(new Error("Docker pull registry.example/app:1 failed: access forbidden")),
     ).toBe("access forbidden");
   });
 

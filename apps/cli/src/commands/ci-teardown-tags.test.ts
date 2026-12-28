@@ -73,10 +73,7 @@ const GITLAB_ENV: NodeJS.ProcessEnv = {
   CI_COMMIT_SHA: "abc123",
 };
 
-function gitlabFetch(
-  calls: FetchCall[],
-  deleteStatus: (url: string) => number = () => 204,
-) {
+function gitlabFetch(calls: FetchCall[], deleteStatus: (url: string) => number = () => 204) {
   return async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     calls.push({ url, method, headers: headersOf(init) });
@@ -100,10 +97,7 @@ describe("ci teardown image tags", () => {
     const baseUrl = startGateway();
     const code = await runCli(
       ["ci", "teardown"],
-      deps(
-        { ...GITLAB_ENV, SPROUT_URL: baseUrl },
-        gitlabFetch(calls),
-      ),
+      deps({ ...GITLAB_ENV, SPROUT_URL: baseUrl }, gitlabFetch(calls)),
     );
 
     expect(code).toBe(0);
@@ -126,9 +120,7 @@ describe("ci teardown image tags", () => {
 
     expect(code).toBe(0);
     expect(stdout).toEqual(["deleted 2 registry tag(s)"]);
-    expect(
-      calls.filter((call) => call.url.includes("/registry/repositories?")),
-    ).toHaveLength(1);
+    expect(calls.filter((call) => call.url.includes("/registry/repositories?"))).toHaveLength(1);
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(2);
   });
 
@@ -243,10 +235,7 @@ describe("ci teardown image tags", () => {
       if (url === "https://api.github.com/users/org") {
         return Response.json({ type: "Organization" });
       }
-      if (
-        method === "GET" &&
-        url.includes("/orgs/org/packages/container/repo/versions")
-      ) {
+      if (method === "GET" && url.includes("/orgs/org/packages/container/repo/versions")) {
         return Response.json([
           {
             id: 11,
@@ -304,10 +293,7 @@ describe("ci teardown image tags", () => {
       if (url === "https://api.github.com/users/org") {
         return Response.json({ type: "Organization" });
       }
-      if (
-        method === "GET" &&
-        url.includes("/orgs/org/packages/container/repo/versions")
-      ) {
+      if (method === "GET" && url.includes("/orgs/org/packages/container/repo/versions")) {
         return Response.json([
           { id: 11, metadata: { container: { tags: ["def456"] } } },
           { id: 12, metadata: { container: { tags: ["def456-seed"] } } },
@@ -338,15 +324,9 @@ describe("ci teardown image tags", () => {
 
     expect(code).toBe(0);
     expect(stdout).toEqual(["deleted 2 registry tag(s)"]);
+    expect(calls.filter((call) => call.url === "https://api.github.com/users/org")).toHaveLength(1);
     expect(
-      calls.filter((call) => call.url === "https://api.github.com/users/org"),
-    ).toHaveLength(1);
-    expect(
-      calls.filter(
-        (call) =>
-          call.method === "GET" &&
-          call.url.includes("/packages/container/"),
-      ),
+      calls.filter((call) => call.method === "GET" && call.url.includes("/packages/container/")),
     ).toHaveLength(1);
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(2);
   });
@@ -365,10 +345,7 @@ describe("ci teardown image tags", () => {
       if (url === "https://api.github.com/users/org") {
         return Response.json({ type: "Organization" });
       }
-      if (
-        method === "GET" &&
-        url.includes("/orgs/org/packages/container/repo/versions")
-      ) {
+      if (method === "GET" && url.includes("/orgs/org/packages/container/repo/versions")) {
         return Response.json([
           { id: 11, metadata: { container: { tags: ["def456"] } } },
           { id: 12, metadata: { container: { tags: ["def456-seed"] } } },
@@ -376,8 +353,7 @@ describe("ci teardown image tags", () => {
       }
       if (method === "DELETE") {
         return new Response(null, {
-          status:
-            headers.authorization === "Bearer delete-token" ? 403 : 204,
+          status: headers.authorization === "Bearer delete-token" ? 403 : 204,
         });
       }
       return new Response("not found", { status: 404 });
@@ -425,10 +401,7 @@ describe("ci teardown image tags", () => {
       if (url === "https://api.github.com/users/org") {
         return Response.json({ type: "Organization" });
       }
-      if (
-        method === "GET" &&
-        url.includes("/orgs/org/packages/container/repo/versions")
-      ) {
+      if (method === "GET" && url.includes("/orgs/org/packages/container/repo/versions")) {
         return Response.json([
           { id: 11, metadata: { container: { tags: ["def456"] } } },
           { id: 12, metadata: { container: { tags: ["def456-seed"] } } },

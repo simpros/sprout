@@ -1,7 +1,4 @@
-import {
-  parsePreviewContainerName,
-  toCatalogContainer,
-} from "../preview/naming.ts";
+import { parsePreviewContainerName, toCatalogContainer } from "../preview/naming.ts";
 import type {
   CatalogContainer,
   ContainerCreateSpec,
@@ -32,9 +29,7 @@ export function createFakeDockerClient(
   const pulls: string[] = [];
   const creates: ContainerCreateSpec[] = [];
   const removed: string[] = [];
-  const exposedPorts = new Map<string, number | null>(
-    Object.entries(options.exposedPorts ?? {}),
-  );
+  const exposedPorts = new Map<string, number | null>(Object.entries(options.exposedPorts ?? {}));
   const running = new Map<string, { id: string; spec: ContainerCreateSpec }>();
   const ips = new Map<string, Map<string, string>>();
   const waitResults = new Map<string, { exitCode: number } | "timeout">(

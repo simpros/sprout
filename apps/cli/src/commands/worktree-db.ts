@@ -25,14 +25,8 @@ export type WorktreeDbDeps = {
 };
 
 /** Write via temp file + rename so a crash mid-write does not truncate the target. */
-export async function writeTextFileAtomic(
-  path: string,
-  contents: string,
-): Promise<void> {
-  const tmp = join(
-    dirname(path),
-    `.sprout-env-${process.pid}-${Date.now()}.tmp`,
-  );
+export async function writeTextFileAtomic(path: string, contents: string): Promise<void> {
+  const tmp = join(dirname(path), `.sprout-env-${process.pid}-${Date.now()}.tmp`);
   await Bun.write(tmp, contents);
   await rename(tmp, path);
 }
@@ -76,12 +70,7 @@ async function runProvision(
   deps: CliDeps,
   worktreeDeps: WorktreeDbDeps,
 ): Promise<number> {
-  const flags = parseWorktreeDbFlags(tokens, [
-    "--slug",
-    "--env-file",
-    "--admin-url",
-    "--rename",
-  ]);
+  const flags = parseWorktreeDbFlags(tokens, ["--slug", "--env-file", "--admin-url", "--rename"]);
   if (!flags.ok) return fail(deps.io, flags.error);
   if (flags.value.rest.length > 0) {
     return fail(
@@ -113,19 +102,13 @@ async function runProvision(
     conn = await worktreeDeps.provision({
       adminUrl,
       worktreeKey: slug,
-      ...(existingPassword !== undefined
-        ? { password: existingPassword }
-        : {}),
+      ...(existingPassword !== undefined ? { password: existingPassword } : {}),
     });
   } catch (err) {
     return fail(deps.io, mapLibraryError(err));
   }
 
-  const body = mergeConnectionEnvFile(
-    existing,
-    connectionEnvValues(conn),
-    names,
-  );
+  const body = mergeConnectionEnvFile(existing, connectionEnvValues(conn), names);
   try {
     await worktreeDeps.writeTextFile(envFile, body);
   } catch (err) {
@@ -155,19 +138,13 @@ async function runDrop(
   const flags = parseWorktreeDbFlags(tokens, ["--slug", "--admin-url"]);
   if (!flags.ok) return fail(deps.io, flags.error);
   if (flags.value.rest.length > 0) {
-    return fail(
-      deps.io,
-      "usage: sprout worktree-db drop --slug <name> --admin-url <dsn>",
-    );
+    return fail(deps.io, "usage: sprout worktree-db drop --slug <name> --admin-url <dsn>");
   }
 
   const slug = flags.value.slug?.trim();
   const adminUrl = flags.value.adminUrl?.trim();
   if (!slug || !adminUrl) {
-    return fail(
-      deps.io,
-      "usage: sprout worktree-db drop --slug <name> --admin-url <dsn>",
-    );
+    return fail(deps.io, "usage: sprout worktree-db drop --slug <name> --admin-url <dsn>");
   }
 
   let dropped: DropWorktreeDbResult;

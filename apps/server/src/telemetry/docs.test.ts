@@ -22,10 +22,7 @@ const KEY_SETS: string[][] = [
 ];
 
 function docsSamples(): unknown[] {
-  const text = readFileSync(
-    join(import.meta.dir, "../../../../docs/telemetry.md"),
-    "utf8",
-  );
+  const text = readFileSync(join(import.meta.dir, "../../../../docs/telemetry.md"), "utf8");
   const samples: unknown[] = [];
   for (const match of text.matchAll(/```json\n([\s\S]*?)```/g)) {
     samples.push(JSON.parse(match[1]!));
@@ -51,12 +48,9 @@ describe("telemetry docs samples", () => {
       expect(Number.isNaN(Date.parse(String(event._timestamp)))).toBe(false);
       if (event.event === "deploy") {
         expect(["running", "failed"]).toContain(event.outcome as string);
-        expect([
-          "full_replace",
-          "seed_resume",
-          "sync_close",
-          "close",
-        ]).toContain(event.plan as string);
+        expect(["full_replace", "seed_resume", "sync_close", "close"]).toContain(
+          event.plan as string,
+        );
         if (event.outcome === "failed") {
           expect(typeof event.failure_class).toBe("string");
           expect("failure_family" in event).toBe(true);

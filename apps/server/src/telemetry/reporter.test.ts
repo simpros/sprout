@@ -73,8 +73,7 @@ describe("telemetry reporter", () => {
 
   test("describe names the destination host, never the credential", async () => {
     setGatewayEnv({
-      SPROUT_TELEMETRY_ENDPOINT:
-        "https://telemetry.example.com/api/o/s/_json",
+      SPROUT_TELEMETRY_ENDPOINT: "https://telemetry.example.com/api/o/s/_json",
       SPROUT_TELEMETRY_AUTH: "Basic test-value",
     });
     const { db, cleanup } = await createTestDb();
@@ -160,10 +159,10 @@ describe("telemetry reporter", () => {
   });
 
   test("off switches each yield zero requests", async () => {
-    for (const env of [
-      { SPROUT_TELEMETRY: "off" },
-      { DO_NOT_TRACK: "1" },
-    ] as Record<string, string>[]) {
+    for (const env of [{ SPROUT_TELEMETRY: "off" }, { DO_NOT_TRACK: "1" }] as Record<
+      string,
+      string
+    >[]) {
       const receiver = await startTelemetryReceiver();
       const { db, cleanup } = await createTestDb();
       const tmp = await tempTelemetryDir();
@@ -255,9 +254,7 @@ describe("telemetry reporter", () => {
       });
       expect(Date.now() - startedAt).toBeLessThan(1000);
       await waitForTelemetry(() => receiver.captured.length > 0);
-      const [event] = receiver.captured[0]?.body as Array<
-        Record<string, unknown>
-      >;
+      const [event] = receiver.captured[0]?.body as Array<Record<string, unknown>>;
       expect(event?.event).toBe("deploy");
       expect(event?.outcome).toBe("failed");
       expect(event?.failure_class).toBe("preview_app_pull_failed");

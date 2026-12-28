@@ -1,8 +1,7 @@
 import { chmod, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-const UUID_V4_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** The install identity lives next to the state database, never in it. */
 export function installIdPathFor(stateDbPath: string): string {
@@ -14,9 +13,7 @@ export function installIdPathFor(stateDbPath: string): string {
  * Never derived from hostname, machine-id, MAC, user, repo or environment.
  * Deleting the file ends the identity, so no reset command is needed.
  */
-export async function loadOrCreateInstallId(
-  stateDbPath: string,
-): Promise<string> {
+export async function loadOrCreateInstallId(stateDbPath: string): Promise<string> {
   const path = installIdPathFor(stateDbPath);
   try {
     const existing = (await Bun.file(path).text()).trim();

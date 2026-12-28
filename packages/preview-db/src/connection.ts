@@ -5,11 +5,7 @@ export function parseAdminUrl(adminUrl: string): { host: string; port: number } 
   try {
     parsed = new URL(adminUrl);
   } catch {
-    throwWorktreeInputError(
-      "invalid_admin_url",
-      adminUrl,
-      `invalid adminUrl: ${adminUrl}`,
-    );
+    throwWorktreeInputError("invalid_admin_url", adminUrl, `invalid adminUrl: ${adminUrl}`);
   }
   const host = parsed.hostname;
   if (!host) {
@@ -21,11 +17,7 @@ export function parseAdminUrl(adminUrl: string): { host: string; port: number } 
   }
   const port = parsed.port ? Number(parsed.port) : 5432;
   if (!Number.isInteger(port) || port <= 0) {
-    throwWorktreeInputError(
-      "invalid_admin_url",
-      adminUrl,
-      `invalid adminUrl port: ${adminUrl}`,
-    );
+    throwWorktreeInputError("invalid_admin_url", adminUrl, `invalid adminUrl port: ${adminUrl}`);
   }
   return { host, port };
 }

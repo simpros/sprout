@@ -1,17 +1,10 @@
 import type { AuthContext } from "../auth/middleware.ts";
 import { gateReadablePreviewRow } from "../preview/async-deploy.ts";
-import {
-  getPreviewRow,
-  type LifecycleDeps,
-  type PreviewRow,
-} from "../preview/lifecycle.ts";
+import { getPreviewRow, type LifecycleDeps, type PreviewRow } from "../preview/lifecycle.ts";
 import type { Result } from "../preview/result.ts";
 import { validatePrId } from "../preview-db/names.ts";
 
-export function resolveRepo(
-  auth: AuthContext,
-  requested: string,
-): Result<string> {
+export function resolveRepo(auth: AuthContext, requested: string): Result<string> {
   if (auth.scope === "deploy" && auth.canonicalRepoId !== requested) {
     return { ok: false, status: 403, error: "forbidden" };
   }

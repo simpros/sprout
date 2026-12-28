@@ -33,11 +33,7 @@ describe("buildDeployRequest governance forwarding", () => {
   });
 
   test("forwards off verbatim", () => {
-    const result = buildDeployRequest(
-      yaml({ ...MINIMAL_PREVIEW, ttl: "off" }),
-      IDENTITY,
-      INPUTS,
-    );
+    const result = buildDeployRequest(yaml({ ...MINIMAL_PREVIEW, ttl: "off" }), IDENTITY, INPUTS);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.ttl).toBe("off");

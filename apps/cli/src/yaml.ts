@@ -68,10 +68,7 @@ export type SproutSeed = SproutDockerfileBlock & {
   args?: string[];
 };
 
-export type ManifestEnvValue =
-  | string
-  | { generate: "stable_per_pr" }
-  | { required: true };
+export type ManifestEnvValue = string | { generate: "stable_per_pr" } | { required: true };
 
 export type SproutYaml = {
   slug: string;
@@ -94,7 +91,17 @@ export type SproutYaml = {
 };
 
 const TOP_KEYS = new Set(["slug", "preview", "health", "build", "seed", "db", "mail"]);
-const PREVIEW_KEYS = new Set(["hostname", "env", "app_env", "services", "labels", "volumes", "auth", "ttl", "idle_teardown"]);
+const PREVIEW_KEYS = new Set([
+  "hostname",
+  "env",
+  "app_env",
+  "services",
+  "labels",
+  "volumes",
+  "auth",
+  "ttl",
+  "idle_teardown",
+]);
 const HEALTH_KEYS = new Set(["path", "interval", "timeout", "expect"]);
 const SERVICE_KEYS = new Set(["name", "image", "hostname", "path", "port", "env", "labels"]);
 const DOCKERFILE_KEYS = new Set(["dockerfile"]);
@@ -120,10 +127,7 @@ function parseHostnameField(
   return { ok: true, value: raw };
 }
 
-function requireString(
-  value: unknown,
-  label: string,
-): Result<string> {
+function requireString(value: unknown, label: string): Result<string> {
   if (typeof value !== "string" || value.trim() === "") {
     return { ok: false, error: `${label} is required` };
   }
@@ -174,8 +178,7 @@ function parseAuthBlock(raw: unknown): Result<PreviewAuthSpec | undefined> {
   return { ok: true, value: parsed.value };
 }
 
-const APP_ENV_VALUE_HINT =
-  "must be a string, { generate: stable_per_pr }, or { required: true }";
+const APP_ENV_VALUE_HINT = "must be a string, { generate: stable_per_pr }, or { required: true }";
 
 function parseAppEnv(
   raw: unknown,
@@ -200,11 +203,7 @@ function parseAppEnv(
   return { ok: true, value: out };
 }
 
-function parseAppEnvValue(
-  path: string,
-  key: string,
-  value: unknown,
-): Result<ManifestEnvValue> {
+function parseAppEnvValue(path: string, key: string, value: unknown): Result<ManifestEnvValue> {
   if (typeof value === "string") {
     return { ok: true, value };
   }
@@ -275,19 +274,12 @@ function parseDockerfileBlock(
   for (const key of Object.keys(raw)) {
     if (!DOCKERFILE_KEYS.has(key)) return unknownKey(`${path}.${key}`);
   }
-  const dockerfile = parseDockerfileField(
-    raw.dockerfile,
-    path,
-    defaultDockerfile,
-  );
+  const dockerfile = parseDockerfileField(raw.dockerfile, path, defaultDockerfile);
   if (!dockerfile.ok) return dockerfile;
   return { ok: true, value: { dockerfile: dockerfile.value } };
 }
 
-function parseStringList(
-  raw: unknown,
-  path: string,
-): Result<string[] | undefined> {
+function parseStringList(raw: unknown, path: string): Result<string[] | undefined> {
   if (raw === undefined) return { ok: true, value: undefined };
   if (!Array.isArray(raw)) {
     return { ok: false, error: `${path} must be a list` };
@@ -310,11 +302,7 @@ function parseSeedBlock(raw: unknown): Result<SproutSeed | undefined> {
   for (const key of Object.keys(raw)) {
     if (!SEED_KEYS.has(key)) return unknownKey(`seed.${key}`);
   }
-  const dockerfile = parseDockerfileField(
-    raw.dockerfile,
-    "seed",
-    "Dockerfile.seed",
-  );
+  const dockerfile = parseDockerfileField(raw.dockerfile, "seed", "Dockerfile.seed");
   if (!dockerfile.ok) return dockerfile;
   const inputs = parseStringList(raw.inputs, "seed.inputs");
   if (!inputs.ok) return inputs;
@@ -337,10 +325,7 @@ function parseServicePort(raw: unknown, path: string): Result<number | undefined
   return { ok: true, value: raw };
 }
 
-function parseServiceEnv(
-  raw: unknown,
-  path: string,
-): Result<Record<string, string> | undefined> {
+function parseServiceEnv(raw: unknown, path: string): Result<Record<string, string> | undefined> {
   const parsed = parseServiceEnvMap(raw);
   if (parsed.ok) return parsed;
   switch (parsed.issue.code) {
@@ -358,19 +343,13 @@ function parseServiceEnv(
   }
 }
 
-function parseLabels(
-  raw: unknown,
-  path: string,
-): Result<PreviewLabels | undefined> {
+function parseLabels(raw: unknown, path: string): Result<PreviewLabels | undefined> {
   const parsed = parseLabelMap(raw);
   if (parsed.ok) return parsed;
   return { ok: false, error: labelIssueMessage(path, parsed.issue) };
 }
 
-function parsePreviewVolumesField(
-  raw: unknown,
-  spec?: DbSpec,
-): Result<string[]> {
+function parsePreviewVolumesField(raw: unknown, spec?: DbSpec): Result<string[]> {
   const parsed = parsePreviewVolumes(raw, spec);
   if (parsed.ok) return parsed;
   return {
@@ -392,9 +371,7 @@ function parseGovernanceField(
   return { ok: true, value: parsed.value?.raw };
 }
 
-function parseServices(
-  raw: unknown,
-): Result<SproutYamlService[] | undefined> {
+function parseServices(raw: unknown): Result<SproutYamlService[] | undefined> {
   if (raw === undefined) return { ok: true, value: undefined };
   if (!Array.isArray(raw)) {
     return { ok: false, error: "preview.services must be a list" };
@@ -437,11 +414,7 @@ function parseServices(
     if (entry.hostname !== undefined) {
       const hostname = requireString(entry.hostname, `${path}.hostname`);
       if (!hostname.ok) return hostname;
-      const parsed = parseHostnameField(
-        hostname.value,
-        `${path}.hostname`,
-        "static_or_template",
-      );
+      const parsed = parseHostnameField(hostname.value, `${path}.hostname`, "static_or_template");
       if (!parsed.ok) return parsed;
       service.hostname = parsed.value;
     }
@@ -497,11 +470,7 @@ export function parseSproutYaml(raw: string): Result<SproutYaml> {
   }
   const hostname = requireString(parsed.preview.hostname, "preview.hostname");
   if (!hostname.ok) return hostname;
-  const template = parseHostnameField(
-    hostname.value,
-    "preview.hostname",
-    "required_template",
-  );
+  const template = parseHostnameField(hostname.value, "preview.hostname", "required_template");
   if (!template.ok) return template;
 
   const db = parseDbBlock(parsed.db);
@@ -510,10 +479,7 @@ export function parseSproutYaml(raw: string): Result<SproutYaml> {
   const mail = parseMailBlock(parsed.mail);
   if (!mail.ok) return mail;
 
-  const env = parsePreviewEnv(
-    parsed.preview.env,
-    normalizeDbSpec(db.value).provider,
-  );
+  const env = parsePreviewEnv(parsed.preview.env, normalizeDbSpec(db.value).provider);
   if (!env.ok) return env;
 
   const roles = resolveDbRoles(db.value, env.value);
@@ -534,18 +500,12 @@ export function parseSproutYaml(raw: string): Result<SproutYaml> {
   if (!auth.ok) return auth;
 
   const normalizedDb = normalizeDbSpec(db.value);
-  const volumes = parsePreviewVolumesField(
-    parsed.preview.volumes,
-    normalizedDb,
-  );
+  const volumes = parsePreviewVolumesField(parsed.preview.volumes, normalizedDb);
   if (!volumes.ok) return volumes;
 
   const ttl = parseGovernanceField(parsed.preview.ttl, "preview.ttl");
   if (!ttl.ok) return ttl;
-  const idleTeardown = parseGovernanceField(
-    parsed.preview.idle_teardown,
-    "preview.idle_teardown",
-  );
+  const idleTeardown = parseGovernanceField(parsed.preview.idle_teardown, "preview.idle_teardown");
   if (!idleTeardown.ok) return idleTeardown;
 
   const build = parseDockerfileBlock(parsed.build, "build", "Dockerfile");
@@ -573,8 +533,7 @@ export function parseSproutYaml(raw: string): Result<SproutYaml> {
   if (auth.value) value.preview.auth = auth.value;
   if (volumes.value.length > 0) value.preview.volumes = volumes.value;
   if (ttl.value !== undefined) value.preview.ttl = ttl.value;
-  if (idleTeardown.value !== undefined)
-    value.preview.idle_teardown = idleTeardown.value;
+  if (idleTeardown.value !== undefined) value.preview.idle_teardown = idleTeardown.value;
   if (db.value) value.db = db.value;
   if (mail.value) value.mail = mail.value;
   if (build.value) value.build = build.value;

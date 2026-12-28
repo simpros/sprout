@@ -12,9 +12,7 @@ export function assertSafeRole(role: string): void {
 
 function roleEnsureError(role: string, err: unknown): Error {
   const detail =
-    err && typeof err === "object" && "message" in err
-      ? String(err.message)
-      : String(err);
+    err && typeof err === "object" && "message" in err ? String(err.message) : String(err);
   if (isInsufficientPrivilege(err)) {
     return new Error(
       `cannot ensure preview role "${role}": admin connection lacks CREATEROLE (or superuser) privilege: ${detail}`,
@@ -31,9 +29,7 @@ async function roleDdl(
   kind: "create" | "alter",
 ): Promise<string> {
   const template =
-    kind === "create"
-      ? "CREATE ROLE %I LOGIN PASSWORD %L"
-      : "ALTER ROLE %I LOGIN PASSWORD %L";
+    kind === "create" ? "CREATE ROLE %I LOGIN PASSWORD %L" : "ALTER ROLE %I LOGIN PASSWORD %L";
   const rows = await sql<{ stmt: string }[]>`
     SELECT format(
       ${template},

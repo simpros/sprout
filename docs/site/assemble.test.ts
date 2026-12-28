@@ -49,12 +49,8 @@ describe("publish manifest", () => {
     for (const { file } of docsPages) {
       expect(publishFiles).toContain(file);
     }
-    const docsEntries = publishFiles.filter(
-      (p) => p.startsWith("docs/") && p.endsWith(".md"),
-    );
-    expect(new Set(docsEntries)).toEqual(
-      new Set(docsPages.map((p) => p.file)),
-    );
+    const docsEntries = publishFiles.filter((p) => p.startsWith("docs/") && p.endsWith(".md"));
+    expect(new Set(docsEntries)).toEqual(new Set(docsPages.map((p) => p.file)));
     expect(publishFiles).toContain("docs/index.html");
     expect(publishFiles).toContain("llms.txt");
   });
@@ -87,10 +83,7 @@ describe("publish manifest", () => {
   });
 
   test("every publish entry retriggers the docs workflow", async () => {
-    const text = await readFile(
-      join(import.meta.dir, "../../.github/workflows/docs.yml"),
-      "utf8",
-    );
+    const text = await readFile(join(import.meta.dir, "../../.github/workflows/docs.yml"), "utf8");
     const doc = Bun.YAML.parse(text) as {
       on: { push: { paths: string[] } };
     };
@@ -131,9 +124,7 @@ describe("assembleSite", () => {
       expect((await stat(join(out, rel))).isFile()).toBe(true);
     }
     expect(published.every((p) => !isAdrPath(p))).toBe(true);
-    expect(await readFile(join(out, "index.html"), "utf8")).toBe(
-      rootRedirectHtml(),
-    );
+    expect(await readFile(join(out, "index.html"), "utf8")).toBe(rootRedirectHtml());
 
     const paths = await defaultCheckPaths(out);
     expect(paths.files.map((f) => f.path)).toContain(join(out, "index.html"));
@@ -180,10 +171,7 @@ describe("assembleSite", () => {
     expect(renderedIndex).toBe(renderDocsIndexHtml());
     // The page list links twins only; the shared footer may point at files
     // with no HTML twin (examples stay `.md` by the twin rule itself).
-    const indexBody = renderedIndex.replace(
-      /<footer id="docs">[\s\S]*?<\/footer>/,
-      "",
-    );
+    const indexBody = renderedIndex.replace(/<footer id="docs">[\s\S]*?<\/footer>/, "");
     expect(indexBody).not.toMatch(/href="[^"]*\.md"/);
     expect(await readFile(join(out, "llms.txt"), "utf8")).toBe(renderLlmsTxt());
     const renderedPage = await readFile(join(out, "docs/getting-started.html"), "utf8");
@@ -222,9 +210,7 @@ describe("assembleSite", () => {
 
     expect(published).not.toContain("orphan/stale.md");
     await expect(stat(join(out, "orphan", "stale.md"))).rejects.toThrow();
-    expect(await readFile(join(out, "index.html"), "utf8")).toBe(
-      rootRedirectHtml(),
-    );
+    expect(await readFile(join(out, "index.html"), "utf8")).toBe(rootRedirectHtml());
     const onDisk = await defaultCheckPaths(out);
     const rel = (abs: string) => abs.slice(out.length + 1);
     expect(
@@ -239,24 +225,16 @@ describe("assembleSite", () => {
 
 describe("real corpus", () => {
   test("checked-in llms.txt matches the generated index", async () => {
-    expect(await readFile(join(repoRootDir, "llms.txt"), "utf8")).toBe(
-      renderLlmsTxt(),
-    );
+    expect(await readFile(join(repoRootDir, "llms.txt"), "utf8")).toBe(renderLlmsTxt());
   });
 
   test("wrapped bullets stay in their list item and emphasis renders", async () => {
-    const herdr = await readFile(
-      join(repoRootDir, "docs/herdr-integration.md"),
-      "utf8",
-    );
+    const herdr = await readFile(join(repoRootDir, "docs/herdr-integration.md"), "utf8");
     const herdrHtml = markdownToHtmlBody(herdr);
     expect(herdrHtml).not.toMatch(/<\/ul>\s*<p>verdict/);
     expect(herdrHtml).toMatch(/<li>Round 1:[\s\S]*?verdict \+ short SHA/);
 
-    const ci = await readFile(
-      join(repoRootDir, "docs/ci-integration.md"),
-      "utf8",
-    );
+    const ci = await readFile(join(repoRootDir, "docs/ci-integration.md"), "utf8");
     const ciHtml = markdownToHtmlBody(ci);
     expect(ciHtml).toContain("<em>now</em>");
     expect(ciHtml).toContain("<em>inside</em>");
@@ -267,18 +245,10 @@ describe("real corpus", () => {
   }, 30_000);
 
   test("html view keeps the GitHub double-hyphen anchors", async () => {
-    const deploy = await readFile(
-      join(repoRootDir, "docs/operator-deploy.md"),
-      "utf8",
-    );
+    const deploy = await readFile(join(repoRootDir, "docs/operator-deploy.md"), "utf8");
     expect(markdownToHtmlBody(deploy)).toContain('id="upgrade--redeploy"');
-    const previews = await readFile(
-      join(repoRootDir, "docs/previews.md"),
-      "utf8",
-    );
-    expect(markdownToHtmlBody(previews)).toContain(
-      'id="multi-image-previews-app--services"',
-    );
+    const previews = await readFile(join(repoRootDir, "docs/previews.md"), "utf8");
+    expect(markdownToHtmlBody(previews)).toContain('id="multi-image-previews-app--services"');
   });
 });
 
@@ -305,9 +275,7 @@ describe("shared shell, code blocks, and prompt embedding", () => {
   // Escaped `<code>` bodies in document order; escaping is deterministic so
   // byte comparison needs no decoding round-trip.
   function codeBodies(html: string): string[] {
-    return [...html.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map(
-      (m) => m[1]!,
-    );
+    return [...html.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => m[1]!);
   }
 
   beforeAll(async () => {
@@ -397,10 +365,7 @@ describe("shared shell, code blocks, and prompt embedding", () => {
     // Asset hrefs derive from the page depth, never hand-set per call.
     expect(marketing).toContain('src="../../assets/sprout-mark.png"');
     expect(marketing).toContain('href="../../assets/favicon-32.png"');
-    const gettingStarted = await readFile(
-      join(out, "docs/getting-started.html"),
-      "utf8",
-    );
+    const gettingStarted = await readFile(join(out, "docs/getting-started.html"), "utf8");
     expect(gettingStarted).toContain('src="../assets/sprout-mark.png"');
     expect(gettingStarted).toContain('href="../assets/favicon-32.png"');
     // Markdown-rendered headings carry the empty anchor link (CSS draws
@@ -434,9 +399,7 @@ describe("shared shell, code blocks, and prompt embedding", () => {
         if (inner.includes('aria-label="Copy onboarding prompt"')) {
           expect(inner).toContain('<span class="codeblock-file">onboarding-prompt.md</span>');
         }
-        expect(inner).toContain(
-          '<button class="codeblock-copy" type="button"',
-        );
+        expect(inner).toContain('<button class="codeblock-copy" type="button"');
         expect(inner).toMatch(/<pre><code>[\s\S]*<\/code><\/pre>/);
       }
       const withoutFigures = withoutScript.replace(
@@ -459,27 +422,16 @@ describe("shared shell, code blocks, and prompt embedding", () => {
       expect(text).not.toContain("You are onboarding this repository");
     }
     const promptCode = (html: string): string => {
-      const bodies = codeBodies(html).filter((b) =>
-        b.startsWith("You are onboarding"),
-      );
+      const bodies = codeBodies(html).filter((b) => b.startsWith("You are onboarding"));
       expect(bodies.length).toBe(1);
       return bodies[0]!;
     };
-    const gettingStarted = await readFile(
-      join(out, "docs/getting-started.html"),
-      "utf8",
-    );
+    const gettingStarted = await readFile(join(out, "docs/getting-started.html"), "utf8");
     const marketing = await readFile(join(out, siteEntryPath), "utf8");
-    const promptPage = await readFile(
-      join(out, "docs/onboarding-prompt.html"),
-      "utf8",
-    );
+    const promptPage = await readFile(join(out, "docs/onboarding-prompt.html"), "utf8");
     expect(promptCode(gettingStarted)).toBe(promptCode(marketing));
     expect(promptCode(marketing)).toBe(promptCode(promptPage));
-    const assembledMd = await readFile(
-      join(out, "docs/getting-started.md"),
-      "utf8",
-    );
+    const assembledMd = await readFile(join(out, "docs/getting-started.md"), "utf8");
     expect(assembledMd).toContain(promptFence(prompt));
     // The fence meta round-trips the onboarding copy label, so the embedded
     // prompt and its canonical page share one accessible name.
@@ -520,9 +472,7 @@ describe("shared shell, code blocks, and prompt embedding", () => {
     expect(source).toContain("<!-- docs-onboarding-prompt -->");
     // Title and description come from the manifest, not source regexes.
     expect(html).toContain(`<title>${marketingPage.title}</title>`);
-    expect(html).toContain(
-      `<meta name="description" content="${marketingPage.description}" />`,
-    );
+    expect(html).toContain(`<meta name="description" content="${marketingPage.description}" />`);
     expect(html).not.toBe(source);
     expect(html).not.toContain("<!-- docs-onboarding-prompt -->");
     expect(html).toContain('<figure class="codeblock"');
@@ -549,7 +499,9 @@ describe("shared shell, code blocks, and prompt embedding", () => {
 
   test("leaf docs pages carry a mono breadcrumb and the front door carries none", async () => {
     const gettingStarted = await readFile(join(out, "docs/getting-started.html"), "utf8");
-    expect(gettingStarted).toContain('<p class="page-kicker">docs <span class="curs">/</span> getting-started</p>');
+    expect(gettingStarted).toContain(
+      '<p class="page-kicker">docs <span class="curs">/</span> getting-started</p>',
+    );
     expect(gettingStarted.indexOf("page-kicker")).toBeLessThan(gettingStarted.indexOf("</h1>"));
     const index = await readFile(join(out, "docs/index.html"), "utf8");
     expect(index).toContain('<p class="page-kicker">docs</p>');
@@ -561,8 +513,6 @@ describe("shared shell, code blocks, and prompt embedding", () => {
     const cli = await readFile(join(out, "docs/cli-reference.html"), "utf8");
     expect(cli).toContain('<div class="tablewrap"><table>');
     // Every table on the page sits inside exactly one scroll container.
-    expect(cli.match(/<div class="tablewrap">/g)?.length).toBe(
-      cli.match(/<table/g)?.length,
-    );
+    expect(cli.match(/<div class="tablewrap">/g)?.length).toBe(cli.match(/<table/g)?.length);
   });
 });

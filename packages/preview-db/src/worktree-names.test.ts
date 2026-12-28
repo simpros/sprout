@@ -39,9 +39,7 @@ describe("assertWorktreeObjectName", () => {
   test("accepts sprout_wt_ names only", () => {
     expect(() => assertWorktreeObjectName("sprout_wt_widgets")).not.toThrow();
     expect(() => assertWorktreeObjectName("postgres")).toThrow(/non-worktree/);
-    expect(() => assertWorktreeObjectName("sprout_widgets_pr1")).toThrow(
-      /non-worktree/,
-    );
+    expect(() => assertWorktreeObjectName("sprout_widgets_pr1")).toThrow(/non-worktree/);
     expect(() => assertWorktreeObjectName("sprout_wt_")).toThrow(/non-worktree/);
     expect(isWorktreeObjectName("sprout_preview")).toBe(false);
   });

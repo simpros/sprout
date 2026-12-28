@@ -16,11 +16,7 @@ import type {
 import { renderHtml } from "@tanstack/markdown/html";
 import { collectMarkdownHeadings } from "@tanstack/markdown/extensions/headings";
 import { dirname, relative, resolve } from "node:path/posix";
-import {
-  codeBlockExtension,
-  isPromptFence,
-  PROMPT_FENCE_META,
-} from "./codeblock.ts";
+import { codeBlockExtension, isPromptFence, PROMPT_FENCE_META } from "./codeblock.ts";
 
 // GitHub's anchor rule: lowercase, drop everything but letters/numbers/marks,
 // `_`, `-`, and spaces, then spaces become hyphens. Punctuation between
@@ -180,10 +176,7 @@ export function splitHref(href: string): {
 } {
   const query = href.indexOf("?");
   const hash = href.indexOf("#");
-  const end = Math.min(
-    query === -1 ? href.length : query,
-    hash === -1 ? href.length : hash,
-  );
+  const end = Math.min(query === -1 ? href.length : query, hash === -1 ? href.length : hash);
   return {
     path: href.slice(0, end),
     suffix: href.slice(end),
@@ -214,10 +207,7 @@ export function rewritePageLinks(
     if (isExternalHref(href)) return whole;
     const { path, suffix } = splitHref(href);
     if (!path.endsWith(".md")) return whole;
-    const rel = relative(
-      "/",
-      resolve("/", dir, path).replace(/\.md$/, ".html"),
-    );
+    const rel = relative("/", resolve("/", dir, path).replace(/\.md$/, ".html"));
     if (!renderedHtmlPages.has(rel)) return whole;
     return `href="${path.slice(0, -3)}.html${suffix}"`;
   });

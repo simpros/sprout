@@ -28,12 +28,7 @@ export function normalizeGitRemoteUrl(remote: string): string | null {
 }
 
 function positiveInt(raw: unknown): number | null {
-  const n =
-    typeof raw === "number"
-      ? raw
-      : typeof raw === "string"
-        ? Number(raw)
-        : NaN;
+  const n = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
   if (!Number.isInteger(n) || n <= 0) return null;
   return n;
 }
@@ -47,10 +42,7 @@ export function githubRepoUrl(slug: string): string {
 }
 
 /** Forge-scoped repo URL from CI env (no git-remote fallback). */
-export function resolveRepoForForge(
-  forge: Forge,
-  env: NodeJS.ProcessEnv,
-): Result<string> {
+export function resolveRepoForForge(forge: Forge, env: NodeJS.ProcessEnv): Result<string> {
   if (forge === "gitlab") {
     const gitlab = env.CI_PROJECT_URL?.trim();
     if (gitlab) {
@@ -93,33 +85,25 @@ export function resolveCanonicalRepoId(input: {
 
   return {
     ok: false,
-    error:
-      "cannot derive canonical repo id (set GITHUB_REPOSITORY, CI_PROJECT_URL, or git remote)",
+    error: "cannot derive canonical repo id (set GITHUB_REPOSITORY, CI_PROJECT_URL, or git remote)",
   };
 }
 
-function pullRequestRecord(
-  eventPayload: unknown,
-): Record<string, unknown> | null {
+function pullRequestRecord(eventPayload: unknown): Record<string, unknown> | null {
   if (typeof eventPayload !== "object" || eventPayload === null) return null;
   const pullRequest = (eventPayload as { pull_request?: unknown }).pull_request;
   if (typeof pullRequest !== "object" || pullRequest === null) return null;
   return pullRequest as Record<string, unknown>;
 }
 
-function readGithubPrId(
-  env: NodeJS.ProcessEnv,
-  eventPayload?: unknown,
-): number | null {
+function readGithubPrId(env: NodeJS.ProcessEnv, eventPayload?: unknown): number | null {
   const pullRequest = pullRequestRecord(eventPayload);
   if (pullRequest) {
     const fromPr = positiveInt(pullRequest.number);
     if (fromPr !== null) return fromPr;
   }
   if (typeof eventPayload === "object" && eventPayload !== null) {
-    const fromNumber = positiveInt(
-      (eventPayload as Record<string, unknown>).number,
-    );
+    const fromNumber = positiveInt((eventPayload as Record<string, unknown>).number);
     if (fromNumber !== null) return fromNumber;
   }
 
@@ -167,8 +151,7 @@ export function resolvePrIdAny(input: {
   if (gitlab !== null) return { ok: true, value: gitlab };
   return {
     ok: false,
-    error:
-      "cannot derive pr id (GitHub pull_request event, GITHUB_REF, or CI_MERGE_REQUEST_IID)",
+    error: "cannot derive pr id (GitHub pull_request event, GITHUB_REF, or CI_MERGE_REQUEST_IID)",
   };
 }
 
@@ -176,17 +159,12 @@ export function commitShaEnvVar(forge: Forge): "CI_COMMIT_SHA" | "GITHUB_SHA" {
   return forge === "gitlab" ? "CI_COMMIT_SHA" : "GITHUB_SHA";
 }
 
-export function resolveCommitSha(
-  env: NodeJS.ProcessEnv,
-  forge: Forge,
-): string | undefined {
+export function resolveCommitSha(env: NodeJS.ProcessEnv, forge: Forge): string | undefined {
   return env[commitShaEnvVar(forge)]?.trim() || undefined;
 }
 
 /** The head SHA survives a merged pull_request closed event; GITHUB_SHA does not. */
-export function resolvePullRequestHeadSha(
-  eventPayload: unknown,
-): string | undefined {
+export function resolvePullRequestHeadSha(eventPayload: unknown): string | undefined {
   const pullRequest = pullRequestRecord(eventPayload);
   if (!pullRequest) return undefined;
   const head = pullRequest.head;

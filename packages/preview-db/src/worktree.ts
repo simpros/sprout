@@ -1,10 +1,6 @@
 import { SQL } from "bun";
 import { dropDatabase, ensureDatabase } from "./catalog.ts";
-import {
-  connectionUrl,
-  parseAdminUrl,
-  randomPassword,
-} from "./connection.ts";
+import { connectionUrl, parseAdminUrl, randomPassword } from "./connection.ts";
 import { ensureLoginRole } from "./ensure-role.ts";
 import { throwWorktreeInputError } from "./errors.ts";
 import {

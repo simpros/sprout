@@ -16,9 +16,7 @@ export type PostgresPreviewDbOptions = {
   previewPassword: string;
 };
 
-export function createPostgresPreviewDb(
-  options: PostgresPreviewDbOptions,
-): PreviewDb {
+export function createPostgresPreviewDb(options: PostgresPreviewDbOptions): PreviewDb {
   assertSafeRole(options.previewRole);
   const sql = new SQL(options.url);
   const previewRole = options.previewRole;

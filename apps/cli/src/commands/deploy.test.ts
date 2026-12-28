@@ -26,9 +26,7 @@ afterEach(() => {
   stderr = [];
 });
 
-function startGateway(
-  handler: (req: Request, url: URL) => Response | Promise<Response>,
-) {
+function startGateway(handler: (req: Request, url: URL) => Response | Promise<Response>) {
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -45,9 +43,7 @@ async function withWorkspace(yaml: string): Promise<string> {
   return dir;
 }
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? process.cwd(),
     readTextFile: overrides.readTextFile ?? (async () => null),
@@ -132,17 +128,11 @@ describe("sprout deploy async poll", () => {
       captured.push({
         method: req.method,
         path: url.pathname,
-        body:
-          req.method === "POST"
-            ? await req.json()
-            : Object.fromEntries(url.searchParams),
+        body: req.method === "POST" ? await req.json() : Object.fromEntries(url.searchParams),
         authorization: req.headers.get("authorization"),
       });
       if (url.pathname === "/v1/deploy") {
-        return Response.json(
-          { ...SNAPSHOT_BASE, status: "starting" },
-          { status: 202 },
-        );
+        return Response.json({ ...SNAPSHOT_BASE, status: "starting" }, { status: 202 });
       }
       polls += 1;
       if (polls < 2) {
@@ -176,9 +166,7 @@ describe("sprout deploy async poll", () => {
     );
 
     expect(code).toBe(0);
-    expect(stdout).toEqual([
-      "preview_url=https://pr-42.myapp.preview.example.com",
-    ]);
+    expect(stdout).toEqual(["preview_url=https://pr-42.myapp.preview.example.com"]);
     expect(captured.map((c) => `${c.method} ${c.path}`)).toEqual([
       "POST /v1/deploy",
       "GET /v1/preview",
@@ -190,10 +178,7 @@ describe("sprout deploy async poll", () => {
     let polls = 0;
     const baseUrl = startGateway(async (req, url) => {
       if (url.pathname === "/v1/deploy") {
-        return Response.json(
-          { ...SNAPSHOT_BASE, status: "provisioning" },
-          { status: 202 },
-        );
+        return Response.json({ ...SNAPSHOT_BASE, status: "provisioning" }, { status: 202 });
       }
       polls += 1;
       if (polls === 1) {
@@ -233,10 +218,7 @@ describe("sprout deploy async poll", () => {
     let polls = 0;
     const baseUrl = startGateway(async (req, url) => {
       if (url.pathname === "/v1/deploy") {
-        return Response.json(
-          { ...SNAPSHOT_BASE, status: "seeding" },
-          { status: 202 },
-        );
+        return Response.json({ ...SNAPSHOT_BASE, status: "seeding" }, { status: 202 });
       }
       polls += 1;
       if (polls < 2) {
@@ -271,18 +253,13 @@ describe("sprout deploy async poll", () => {
 
     expect(code).toBe(0);
     expect(stderr).toEqual([]);
-    expect(stdout).toEqual([
-      "preview_url=https://pr-42.myapp.preview.example.com",
-    ]);
+    expect(stdout).toEqual(["preview_url=https://pr-42.myapp.preview.example.com"]);
   });
 
   test("exits preview_failed when poll returns bare failed", async () => {
     const baseUrl = startGateway(async (_req, url) => {
       if (url.pathname === "/v1/deploy") {
-        return Response.json(
-          { ...SNAPSHOT_BASE, status: "provisioning" },
-          { status: 202 },
-        );
+        return Response.json({ ...SNAPSHOT_BASE, status: "provisioning" }, { status: 202 });
       }
       return Response.json({ ...SNAPSHOT_BASE, status: "failed" });
     });
@@ -506,14 +483,7 @@ preview:
   hostname: "pr-{pr_id}.example.com"
 `);
     const code = await runCli(
-      [
-        "deploy",
-        "-i",
-        "app:1",
-        "--clear-services",
-        "--service",
-        "api=img:1",
-      ],
+      ["deploy", "-i", "app:1", "--clear-services", "--service", "api=img:1"],
       deps({
         cwd,
         env: {
@@ -526,9 +496,7 @@ preview:
       }),
     );
     expect(code).toBe(1);
-    expect(stderr[0]).toContain(
-      "--clear-services cannot be combined with --service",
-    );
+    expect(stderr[0]).toContain("--clear-services cannot be combined with --service");
   });
 
   test("deploy fails stable_per_pr without SPROUT_TOKEN (admin fallback insufficient)", async () => {
@@ -602,9 +570,7 @@ db:
       }),
     );
     expect(seedCode).toBe(1);
-    expect(stderr[0]).toBe(
-      "seed requires db.provider postgres or sqlite (db.provider is none)",
-    );
+    expect(stderr[0]).toBe("seed requires db.provider postgres or sqlite (db.provider is none)");
     expect(captured).toEqual([]);
   });
 });

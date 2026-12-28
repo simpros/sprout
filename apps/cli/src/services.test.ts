@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  mergeServices,
-  parseServiceFlag,
-  resolveServiceImages,
-} from "./services.ts";
+import { mergeServices, parseServiceFlag, resolveServiceImages } from "./services.ts";
 import type { AppEnvResolveContext } from "./app-env-values.ts";
 
 const ctx: AppEnvResolveContext = {
@@ -71,10 +67,7 @@ describe("mergeServices", () => {
   });
 
   test("rejects more than MAX_SERVICES", () => {
-    const flags = Array.from(
-      { length: 9 },
-      (_, i) => `svc${i}=img:${i}`,
-    );
+    const flags = Array.from({ length: 9 }, (_, i) => `svc${i}=img:${i}`);
     expect(mergeServices(undefined, flags)).toEqual({
       ok: false,
       error: "at most 8 services",
@@ -135,16 +128,18 @@ describe("resolveServiceImages", () => {
     ).toEqual({
       ok: true,
       value: [
-        { name: "landing", image: "ghcr.io/org/landing:landing-pr-9.example.com", hostname: "landing-pr-9.example.com" },
+        {
+          name: "landing",
+          image: "ghcr.io/org/landing:landing-pr-9.example.com",
+          hostname: "landing-pr-9.example.com",
+        },
         { name: "plain", image: "ghcr.io/org/plain:pr-9.example.com" },
       ],
     });
   });
 
   test("literal refs stay byte-identical", () => {
-    expect(
-      resolveServiceImages([{ name: "api", image: "ghcr.io/org/api:1.2.3" }], ctx),
-    ).toEqual({
+    expect(resolveServiceImages([{ name: "api", image: "ghcr.io/org/api:1.2.3" }], ctx)).toEqual({
       ok: true,
       value: [{ name: "api", image: "ghcr.io/org/api:1.2.3" }],
     });
@@ -167,14 +162,13 @@ describe("resolveServiceImages", () => {
 
   test("missing SHA fails with the service index", () => {
     expect(
-      resolveServiceImages(
-        [{ name: "landing", image: "ghcr.io/org/landing:{commit_sha}" }],
-        { ...ctx, commitSha: undefined },
-      ),
+      resolveServiceImages([{ name: "landing", image: "ghcr.io/org/landing:{commit_sha}" }], {
+        ...ctx,
+        commitSha: undefined,
+      }),
     ).toEqual({
       ok: false,
-      error:
-        "preview.services[0].image: {commit_sha} requires GITHUB_SHA or CI_COMMIT_SHA",
+      error: "preview.services[0].image: {commit_sha} requires GITHUB_SHA or CI_COMMIT_SHA",
     });
   });
 });

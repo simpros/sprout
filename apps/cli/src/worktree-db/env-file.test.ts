@@ -27,13 +27,7 @@ describe("mergeConnectionEnvFile", () => {
   });
 
   test("rewrites managed keys and preserves others", () => {
-    const existing = [
-      "FOO=bar",
-      "PGHOST=old",
-      "# keep",
-      "DATABASE_URL=old-url",
-      "",
-    ].join("\n");
+    const existing = ["FOO=bar", "PGHOST=old", "# keep", "DATABASE_URL=old-url", ""].join("\n");
     const out = mergeConnectionEnvFile(existing, values);
     expect(out).toContain("FOO=bar\n");
     expect(out).toContain("# keep\n");
@@ -57,9 +51,7 @@ describe("mergeConnectionEnvFile", () => {
 
 describe("parseEnvRenames", () => {
   test("parses LOGICAL=NAME pairs using canonical PG* + DATABASE_URL", () => {
-    expect(
-      parseEnvRenames(["DATABASE_URL=APP_URL", "PGHOST=HOST"]),
-    ).toEqual({
+    expect(parseEnvRenames(["DATABASE_URL=APP_URL", "PGHOST=HOST"])).toEqual({
       ok: true,
       value: { DATABASE_URL: "APP_URL", PGHOST: "HOST" },
     });
@@ -88,9 +80,7 @@ describe("parseEnvRenames", () => {
 
 describe("readEnvFileValue", () => {
   test("reads first matching key", () => {
-    expect(readEnvFileValue("PGPASSWORD=secret\nFOO=1\n", "PGPASSWORD")).toBe(
-      "secret",
-    );
+    expect(readEnvFileValue("PGPASSWORD=secret\nFOO=1\n", "PGPASSWORD")).toBe("secret");
     expect(readEnvFileValue(null, "PGPASSWORD")).toBeUndefined();
   });
 });

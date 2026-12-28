@@ -21,19 +21,13 @@ export function canonicalizeRegistryHost(host: string): string {
   h = h.replace(/^https?:\/\//, "");
   const slash = h.indexOf("/");
   if (slash !== -1) h = h.slice(0, slash);
-  if (
-    h === "docker.io" ||
-    h === "index.docker.io" ||
-    h === "registry-1.docker.io"
-  ) {
+  if (h === "docker.io" || h === "index.docker.io" || h === "registry-1.docker.io") {
     return "docker.io";
   }
   return h;
 }
 
-export function parseRegistryAuthsJson(
-  raw: string,
-): ReadonlyMap<string, RegistryCredential> {
+export function parseRegistryAuthsJson(raw: string): ReadonlyMap<string, RegistryCredential> {
   const trimmed = raw.trim();
   if (trimmed === "") return new Map();
 
@@ -51,14 +45,10 @@ export function parseRegistryAuthsJson(
 
   const out = new Map<string, RegistryCredential>();
   const rawKeyByHost = new Map<string, string>();
-  for (const [hostRaw, entry] of Object.entries(
-    parsed as Record<string, unknown>,
-  )) {
+  for (const [hostRaw, entry] of Object.entries(parsed as Record<string, unknown>)) {
     const host = canonicalizeRegistryHost(hostRaw);
     if (host === "") {
-      throw new Error(
-        "Invalid SPROUT_REGISTRY_AUTHS_JSON: registry host keys must be non-empty",
-      );
+      throw new Error("Invalid SPROUT_REGISTRY_AUTHS_JSON: registry host keys must be non-empty");
     }
     const priorRaw = rawKeyByHost.get(host);
     if (priorRaw !== undefined) {
@@ -72,8 +62,7 @@ export function parseRegistryAuthsJson(
       );
     }
     const row = entry as Record<string, unknown>;
-    const username =
-      typeof row.username === "string" ? row.username : null;
+    const username = typeof row.username === "string" ? row.username : null;
     const password = typeof row.password === "string" ? row.password : null;
     if (username === null || password === null) {
       throw new Error(
@@ -97,9 +86,7 @@ export function buildRegistryPullAuth(input: {
   legacyPassword: string;
 }): RegistryPullAuth {
   if (input.legacyPassword !== "" && input.legacyUser === "") {
-    throw new Error(
-      "SPROUT_REGISTRY_PASSWORD is set but SPROUT_REGISTRY_USER is empty",
-    );
+    throw new Error("SPROUT_REGISTRY_PASSWORD is set but SPROUT_REGISTRY_USER is empty");
   }
   const byHost = parseRegistryAuthsJson(input.authsJson);
   return {
@@ -128,11 +115,7 @@ export function registryHostFromImageRef(image: string): string {
   const name = imageNameWithoutTagOrDigest(image);
   const slash = name.indexOf("/");
   const first = slash === -1 ? name : name.slice(0, slash);
-  if (
-    first.includes(".") ||
-    first.includes(":") ||
-    first.toLowerCase() === "localhost"
-  ) {
+  if (first.includes(".") || first.includes(":") || first.toLowerCase() === "localhost") {
     return canonicalizeRegistryHost(first);
   }
   return "docker.io";
@@ -163,10 +146,7 @@ export function encodeRegistryAuthHeader(auth: RegistryAuthConfig): string {
   return Buffer.from(JSON.stringify(auth)).toString("base64");
 }
 
-export function xRegistryAuthHeader(
-  image: string,
-  store: RegistryPullAuth,
-): string | undefined {
+export function xRegistryAuthHeader(image: string, store: RegistryPullAuth): string | undefined {
   const auth = resolveRegistryAuth(image, store);
   return auth ? encodeRegistryAuthHeader(auth) : undefined;
 }

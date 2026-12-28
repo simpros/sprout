@@ -31,14 +31,12 @@ export async function pollHealth(
     let url: string | null = null;
     try {
       url = await resolveUrl();
-    } catch {
-    }
+    } catch {}
     if (url) {
       try {
         const status = await probe.getStatus(url);
         if (status === spec.expectStatus) return "ok";
-      } catch {
-      }
+      } catch {}
     }
     if (clock.now() >= deadline) return "timeout";
     await clock.sleep(spec.intervalMs);

@@ -7,9 +7,7 @@ export type PreviewDataVolumes = {
   removeDataVolumes: (slug: string, prId: number) => Promise<void>;
 };
 
-export function bindPreviewDataVolumes(
-  docker: PreviewDocker,
-): PreviewDataVolumes {
+export function bindPreviewDataVolumes(docker: PreviewDocker): PreviewDataVolumes {
   async function listDataVolumes(): Promise<DataVolumeRef[]> {
     const out: DataVolumeRef[] = [];
     for (const name of await docker.listVolumes()) {

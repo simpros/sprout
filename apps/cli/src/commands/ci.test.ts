@@ -15,9 +15,7 @@ preview:
   hostname: "pr-{pr_id}.example.com"
 `;
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? "/",
     readTextFile:

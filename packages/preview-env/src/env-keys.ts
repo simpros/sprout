@@ -1,13 +1,7 @@
 import { ENV_TARGET_RE } from "./services.ts";
 import type { DbProvider } from "./db.ts";
 
-export const OWNER_ENV_KEYS = [
-  "PGHOST",
-  "PGPORT",
-  "PGUSER",
-  "PGPASSWORD",
-  "PGDATABASE",
-] as const;
+export const OWNER_ENV_KEYS = ["PGHOST", "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE"] as const;
 
 export const COMPANION_ENV_KEYS = ["PGAPPUSER", "PGAPPPASSWORD"] as const;
 
@@ -113,9 +107,7 @@ export function previewEnvIssueMessage(
 
 export function parsePreviewEnvMap(
   raw: Record<string, unknown> | undefined,
-):
-  | { ok: true; value: PreviewEnvMap | undefined }
-  | { ok: false; issue: PreviewEnvIssue } {
+): { ok: true; value: PreviewEnvMap | undefined } | { ok: false; issue: PreviewEnvIssue } {
   if (raw === undefined) return { ok: true, value: undefined };
   const entries = Object.entries(raw);
   if (entries.length === 0) return { ok: true, value: undefined };

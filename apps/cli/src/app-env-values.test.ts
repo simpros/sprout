@@ -73,16 +73,8 @@ describe("resolveAppEnvValues", () => {
   });
 
   test("stable_per_pr differs by env key and pr id", () => {
-    const a = resolveAppEnvValues(
-      { SECRET_A: { generate: "stable_per_pr" } },
-      ctx,
-      APP_PREFIX,
-    );
-    const b = resolveAppEnvValues(
-      { SECRET_B: { generate: "stable_per_pr" } },
-      ctx,
-      APP_PREFIX,
-    );
+    const a = resolveAppEnvValues({ SECRET_A: { generate: "stable_per_pr" } }, ctx, APP_PREFIX);
+    const b = resolveAppEnvValues({ SECRET_B: { generate: "stable_per_pr" } }, ctx, APP_PREFIX);
     const otherPr = resolveAppEnvValues(
       { SECRET_A: { generate: "stable_per_pr" } },
       { ...ctx, prId: 99 },
@@ -117,19 +109,12 @@ describe("resolveAppEnvValues", () => {
       ),
     ).toEqual({
       ok: false,
-      error:
-        "seed.env.SEED_SECRET: SPROUT_TOKEN required for generate: stable_per_pr",
+      error: "seed.env.SEED_SECRET: SPROUT_TOKEN required for generate: stable_per_pr",
     });
   });
 
   test("only required entries → no values, keys listed", () => {
-    expect(
-      resolveAppEnvValues(
-        { STRIPE_API_KEY: { required: true } },
-        ctx,
-        APP_PREFIX,
-      ),
-    ).toEqual({
+    expect(resolveAppEnvValues({ STRIPE_API_KEY: { required: true } }, ctx, APP_PREFIX)).toEqual({
       ok: true,
       value: { values: undefined, requiredKeys: ["STRIPE_API_KEY"] },
     });
@@ -170,9 +155,7 @@ describe("expandAppEnvValue", () => {
   });
 
   test("missing commit_sha when placeholder used", () => {
-    expect(
-      expandAppEnvValue("sha-{commit_sha}", { ...ctx, commitSha: undefined }),
-    ).toEqual({
+    expect(expandAppEnvValue("sha-{commit_sha}", { ...ctx, commitSha: undefined })).toEqual({
       ok: false,
       error: "{commit_sha} requires GITHUB_SHA or CI_COMMIT_SHA",
     });

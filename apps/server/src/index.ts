@@ -80,6 +80,4 @@ startServer({
   ...(traces.plugin ? { tracesPlugin: traces.plugin } : {}),
 });
 startGatewaySweep({ config, db, previewDb, app, dataVolumes });
-console.log(
-  `sweep scheduled (${config.sweepCron}): first pass on the next boundary`,
-);
+console.log(`sweep scheduled (${config.sweepCron}): first pass on the next boundary`);

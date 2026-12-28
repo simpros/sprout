@@ -1,18 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import {
-  deriveRestrictedPassword,
-  companionRoleName,
-} from "@sprout/preview-db";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { deriveRestrictedPassword, companionRoleName } from "@sprout/preview-db";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import { previews } from "../infrastructure/db/schema.ts";
-import {
-  createFakePreviewDb,
-  type FakePreviewDb,
-} from "../preview-db/fake.ts";
+import { createFakePreviewDb, type FakePreviewDb } from "../preview-db/fake.ts";
 import {
   bearer,
   createTestApp,
@@ -88,9 +79,7 @@ describe("POST /v1/deploy connection env remap", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row).toMatchObject({
       slug: "myapp",
@@ -101,10 +90,7 @@ describe("POST /v1/deploy connection env remap", () => {
 
   test("rejects invalid env remap on deploy body", async () => {
     const { deployToken } = await setup();
-    const unknown = await postDeploy(
-      deployToken,
-      deployBody({ env: { REDIS_URL: "REDIS_URL" } }),
-    );
+    const unknown = await postDeploy(deployToken, deployBody({ env: { REDIS_URL: "REDIS_URL" } }));
     expect(unknown.settleStatus).toBe(422);
     expect(unknown.body).toEqual({ error: "unknown_env_key" });
 
@@ -131,10 +117,7 @@ describe("POST /v1/deploy connection env remap", () => {
       detail: "preview.env.PGHOST requires db.provider postgres",
     });
 
-    const invalidDb = await postDeploy(
-      deployToken,
-      deployBody({ db: { provider: "mysql" } }),
-    );
+    const invalidDb = await postDeploy(deployToken, deployBody({ db: { provider: "mysql" } }));
     expect(invalidDb.settleStatus).toBe(422);
     expect(invalidDb.body).toEqual({
       error: "invalid_db",
@@ -150,10 +133,7 @@ describe("POST /v1/deploy connection env remap", () => {
     expect(collision.settleStatus).toBe(422);
     expect(collision.body).toEqual({ error: "env_target_collision" });
 
-    const invalid = await postDeploy(
-      deployToken,
-      deployBody({ env: { PGHOST: "bad-name" } }),
-    );
+    const invalid = await postDeploy(deployToken, deployBody({ env: { PGHOST: "bad-name" } }));
     expect(invalid.settleStatus).toBe(422);
     expect(invalid.body).toEqual({ error: "invalid_env_target" });
 
@@ -213,19 +193,14 @@ describe("POST /v1/deploy app_env", () => {
     const [row] = await testApp!.db
       .select()
       .from(previews)
-      .where(
-        and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)),
-      )
+      .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
     expect(row).toMatchObject({ status: "running", slug: "myapp" });
   });
 
   test("rejects invalid and oversized app_env", async () => {
     const { deployToken } = await setup();
-    const invalid = await postDeploy(
-      deployToken,
-      deployBody({ app_env: ["=novalue", "OK=1"] }),
-    );
+    const invalid = await postDeploy(deployToken, deployBody({ app_env: ["=novalue", "OK=1"] }));
     expect(invalid.settleStatus).toBe(422);
     expect(invalid.body).toEqual({ error: "invalid_app_env" });
 
@@ -320,10 +295,7 @@ describe("POST /v1/deploy db.roles", () => {
       detail: 'db.roles requires db.provider postgres (got "none")',
     });
 
-    const invalid = await postDeploy(
-      deployToken,
-      deployBody({ db: { roles: "triple" } }),
-    );
+    const invalid = await postDeploy(deployToken, deployBody({ db: { roles: "triple" } }));
     expect(invalid.settleStatus).toBe(422);
     expect(invalid.body).toEqual({
       error: "invalid_db",
@@ -374,9 +346,7 @@ describe("POST /v1/deploy db.roles", () => {
       }),
     );
     expect(dual.settleStatus).toBe(200);
-    const dualSvc = fakeDocker!.creates.find((c) =>
-      c.name.endsWith("-svc-api"),
-    )!;
+    const dualSvc = fakeDocker!.creates.find((c) => c.name.endsWith("-svc-api"))!;
     expect(dualSvc.env).toContain(`PGAPPUSER=${companionRoleName(DB)!}`);
     expect(dualSvc.env).toContain(
       `PGAPPPASSWORD=${deriveRestrictedPassword("preview-secret", DB)}`,

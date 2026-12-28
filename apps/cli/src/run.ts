@@ -49,10 +49,7 @@ const COMMANDS: Record<string, Command> = {
   },
 };
 
-export async function runCli(
-  argv: string[],
-  deps: CliDeps,
-): Promise<number> {
+export async function runCli(argv: string[], deps: CliDeps): Promise<number> {
   const [name = "", ...tokens] = argv;
   if (!name) {
     return fail(
@@ -80,10 +77,7 @@ export async function runCli(
   return command.run(tokens, ctx.value);
 }
 
-export function createDefaultClient(
-  baseUrl: string,
-  token: string,
-): ApiClient {
+export function createDefaultClient(baseUrl: string, token: string): ApiClient {
   return createApiClient(baseUrl, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });

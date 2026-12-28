@@ -100,10 +100,7 @@ const FLAG_DEFS = [
 
 type FlagName = (typeof FLAG_DEFS)[number]["flag"];
 
-export function parseFlags(
-  tokens: string[],
-  allowed: readonly FlagName[],
-): Result<FlagBag> {
+export function parseFlags(tokens: string[], allowed: readonly FlagName[]): Result<FlagBag> {
   const emptyBag: FlagBag = {
     seedEnv: [],
     seedEnvFile: [],

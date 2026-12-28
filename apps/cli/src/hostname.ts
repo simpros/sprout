@@ -5,8 +5,7 @@ export function hostnameIssueMessage(
   issue: HostnameIssue,
   opts?: { prId?: number },
 ): string {
-  const prSuffix =
-    opts?.prId !== undefined ? ` (pr ${opts.prId})` : "";
+  const prSuffix = opts?.prId !== undefined ? ` (pr ${opts.prId})` : "";
   switch (issue.code) {
     case "hostname_template_missing_placeholder":
       return `${label} must contain {pr_id}${prSuffix}`;

@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import {
-  createFakeDockerClient,
-  type FakeDockerClient,
-} from "../docker/fake.ts";
+import { createFakeDockerClient, type FakeDockerClient } from "../docker/fake.ts";
 import {
   bearer,
   createTestApp,
@@ -57,7 +54,11 @@ async function getAccess(
       headers: bearer(token),
     }),
   );
-  return { status: res.status, body: (await res.json()) as Record<string, unknown>, headers: res.headers };
+  return {
+    status: res.status,
+    body: (await res.json()) as Record<string, unknown>,
+    headers: res.headers,
+  };
 }
 
 async function postRevoke(token: string) {
@@ -105,11 +106,7 @@ function basicHeader(user: string, password: string): string {
 describe("preview.auth deploy gate", () => {
   test("link on a gateway without the capability fails the deploy", async () => {
     const { deployToken } = await setup(false);
-    const res = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "link" }),
-    );
+    const res = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
     expect(res.settleStatus).toBe(500);
     expect(res.body).toEqual({
       error: "preview_auth_not_configured",
@@ -119,11 +116,7 @@ describe("preview.auth deploy gate", () => {
 
   test("unknown modes fail with a named error", async () => {
     const { deployToken } = await setup(true);
-    const res = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "oidc" }),
-    );
+    const res = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "oidc" }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toEqual({
       error: "invalid_auth",
@@ -137,8 +130,7 @@ describe("preview.auth deploy gate", () => {
     expect(res.outcome).toBe("ready");
     expect(fakeDocker!.creates[0]!.labels).toEqual({
       "traefik.enable": "true",
-      "traefik.http.routers.sprout-myapp-pr-42.rule":
-        "Host(`pr-42.myapp.preview.example.com`)",
+      "traefik.http.routers.sprout-myapp-pr-42.rule": "Host(`pr-42.myapp.preview.example.com`)",
       "traefik.http.services.sprout-myapp-pr-42.loadbalancer.server.port": "3000",
     });
   });
@@ -147,18 +139,13 @@ describe("preview.auth deploy gate", () => {
 describe("preview.auth basic", () => {
   test("anonymous is 401, the documented credential is 200, and it survives redeploys", async () => {
     const { deployToken } = await setup(true);
-    const first = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "basic" }),
-    );
+    const first = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "basic" }));
     expect(first.outcome).toBe("ready");
     const labels = fakeDocker!.creates[0]!.labels as Record<string, string>;
-    expect(
-      labels["traefik.http.routers.sprout-myapp-pr-42.middlewares"],
-    ).toBe("sprout-myapp-pr-42-auth");
-    const users =
-      labels["traefik.http.middlewares.sprout-myapp-pr-42-auth.basicauth.users"];
+    expect(labels["traefik.http.routers.sprout-myapp-pr-42.middlewares"]).toBe(
+      "sprout-myapp-pr-42-auth",
+    );
+    const users = labels["traefik.http.middlewares.sprout-myapp-pr-42-auth.basicauth.users"];
     expect(users?.startsWith("sprout:$2y$")).toBe(true);
 
     const access = await getAccess(deployToken, {});
@@ -183,11 +170,7 @@ describe("preview.auth basic", () => {
     expect(wrong.status).toBe(401);
     expect(wrong.body).toMatchObject({ reason: "basic_rejected" });
 
-    const second = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "basic" }),
-    );
+    const second = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "basic" }));
     expect(second.outcome).toBe("ready");
     const again = await getAccess(deployToken, {});
     expect(again.body.password).toBe(password);
@@ -197,22 +180,17 @@ describe("preview.auth basic", () => {
 describe("preview.auth link", () => {
   test("fresh links set a host-scoped cookie; revoke kills them with no redeploy", async () => {
     const { deployToken } = await setup(true);
-    const deployed = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "link" }),
-    );
+    const deployed = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
     expect(deployed.outcome).toBe("ready");
     const labels = fakeDocker!.creates[0]!.labels as Record<string, string>;
-    expect(
-      labels["traefik.http.middlewares.sprout-myapp-pr-42-auth.forwardauth.address"],
-    ).toBe(PREVIEW_AUTH.address);
+    expect(labels["traefik.http.middlewares.sprout-myapp-pr-42-auth.forwardauth.address"]).toBe(
+      PREVIEW_AUTH.address,
+    );
     expect(
       Object.keys(labels).some(
         (key) =>
-          key.startsWith(
-            "traefik.http.middlewares.sprout-myapp-pr-42-auth.",
-          ) && key.includes("authResponseHeaders"),
+          key.startsWith("traefik.http.middlewares.sprout-myapp-pr-42-auth.") &&
+          key.includes("authResponseHeaders"),
       ),
     ).toBe(false);
 
@@ -257,11 +235,7 @@ describe("preview.auth link", () => {
 
   test("past expiries fail on the next request", async () => {
     const { deployToken } = await setup(true);
-    await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "link" }),
-    );
+    await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
     const host = "pr-42.myapp.preview.example.com";
     const access = await getAccess(deployToken, {
       expires: "2000-01-01T00:00:00Z",
@@ -285,18 +259,12 @@ describe("preview.auth link", () => {
     }
     expect(warned.some((line) => line.includes("reason=expired"))).toBe(true);
     expect(warned.some((line) => line.includes(token))).toBe(false);
-    expect(
-      warned.some((line) => line.includes(PREVIEW_AUTH.secret)),
-    ).toBe(false);
+    expect(warned.some((line) => line.includes(PREVIEW_AUTH.secret))).toBe(false);
   });
 
   test("custom expiries mint future links", async () => {
     const { deployToken } = await setup(true);
-    await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "link" }),
-    );
+    await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
     const access = await getAccess(deployToken, { expires: "12h" });
     expect(access.status).toBe(200);
     expect(typeof access.body.expires_at).toBe("string");
@@ -318,8 +286,7 @@ describe("preview.auth edges", () => {
       deployBody({
         auth: "basic",
         labels: {
-          "traefik.http.middlewares.sprout-myapp-pr-42-auth.basicauth.users":
-            "evil",
+          "traefik.http.middlewares.sprout-myapp-pr-42-auth.basicauth.users": "evil",
         },
       }),
     );
@@ -348,36 +315,23 @@ describe("preview.auth edges", () => {
       }),
     );
     expect(res.outcome).toBe("ready");
-    const svc = fakeDocker!.creates.find((c) =>
-      c.name.includes("-svc-"),
-    )!.labels as Record<string, string>;
-    expect(
-      Object.keys(svc).some((key) => key.includes("sprout-myapp-pr-42-auth")),
-    ).toBe(false);
+    const svc = fakeDocker!.creates.find((c) => c.name.includes("-svc-"))!.labels as Record<
+      string,
+      string
+    >;
+    expect(Object.keys(svc).some((key) => key.includes("sprout-myapp-pr-42-auth"))).toBe(false);
     expect(svc["traefik.enable"]).toBe("true");
   });
 
   test("switching modes replaces the gate; revoke on open previews fails cleanly", async () => {
     const { deployToken } = await setup(true);
-    const gated = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody({ auth: "basic" }),
-    );
+    const gated = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "basic" }));
     expect(gated.outcome).toBe("ready");
-    const opened = await postDeployAndSettle(
-      testApp!,
-      deployToken,
-      deployBody(),
-    );
+    const opened = await postDeployAndSettle(testApp!, deployToken, deployBody());
     expect(opened.outcome).toBe("ready");
-    const apps = fakeDocker!.creates.filter(
-      (c) => c.name === "sprout-myapp-pr-42",
-    );
+    const apps = fakeDocker!.creates.filter((c) => c.name === "sprout-myapp-pr-42");
     const labels = apps[apps.length - 1]!.labels as Record<string, string>;
-    expect(
-      Object.keys(labels).some((key) => key.includes("-auth.basicauth")),
-    ).toBe(false);
+    expect(Object.keys(labels).some((key) => key.includes("-auth.basicauth"))).toBe(false);
     const revoked = await postRevoke(deployToken);
     expect(revoked.status).toBe(422);
     expect(revoked.body).toEqual({ error: "access_not_gated" });

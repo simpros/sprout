@@ -4,11 +4,7 @@ import type { SeedImageResult, SeedImageSpec } from "../app-deployment/seed.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { markStickyPreviewFailed } from "./mark-failed.ts";
 import type { Result } from "./result.ts";
-import {
-  updatePreviewRow,
-  utcIsoNow,
-  type PreviewRow,
-} from "./row.ts";
+import { updatePreviewRow, utcIsoNow, type PreviewRow } from "./row.ts";
 import type { BringUpPlan, PhaseTimer } from "./types.ts";
 import { timed } from "./timing.ts";
 import type { PreviewDbPlan } from "./runtime.ts";
@@ -41,9 +37,7 @@ function planAfterPromote(fleetPending: boolean | undefined): BringUpPlan {
   return fleetPending === true ? "sync_close" : "close";
 }
 
-function seedFailureDetail(
-  result: Extract<SeedImageResult, { ok: false }>,
-): string | null {
+function seedFailureDetail(result: Extract<SeedImageResult, { ok: false }>): string | null {
   if (result.timedOut) return "timeout";
   if (result.exitCode != null) return `exit=${result.exitCode}`;
   return null;
@@ -78,17 +72,12 @@ async function runSeedPhase(
       } else {
         console.warn("seed:failed", seedResult.exitCode);
       }
-      await markStickyPreviewFailed(
-        deps.db,
-        row.canonicalRepoId,
-        row.prId,
-        {
-          error: "seed_failed",
-          family: "seed_incomplete",
-          detail: seedFailureDetail(seedResult),
-          seedLog: seedResult.logs,
-        },
-      );
+      await markStickyPreviewFailed(deps.db, row.canonicalRepoId, row.prId, {
+        error: "seed_failed",
+        family: "seed_incomplete",
+        detail: seedFailureDetail(seedResult),
+        seedLog: seedResult.logs,
+      });
       return { ok: false, status: 500, error: "seed_failed" };
     }
 
@@ -131,9 +120,7 @@ export async function promoteAfterHealthy(
   const shouldSeed = seedWorkOutstanding(starting, seed, ephemerals.reseed);
 
   if (shouldSeed && seed) {
-    return timed(deps, "seed", () =>
-      runSeedPhase(deps, starting, { ...ephemerals, seed }),
-    );
+    return timed(deps, "seed", () => runSeedPhase(deps, starting, { ...ephemerals, seed }));
   }
 
   await updatePreviewRow(
@@ -182,7 +169,5 @@ export async function resumeIncompleteSeed(
       error: "seed_image_required_to_resume_seeding",
     };
   }
-  return timed(deps, "seed", () =>
-    runSeedPhase(deps, row, { ...ephemerals, seed }),
-  );
+  return timed(deps, "seed", () => runSeedPhase(deps, row, { ...ephemerals, seed }));
 }

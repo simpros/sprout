@@ -36,9 +36,9 @@ describe("parsePreviewVolumes", () => {
       const parsed = parsePreviewVolumes([entry]);
       expect(parsed.ok).toBe(false);
       if (!parsed.ok) {
-        expect(
-          previewVolumeIssueMessage("preview.volumes", parsed.issue),
-        ).toContain("preview.volumes[0]");
+        expect(previewVolumeIssueMessage("preview.volumes", parsed.issue)).toContain(
+          "preview.volumes[0]",
+        );
       }
     }
   });
@@ -49,9 +49,7 @@ describe("parsePreviewVolumes", () => {
     if (!parsed.ok) {
       const issue: PreviewVolumeIssue = parsed.issue;
       expect(issue.code).toBe("volume_duplicate");
-      expect(
-        previewVolumeIssueMessage("preview.volumes", issue),
-      ).toContain("preview.volumes");
+      expect(previewVolumeIssueMessage("preview.volumes", issue)).toContain("preview.volumes");
     }
   });
 
@@ -64,9 +62,7 @@ describe("parsePreviewVolumes", () => {
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) {
       expect(parsed.issue.code).toBe("volume_collides_db_path");
-      expect(
-        previewVolumeIssueMessage("preview.volumes", parsed.issue),
-      ).toContain("db.path");
+      expect(previewVolumeIssueMessage("preview.volumes", parsed.issue)).toContain("db.path");
     }
   });
 
@@ -86,15 +82,18 @@ describe("parsePreviewVolumes", () => {
       expect(parsed.ok).toBe(false);
       if (!parsed.ok) {
         expect(parsed.issue.code).toBe("volume_is_root");
-        expect(
-          previewVolumeIssueMessage("preview.volumes", parsed.issue),
-        ).toContain("preview.volumes[0]");
+        expect(previewVolumeIssueMessage("preview.volumes", parsed.issue)).toContain(
+          "preview.volumes[0]",
+        );
       }
     }
   });
 
   test("rejects nested entries in either order", () => {
-    for (const raw of [["/data", "/data/documents"], ["/data/documents", "/data"]]) {
+    for (const raw of [
+      ["/data", "/data/documents"],
+      ["/data/documents", "/data"],
+    ]) {
       const parsed = parsePreviewVolumes(raw);
       expect(parsed.ok).toBe(false);
       if (!parsed.ok) {

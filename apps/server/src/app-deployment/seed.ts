@@ -27,10 +27,7 @@ export type RunSeedImageDeps = {
   seedTimeoutMs: number;
 };
 
-async function captureSeedLogs(
-  docker: PreviewDocker,
-  name: string,
-): Promise<string> {
+async function captureSeedLogs(docker: PreviewDocker, name: string): Promise<string> {
   try {
     return (await docker.containerLogs(name, { tail: SEED_LOG_TAIL })) ?? "";
   } catch {
@@ -56,9 +53,7 @@ export async function runSeedImage(
       env: withGatewayConnectionEnv(input.env, input.plan.gatewayEnv),
       labels: {},
       networkNames: input.plan.seedNetworks,
-      ...(input.plan.volumes.length > 0
-        ? { volumes: input.plan.volumes }
-        : {}),
+      ...(input.plan.volumes.length > 0 ? { volumes: input.plan.volumes } : {}),
       ...(input.args.length > 0 ? { cmd: input.args } : {}),
     });
 
@@ -87,8 +82,7 @@ export async function runSeedImage(
   } catch {
     try {
       await deps.docker.removeByName(name);
-    } catch {
-    }
+    } catch {}
     return { ok: false, timedOut: false, exitCode: null, logs: "" };
   }
 }

@@ -1,13 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import {
-  deriveRestrictedPassword,
-  companionRoleName,
-} from "@sprout/preview-db";
+import { deriveRestrictedPassword, companionRoleName } from "@sprout/preview-db";
 import { defaultDbSpec, type DbSpec } from "@sprout/preview-env";
-import {
-  resolvePreviewPlan,
-  type PreviewMaterializationCtx,
-} from "./runtime.ts";
+import { resolvePreviewPlan, type PreviewMaterializationCtx } from "./runtime.ts";
 
 const PG = {
   host: "postgres",
@@ -93,8 +87,7 @@ describe("resolvePreviewPlan", () => {
 
   test("postgres remap still replaces names", () => {
     expect(
-      plan(defaultDbSpec(), { connectionEnv: { PGHOST: "DATABASE_HOST" } })
-        .gatewayEnv[0],
+      plan(defaultDbSpec(), { connectionEnv: { PGHOST: "DATABASE_HOST" } }).gatewayEnv[0],
     ).toBe("DATABASE_HOST=postgres");
   });
 
@@ -108,22 +101,19 @@ describe("resolvePreviewPlan", () => {
   });
 
   test("sqlite injects a single DATABASE_URL and no PG* keys", () => {
-    expect(plan(SQLITE_DB).gatewayEnv).toEqual([
-      "DATABASE_URL=file:/data/preview.db",
-    ]);
+    expect(plan(SQLITE_DB).gatewayEnv).toEqual(["DATABASE_URL=file:/data/preview.db"]);
   });
 
   test("sqlite remap replaces the name without a dual alias", () => {
     expect(
-      plan(SQLITE_DB, { connectionEnv: { DATABASE_URL: "APP_DATABASE_URL" } })
-        .gatewayEnv,
+      plan(SQLITE_DB, { connectionEnv: { DATABASE_URL: "APP_DATABASE_URL" } }).gatewayEnv,
     ).toEqual(["APP_DATABASE_URL=file:/data/preview.db"]);
   });
 
   test("sqlite honors custom path and file", () => {
-    expect(
-      plan({ provider: "sqlite", path: "/sqlite", file: "app.db" }).gatewayEnv,
-    ).toEqual(["DATABASE_URL=file:/sqlite/app.db"]);
+    expect(plan({ provider: "sqlite", path: "/sqlite", file: "app.db" }).gatewayEnv).toEqual([
+      "DATABASE_URL=file:/sqlite/app.db",
+    ]);
   });
 
   test("sqlite mounts one named volume and joins traefik only", () => {
@@ -229,18 +219,14 @@ describe("resolvePreviewPlan", () => {
   });
 
   test("preview.volumes mounts one named volume per entry on postgres", () => {
-    expect(
-      plan(defaultDbSpec(), { dataVolumePaths: ["/data/documents"] }),
-    ).toMatchObject({
+    expect(plan(defaultDbSpec(), { dataVolumePaths: ["/data/documents"] })).toMatchObject({
       provider: "postgres",
       volumes: ["sprout-myapp-pr-42-data-0:/data/documents"],
     });
   });
 
   test("preview.volumes appends after the sqlite volume with stable indexes", () => {
-    expect(
-      plan(SQLITE_DB, { dataVolumePaths: ["/cache", "/work"] }),
-    ).toMatchObject({
+    expect(plan(SQLITE_DB, { dataVolumePaths: ["/cache", "/work"] })).toMatchObject({
       provider: "sqlite",
       volumes: [
         "sprout-myapp-pr-42-sqlite:/data",

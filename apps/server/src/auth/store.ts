@@ -16,8 +16,7 @@ export type TokenRow = {
 };
 
 export type IssueDeployTokenResult =
-  | { ok: true; raw: string; row: TokenRow }
-  | { ok: false; error: "slug_conflict" };
+  { ok: true; raw: string; row: TokenRow } | { ok: false; error: "slug_conflict" };
 
 function asAuth(row: {
   tokenHash: string;
@@ -41,10 +40,7 @@ function asAuth(row: {
   return null;
 }
 
-export async function findActive(
-  db: StateDb,
-  raw: string,
-): Promise<AuthContext | null> {
+export async function findActive(db: StateDb, raw: string): Promise<AuthContext | null> {
   const [row] = await db
     .select({
       tokenHash: apiTokens.tokenHash,
@@ -52,12 +48,7 @@ export async function findActive(
       canonicalRepoId: apiTokens.canonicalRepoId,
     })
     .from(apiTokens)
-    .where(
-      and(
-        eq(apiTokens.tokenHash, hashToken(raw)),
-        isNull(apiTokens.revokedAt),
-      ),
-    )
+    .where(and(eq(apiTokens.tokenHash, hashToken(raw)), isNull(apiTokens.revokedAt)))
     .limit(1);
   if (!row) return null;
   return asAuth(row);
@@ -67,10 +58,7 @@ export async function listTokens(db: StateDb): Promise<TokenRow[]> {
   return db.select().from(apiTokens);
 }
 
-export async function revokeToken(
-  db: StateDb,
-  tokenHash: string,
-): Promise<boolean> {
+export async function revokeToken(db: StateDb, tokenHash: string): Promise<boolean> {
   const result = await db
     .update(apiTokens)
     .set({ revokedAt: new Date().toISOString() })
@@ -99,9 +87,7 @@ async function upsertActiveAdmin(db: StateDb, tokenHash: string): Promise<void> 
 }
 
 export type EnsureAdminTokenResult =
-  | { status: "pinned"; raw: string }
-  | { status: "generated"; raw: string }
-  | { status: "existing" };
+  { status: "pinned"; raw: string } | { status: "generated"; raw: string } | { status: "existing" };
 
 export async function ensureAdminToken(
   db: StateDb,

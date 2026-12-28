@@ -45,9 +45,7 @@ function forgePullRequestUrl(
     return null;
   }
   const base = canonicalRepoId.replace(/\/+$/, "");
-  return kind === "github"
-    ? `${base}/pull/${prId}`
-    : `${base}/-/merge_requests/${prId}`;
+  return kind === "github" ? `${base}/pull/${prId}` : `${base}/-/merge_requests/${prId}`;
 }
 
 function escapeHtml(raw: string): string {
@@ -90,9 +88,7 @@ export async function listDashboardRows(
         ? {
             mailFrom,
             mailFromName: deriveMailFromName(row.slug, row.prId),
-            ...(opts.mailboxUrl !== undefined
-              ? { mailboxUrl: opts.mailboxUrl }
-              : {}),
+            ...(opts.mailboxUrl !== undefined ? { mailboxUrl: opts.mailboxUrl } : {}),
           }
         : {}),
       ...(row.lastError != null ? { lastError: row.lastError } : {}),
@@ -101,17 +97,15 @@ export async function listDashboardRows(
 }
 
 function renderRowCells(row: DashboardRow): string {
-  const pr = row.prUrl
-    ? `<a href="${escapeHtml(row.prUrl)}">#${row.prId}</a>`
-    : `#${row.prId}`;
+  const pr = row.prUrl ? `<a href="${escapeHtml(row.prUrl)}">#${row.prId}</a>` : `#${row.prId}`;
   const mail = row.mailFrom
-    ? escapeHtml(
-        row.mailboxUrl
-          ? `${row.mailFrom} (${row.mailboxUrl})`
-          : row.mailFrom,
-      )
+    ? escapeHtml(row.mailboxUrl ? `${row.mailFrom} (${row.mailboxUrl})` : row.mailFrom)
     : "—";
-  const outcome = row.lastError ? escapeHtml(row.lastError) : row.status === "running" ? "healthy" : escapeHtml(row.status);
+  const outcome = row.lastError
+    ? escapeHtml(row.lastError)
+    : row.status === "running"
+      ? "healthy"
+      : escapeHtml(row.status);
   return [
     `<td data-label="Preview">${escapeHtml(row.slug)} ${pr}</td>`,
     `<td data-label="Status">${escapeHtml(row.status)}</td>`,
@@ -199,10 +193,7 @@ export function isDashboardAuthorized(
 ): boolean {
   const creds = parseBasicCredentials(request.headers.get("authorization"));
   if (!creds) return false;
-  return (
-    safeEqual(creds.user, dashboard.user) &&
-    safeEqual(creds.password, dashboard.password)
-  );
+  return safeEqual(creds.user, dashboard.user) && safeEqual(creds.password, dashboard.password);
 }
 
 function requestHostname(request: Request): string {
@@ -220,10 +211,7 @@ function requestHostname(request: Request): string {
   return raw.split(",")[0]?.split(":")[0]?.trim().toLowerCase() ?? "";
 }
 
-function dashboardHostAllowed(
-  request: Request,
-  host: string | undefined,
-): boolean {
+function dashboardHostAllowed(request: Request, host: string | undefined): boolean {
   if (!host) return true;
   return requestHostname(request) === host.toLowerCase();
 }

@@ -16,9 +16,7 @@ export {
   PG_IDENT_MAX,
 } from "./restricted-role.ts";
 export { previewDbName } from "./preview-names.ts";
-export {
-  isWorktreeInputError,
-} from "./errors.ts";
+export { isWorktreeInputError } from "./errors.ts";
 export {
   dropWorktreeDb,
   provisionWorktreeDb,

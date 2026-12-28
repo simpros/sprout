@@ -8,15 +8,11 @@ import {
 } from "./ci-identity.ts";
 import type { CliDeps } from "../context.ts";
 
-function deps(
-  env: NodeJS.ProcessEnv,
-  overrides: Partial<CliDeps> = {},
-): CliDeps {
+function deps(env: NodeJS.ProcessEnv, overrides: Partial<CliDeps> = {}): CliDeps {
   return {
     env,
     cwd: "/work",
-    readTextFile: async () =>
-      `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n`,
+    readTextFile: async () => `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n`,
     getGitRemoteUrl: () => null,
     createClient: () => ({}) as ReturnType<CliDeps["createClient"]>,
     io: { stdout: () => {}, stderr: () => {} },
@@ -26,9 +22,7 @@ function deps(
 
 describe("requireCiSource", () => {
   test("accepts GitLab merge_request_event", () => {
-    expect(
-      requireCiSource({ CI_PIPELINE_SOURCE: "merge_request_event" }),
-    ).toEqual({
+    expect(requireCiSource({ CI_PIPELINE_SOURCE: "merge_request_event" })).toEqual({
       ok: true,
       value: { forge: "gitlab", pipelineSource: "merge_request_event" },
     });
@@ -95,13 +89,13 @@ describe("requireCiSource", () => {
   });
 
   test("refuses when neither pipeline source var is set", () => {
-    expect(
-      requireCiSource({ CI_MERGE_REQUEST_IID: "9", GITHUB_REF: "refs/pull/1/merge" }),
-    ).toEqual({
-      ok: false,
-      error:
-        "sprout ci must run in a merge-request or pull-request pipeline (set CI_PIPELINE_SOURCE=merge_request_event or GITHUB_EVENT_NAME=pull_request)",
-    });
+    expect(requireCiSource({ CI_MERGE_REQUEST_IID: "9", GITHUB_REF: "refs/pull/1/merge" })).toEqual(
+      {
+        ok: false,
+        error:
+          "sprout ci must run in a merge-request or pull-request pipeline (set CI_PIPELINE_SOURCE=merge_request_event or GITHUB_EVENT_NAME=pull_request)",
+      },
+    );
   });
 });
 
@@ -169,10 +163,7 @@ describe("resolveImageRef", () => {
 
   test("errors when registry missing", () => {
     expect(
-      resolveImageRef(
-        { CI_COMMIT_SHA: "abc" },
-        { forge: "gitlab", commitSha: "abc" },
-      ),
+      resolveImageRef({ CI_COMMIT_SHA: "abc" }, { forge: "gitlab", commitSha: "abc" }),
     ).toEqual({
       ok: false,
       error: "cannot derive image ref (set CI_REGISTRY_IMAGE and CI_COMMIT_SHA)",
@@ -452,8 +443,7 @@ describe("resolveCiIdentity", () => {
             GITHUB_SHA: "basesha",
           },
           {
-            readTextFile: async (path) =>
-              path === "/event.json" ? JSON.stringify(event) : null,
+            readTextFile: async (path) => (path === "/event.json" ? JSON.stringify(event) : null),
           },
         ),
       ),
@@ -589,39 +579,31 @@ describe("resolveCiPushedImageRefs", () => {
   test("resolves the app ref and the commit-scoped seed ref", async () => {
     expect(
       await resolveCiPushedImageRefs(
-        deps(
-          env,
-          {
-            readTextFile: async (path) =>
-              path.endsWith(".sprout.yaml")
-                ? `slug: myapp
+        deps(env, {
+          readTextFile: async (path) =>
+            path.endsWith(".sprout.yaml")
+              ? `slug: myapp
 preview:
   hostname: "pr-{pr_id}.example.com"
 seed:
   dockerfile: Dockerfile.seed
 `
-                : null,
-          },
-        ),
+              : null,
+        }),
         identity,
       ),
     ).toEqual({
-      refs: [
-        "registry.gitlab.com/group/repo:abc123",
-        "registry.gitlab.com/group/repo:abc123-seed",
-      ],
+      refs: ["registry.gitlab.com/group/repo:abc123", "registry.gitlab.com/group/repo:abc123-seed"],
       warnings: [],
     });
   });
 
   test("never treats content-addressed seed tags as cleanup targets", async () => {
     const result = await resolveCiPushedImageRefs(
-      deps(
-        env,
-        {
-          readTextFile: async (path) => {
-            if (path.endsWith(".sprout.yaml")) {
-              return `slug: myapp
+      deps(env, {
+        readTextFile: async (path) => {
+          if (path.endsWith(".sprout.yaml")) {
+            return `slug: myapp
 preview:
   hostname: "pr-{pr_id}.example.com"
 seed:
@@ -629,12 +611,11 @@ seed:
   inputs:
     - Dockerfile.seed
 `;
-            }
-            if (path.endsWith("Dockerfile.seed")) return "FROM oven/bun:1\n";
-            return null;
-          },
+          }
+          if (path.endsWith("Dockerfile.seed")) return "FROM oven/bun:1\n";
+          return null;
         },
-      ),
+      }),
       identity,
     );
     expect(result.warnings).toEqual([]);

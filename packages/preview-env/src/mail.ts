@@ -46,11 +46,7 @@ export function validateMailFromTemplate(
   return { ok: true };
 }
 
-export function deriveMailFrom(
-  slug: string,
-  prId: number,
-  fromDomain: string,
-): string {
+export function deriveMailFrom(slug: string, prId: number, fromDomain: string): string {
   return `${slug}-pr${prId}@${fromDomain}`;
 }
 

@@ -19,8 +19,7 @@ const siteRoot = await mkdtemp(join(tmpdir(), "sprout-docs-preview-"));
 function shutdown(): never {
   try {
     rmSync(siteRoot, { recursive: true, force: true });
-  } catch {
-  }
+  } catch {}
   process.exit(0);
 }
 process.on("SIGINT", shutdown);
@@ -41,9 +40,7 @@ async function serveFile(abs: string): Promise<Response | null> {
   const file = Bun.file(abs);
   if (await file.exists()) {
     const type = contentType(abs);
-    return type
-      ? new Response(file, { headers: { "content-type": type } })
-      : new Response(file);
+    return type ? new Response(file, { headers: { "content-type": type } }) : new Response(file);
   }
   return null;
 }

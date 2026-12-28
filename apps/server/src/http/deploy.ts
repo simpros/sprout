@@ -47,27 +47,14 @@ import {
   previewAuthNotConfiguredDetail,
 } from "../config.ts";
 import { checkDeployAdmission } from "../preview/admission.ts";
-import {
-  teardownPreview,
-  type LifecycleDeps,
-  type PreviewSnapshot,
-} from "../preview/lifecycle.ts";
+import { teardownPreview, type LifecycleDeps, type PreviewSnapshot } from "../preview/lifecycle.ts";
 import type { GovernanceConfig } from "@sprout/preview-env";
 import { presentPreviewSnapshot } from "../preview/snapshot.ts";
-import {
-  resolvePreviewPlan,
-  type PreviewMaterializationCtx,
-} from "../preview/runtime.ts";
-import {
-  acceptAsyncDeploy,
-  runAsyncDeploy,
-} from "../preview/async-deploy.ts";
+import { resolvePreviewPlan, type PreviewMaterializationCtx } from "../preview/runtime.ts";
+import { acceptAsyncDeploy, runAsyncDeploy } from "../preview/async-deploy.ts";
 import { parseBringUpPlan } from "../preview/bring-up.ts";
 import type { TelemetryDeployHook } from "../telemetry/contract.ts";
-import {
-  validatePreviewIdentity,
-  validateServiceName,
-} from "../preview-db/names.ts";
+import { validatePreviewIdentity, validateServiceName } from "../preview-db/names.ts";
 import { mapResult, requirePreviewTarget, requireReadablePreviewRow } from "./result-map.ts";
 
 const healthBody = t.Object({
@@ -291,14 +278,9 @@ function validateKvEnvEntries(
 }
 
 function resolveSeedRequest(
-  body: Pick<
-    DeployBody,
-    "seed_image" | "seed_env" | "seed_arg" | "health" | "reseed"
-  >,
+  body: Pick<DeployBody, "seed_image" | "seed_env" | "seed_arg" | "health" | "reseed">,
   provider: DbSpec["provider"],
-):
-  | { ok: true; value: SeedImageSpec | undefined }
-  | { ok: false; error: string; detail?: string } {
+): { ok: true; value: SeedImageSpec | undefined } | { ok: false; error: string; detail?: string } {
   const seedImage = body.seed_image?.trim();
   const seedEnv = body.seed_env ?? [];
   const seedArg = body.seed_arg ?? [];
@@ -415,10 +397,7 @@ export function resolveServicesRequest(
       return {
         ok: false,
         error: "invalid_service_labels",
-        detail: labelIssueMessage(
-          `preview.services[${index}].labels`,
-          parsedLabels.issue,
-        ),
+        detail: labelIssueMessage(`preview.services[${index}].labels`, parsedLabels.issue),
       };
     }
     if (parsedLabels.value !== undefined) spec.labels = parsedLabels.value;
@@ -456,9 +435,7 @@ export function resolvePreviewAuthRequest(
 
 export function resolvePreviewLabelsRequest(
   body: Pick<DeployBody, "labels">,
-):
-  | { ok: true; value: PreviewLabels | undefined }
-  | { ok: false; error: string; detail?: string } {
+): { ok: true; value: PreviewLabels | undefined } | { ok: false; error: string; detail?: string } {
   if (body.labels === undefined) {
     return { ok: true, value: undefined };
   }
@@ -476,9 +453,7 @@ export function resolvePreviewLabelsRequest(
 export function resolvePreviewVolumesRequest(
   body: Pick<DeployBody, "volumes">,
   spec: DbSpec,
-):
-  | { ok: true; value: string[] }
-  | { ok: false; error: string; detail?: string } {
+): { ok: true; value: string[] } | { ok: false; error: string; detail?: string } {
   const parsed = parsePreviewVolumes(body.volumes, spec);
   if (parsed.ok) return parsed;
   return {
@@ -490,9 +465,7 @@ export function resolvePreviewVolumesRequest(
 
 export function resolveGovernanceRequest(
   body: Pick<DeployBody, "ttl" | "idle_teardown">,
-):
-  | { ok: true; value: GovernanceManifest }
-  | { ok: false; error: string; detail?: string } {
+): { ok: true; value: GovernanceManifest } | { ok: false; error: string; detail?: string } {
   const ttl = parsePreviewGovernanceField(body.ttl);
   if (!ttl.ok) {
     return {
@@ -533,9 +506,7 @@ export function resolveWildcardHostnameGate(input: {
   hostname: string;
   services: PreviewServiceSpec[] | undefined;
   wildcard: boolean;
-}):
-  | { ok: true }
-  | { ok: false; error: string; detail: string } {
+}): { ok: true } | { ok: false; error: string; detail: string } {
   if (!input.wildcard) return { ok: true };
   const hostnames = [
     input.hostname,
@@ -584,11 +555,7 @@ export function deploy(
     auth: AuthContext | null;
     set: { status?: number | string };
   }): Promise<PreviewSnapshot | { error: string; detail?: string }> => {
-    const target = requirePreviewTarget(
-      auth,
-      body.canonical_repo_id,
-      body.pr_id,
-    );
+    const target = requirePreviewTarget(auth, body.canonical_repo_id, body.pr_id);
     if (!target.ok) return mapResult(target, set);
     const deploySpecs = resolveDeploySpecs(body, deps.materialization, target.value.repo);
     if (!deploySpecs.ok) {
@@ -745,10 +712,7 @@ export function deploy(
   };
 }
 
-export function getPreview(
-  deps: LifecycleDeps,
-  mailboxUrl: string | undefined,
-) {
+export function getPreview(deps: LifecycleDeps, mailboxUrl: string | undefined) {
   return async ({
     query,
     auth,
@@ -765,11 +729,7 @@ export function getPreview(
       query.pr_id,
     );
     if (!result.ok) return mapResult(result, set);
-    return presentPreviewSnapshot(
-      result.value,
-      mailboxUrl,
-      deps.legacyTtlMs,
-    );
+    return presentPreviewSnapshot(result.value, mailboxUrl, deps.legacyTtlMs);
   };
 }
 
@@ -783,11 +743,7 @@ export function teardown(deps: LifecycleDeps) {
     auth: AuthContext | null;
     set: { status?: number | string };
   }) => {
-    const target = requirePreviewTarget(
-      auth,
-      body.canonical_repo_id,
-      body.pr_id,
-    );
+    const target = requirePreviewTarget(auth, body.canonical_repo_id, body.pr_id);
     if (!target.ok) return mapResult(target, set);
 
     return mapResult(

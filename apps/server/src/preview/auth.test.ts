@@ -166,9 +166,7 @@ describe("parseLinkExpiry", () => {
 describe("preview auth state", () => {
   test("middleware names stay per-preview", () => {
     expect(previewAuthMiddleware("myapp", 42)).toBe("sprout-myapp-pr-42-auth");
-    expect(previewAuthMiddleware("myapp", 43)).not.toBe(
-      previewAuthMiddleware("myapp", 42),
-    );
+    expect(previewAuthMiddleware("myapp", 43)).not.toBe(previewAuthMiddleware("myapp", 42));
   });
 
   test("basic credentials survive redeploys; link secrets stay put", () => {

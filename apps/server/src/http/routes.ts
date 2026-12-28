@@ -27,11 +27,7 @@ import {
   revokePreviewAccess,
   verifyPreviewAccess,
 } from "./preview-access.ts";
-import {
-  getPreviewLogs,
-  previewLogsParams,
-  previewLogsQuery,
-} from "./preview-logs.ts";
+import { getPreviewLogs, previewLogsParams, previewLogsQuery } from "./preview-logs.ts";
 
 export type RouteDeps = {
   db: StateDb;
@@ -49,11 +45,7 @@ export type RouteDeps = {
   legacyTtlMs: number;
 };
 
-function stubNotImplemented({
-  set,
-}: {
-  set: { status?: number | string };
-}) {
+function stubNotImplemented({ set }: { set: { status?: number | string } }) {
   set.status = 501;
   return { error: "not implemented" };
 }
@@ -75,9 +67,7 @@ export function createRoutes(deps: RouteDeps) {
   const mailboxUrl = deps.materialization.mail?.uiUrl;
   const accessDeps = {
     db: deps.db,
-    ...(deps.materialization.previewAuth
-      ? { previewAuth: deps.materialization.previewAuth }
-      : {}),
+    ...(deps.materialization.previewAuth ? { previewAuth: deps.materialization.previewAuth } : {}),
   };
   const base = new Elysia();
   if (deps.tracesPlugin) {
@@ -108,11 +98,7 @@ export function createRoutes(deps: RouteDeps) {
         admin
           .onBeforeHandle(requireAdmin)
           .get("/tokens", listTokens(deps.db))
-          .post(
-            "/tokens",
-            { body: createDeployTokenBody },
-            createDeployToken(deps.db),
-          )
+          .post("/tokens", { body: createDeployTokenBody }, createDeployToken(deps.db))
           .delete("/tokens/:id", revokeToken(deps.db)),
       )
       .get(
@@ -122,16 +108,8 @@ export function createRoutes(deps: RouteDeps) {
         },
         listPreviews(deps.db, mailboxUrl, deps.legacyTtlMs),
       )
-      .get(
-        "/previews/access",
-        { query: accessQuery },
-        getPreviewAccess(accessDeps),
-      )
-      .post(
-        "/previews/access/revoke",
-        { body: revokeBody },
-        revokePreviewAccess(accessDeps),
-      )
+      .get("/previews/access", { query: accessQuery }, getPreviewAccess(accessDeps))
+      .post("/previews/access/revoke", { body: revokeBody }, revokePreviewAccess(accessDeps))
       .get(
         "/previews/:id/logs",
         {
@@ -156,11 +134,7 @@ export function createRoutes(deps: RouteDeps) {
         drop(lifecycle),
       )
       .post("/deploy", { body: deployBody }, deploy(deployDeps))
-      .get(
-        "/preview",
-        { query: previewQuery },
-        getPreview(lifecycle, mailboxUrl),
-      )
+      .get("/preview", { query: previewQuery }, getPreview(lifecycle, mailboxUrl))
       .post("/teardown", { body: teardownBody }, teardown(lifecycle))
       .all("/*", stubNotImplemented),
   );

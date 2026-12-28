@@ -18,10 +18,7 @@ export function companionRoleLimitMessage(dbName: string): string {
   return `companion role name exceeds Postgres identifier limit (${PG_IDENT_MAX}): ${dbName}${COMPANION_ROLE_SUFFIX}`;
 }
 
-export function deriveRestrictedPassword(
-  ownerPassword: string,
-  dbName: string,
-): string {
+export function deriveRestrictedPassword(ownerPassword: string, dbName: string): string {
   return createHmac("sha256", ownerPassword)
     .update(`sprout-restricted:${dbName}`)
     .digest("base64url");
@@ -41,9 +38,7 @@ export async function ensureRestrictedRole(
 
   await ensureLoginRole(sql, role, password);
 
-  await sql.unsafe(
-    `GRANT CONNECT ON DATABASE ${opts.dbName} TO ${role}`,
-  );
+  await sql.unsafe(`GRANT CONNECT ON DATABASE ${opts.dbName} TO ${role}`);
 
   const dbSql = new SQL(databaseUrlFor(opts.adminUrl, opts.dbName));
   try {
@@ -54,10 +49,7 @@ export async function ensureRestrictedRole(
 }
 
 /** Caller must DROP DATABASE before dropping the companion role. */
-export async function dropRestrictedRole(
-  sql: SQL,
-  dbName: string,
-): Promise<void> {
+export async function dropRestrictedRole(sql: SQL, dbName: string): Promise<void> {
   assertSafeRole(dbName);
   const role = companionRoleName(dbName);
   if (role === null) return;

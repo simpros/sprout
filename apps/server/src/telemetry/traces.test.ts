@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { context, trace, SpanStatusCode } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+  TracerProvider,
+} from "@opentelemetry/sdk-trace";
 import { opentelemetry } from "@elysiajs/opentelemetry";
 import { loadConfig } from "../config.ts";
 import { TRACER_NAME } from "./tracer-name.ts";
@@ -15,7 +19,12 @@ import {
 } from "../http/test-helpers.ts";
 import { createTelemetryReporter } from "./reporter.ts";
 import { createTraces, shouldTraceRequest, createRedactingExporter } from "./traces.ts";
-import { startTelemetryReceiver, tempTelemetryDir, waitForTelemetry, type TelemetryReceiver } from "./test-receiver.ts";
+import {
+  startTelemetryReceiver,
+  tempTelemetryDir,
+  waitForTelemetry,
+  type TelemetryReceiver,
+} from "./test-receiver.ts";
 import type { TelemetryDeployHook } from "./contract.ts";
 
 function clearOtlpEnv(): void {
@@ -32,12 +41,10 @@ afterEach(() => {
   clearOtlpEnv();
   try {
     trace.disable();
-  } catch {
-  }
+  } catch {}
   try {
     context.disable();
-  } catch {
-  }
+  } catch {}
 });
 
 function setRequired(): void {
@@ -48,7 +55,9 @@ describe("shouldTraceRequest", () => {
   test("excludes exactly /healthz", () => {
     expect(shouldTraceRequest(new Request("http://localhost/healthz"))).toBe(false);
     expect(shouldTraceRequest(new Request("http://localhost/v1/previews"))).toBe(true);
-    expect(shouldTraceRequest(new Request("http://localhost/v1/deploy", { method: "POST" }))).toBe(true);
+    expect(shouldTraceRequest(new Request("http://localhost/v1/deploy", { method: "POST" }))).toBe(
+      true,
+    );
   });
 });
 
@@ -85,9 +94,7 @@ function installSpanProvider(): {
   return { exporter, provider };
 }
 
-async function withSpanProvider<T>(
-  fn: (exporter: InMemorySpanExporter) => Promise<T>,
-): Promise<T> {
+async function withSpanProvider<T>(fn: (exporter: InMemorySpanExporter) => Promise<T>): Promise<T> {
   const { exporter, provider } = installSpanProvider();
   try {
     return await fn(exporter);
@@ -95,12 +102,10 @@ async function withSpanProvider<T>(
     await provider.shutdown().catch(() => {});
     try {
       trace.disable();
-    } catch {
-    }
+    } catch {}
     try {
       context.disable();
-    } catch {
-    }
+    } catch {}
   }
 }
 
@@ -127,8 +132,7 @@ async function setupSpanHarness(): Promise<SpanHarness> {
       await provider.shutdown().catch(() => {});
       try {
         trace.disable();
-      } catch {
-      }
+      } catch {}
     },
   };
 }
@@ -286,7 +290,12 @@ describe("deploy spans", () => {
       }
       const spans = finishedSpans(h.exporter);
       const serialized = JSON.stringify(
-        spans.map((s) => ({ name: s.name, attributes: s.attributes, events: s.events, resource: s.resource })),
+        spans.map((s) => ({
+          name: s.name,
+          attributes: s.attributes,
+          events: s.events,
+          resource: s.resource,
+        })),
       );
       expect(serialized).not.toContain(headerCanary);
       expect(serialized).not.toContain(appEnvCanary);
@@ -302,7 +311,12 @@ describe("deploy spans", () => {
 
 describe("otlp export", () => {
   test("posts protobuf to exactly the configured URL with exactly the configured headers", async () => {
-    const captured: Array<{ method: string; url: string; headers: Record<string, string>; body: Uint8Array }> = [];
+    const captured: Array<{
+      method: string;
+      url: string;
+      headers: Record<string, string>;
+      body: Uint8Array;
+    }> = [];
     const server = Bun.serve({
       port: 0,
       async fetch(req) {
@@ -320,7 +334,8 @@ describe("otlp export", () => {
       setRequired();
       const endpoint = `http://127.0.0.1:${server.port}/v1/traces`;
       process.env.SPROUT_OTLP_ENDPOINT = endpoint;
-      process.env.SPROUT_OTLP_HEADERS = "Authorization=Basic cm9vdEBleGFtcGxlLmNvbTpDb21wbGV4cGFzcyMxMjM=,stream-name=default";
+      process.env.SPROUT_OTLP_HEADERS =
+        "Authorization=Basic cm9vdEBleGFtcGxlLmNvbTpDb21wbGV4cGFzcyMxMjM=,stream-name=default";
       const config = loadConfig();
       const handle = createTraces(config);
       expect(handle.plugin).toBeDefined();
@@ -333,15 +348,16 @@ describe("otlp export", () => {
       const [first] = captured;
       expect(first!.method).toBe("POST");
       expect(first!.url).toBe(endpoint);
-      expect(first!.headers["authorization"]).toBe("Basic cm9vdEBleGFtcGxlLmNvbTpDb21wbGV4cGFzcyMxMjM=");
+      expect(first!.headers["authorization"]).toBe(
+        "Basic cm9vdEBleGFtcGxlLmNvbTpDb21wbGV4cGFzcyMxMjM=",
+      );
       expect(first!.headers["stream-name"]).toBe("default");
       expect(first!.body.length).toBeGreaterThan(0);
     } finally {
       server.stop(true);
       try {
         trace.disable();
-      } catch {
-      }
+      } catch {}
     }
   });
 
@@ -457,19 +473,18 @@ describe("otlp export", () => {
       });
       try {
         for (let i = 0; i < 3; i++) {
-              const res = await testApp.app.handle(new Request("http://localhost/healthz"));
+          const res = await testApp.app.handle(new Request("http://localhost/healthz"));
           expect(res.status).toBe(200);
         }
       } finally {
-          await testApp.cleanup();
-          await handle.shutdown();
-        }
+        await testApp.cleanup();
+        await handle.shutdown();
+      }
     } finally {
       server.stop(true);
       try {
         trace.disable();
-      } catch {
-      }
+      } catch {}
     }
   });
 
@@ -495,7 +510,11 @@ describe("otlp export", () => {
             reportDeployOutcome: (outcome) => holder.hook?.reportDeployOutcome(outcome),
           },
         });
-        holder.hook = createTelemetryReporter({ config, db: testApp.db, stateDbPath: tmp.stateDbPath });
+        holder.hook = createTelemetryReporter({
+          config,
+          db: testApp.db,
+          stateDbPath: tmp.stateDbPath,
+        });
         const { body } = await postDeployToken(testApp, {
           canonical_repo_id: "https://github.com/org/repo",
           slug: "myapp",
@@ -537,7 +556,11 @@ describe("http spans", () => {
         const health = await testApp.app.handle(new Request("http://localhost/healthz"));
         expect(health.status).toBe(200);
         await new Promise<void>((r) => setTimeout(r, 100));
-        expect(exporter.getFinishedSpans().filter((s) => JSON.stringify(s.attributes).includes("healthz"))).toEqual([]);
+        expect(
+          exporter
+            .getFinishedSpans()
+            .filter((s) => JSON.stringify(s.attributes).includes("healthz")),
+        ).toEqual([]);
         const healthSpans = exporter.getFinishedSpans();
         expect(healthSpans).toEqual([]);
 
@@ -584,9 +607,7 @@ describe("http spans", () => {
         );
         expect(validation.status).toBe(422);
         await new Promise<void>((r) => setTimeout(r, 100));
-        const validationRoot = exporter
-          .getFinishedSpans()
-          .find((s) => s.name === "POST /v1/drop");
+        const validationRoot = exporter.getFinishedSpans().find((s) => s.name === "POST /v1/drop");
         expect(validationRoot).toBeDefined();
         expect(validationRoot!.attributes["http.response.status_code"]).toBe(422);
         exporter.reset();
@@ -608,9 +629,7 @@ describe("http spans", () => {
         }
         expect(thrown.status).toBe(500);
         await new Promise<void>((r) => setTimeout(r, 100));
-        const thrownRoot = exporter
-          .getFinishedSpans()
-          .find((s) => s.name === "GET /v1/previews");
+        const thrownRoot = exporter.getFinishedSpans().find((s) => s.name === "GET /v1/previews");
         expect(thrownRoot).toBeDefined();
         expect(thrownRoot!.attributes["http.response.status_code"]).toBe(500);
       } finally {
@@ -670,7 +689,9 @@ describe("http spans", () => {
         });
         await new Promise<void>((r) => setTimeout(r, 200));
         const serialized = JSON.stringify(
-          exporter.getFinishedSpans().map((s) => ({ name: s.name, attributes: s.attributes, events: s.events })),
+          exporter
+            .getFinishedSpans()
+            .map((s) => ({ name: s.name, attributes: s.attributes, events: s.events })),
         );
         expect(serialized).not.toContain(headerCanary);
         expect(serialized).not.toContain("http-body-canary-4b1e-secret");
@@ -789,7 +810,11 @@ describe("http spans", () => {
           db: { provider: "sqlite" },
         });
         expect(res.outcome).toBe("ready");
-        for (let i = 0; i < 200 && !exporter.getFinishedSpans().some((s) => s.name === "preview.deploy"); i++) {
+        for (
+          let i = 0;
+          i < 200 && !exporter.getFinishedSpans().some((s) => s.name === "preview.deploy");
+          i++
+        ) {
           await new Promise<void>((r) => setTimeout(r, 25));
         }
         const spans = exporter.getFinishedSpans();

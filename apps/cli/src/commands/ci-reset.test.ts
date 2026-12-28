@@ -30,9 +30,7 @@ afterEach(() => {
   stderr = [];
 });
 
-function startGateway(
-  handler: (req: Request, url: URL) => Response | Promise<Response>,
-) {
+function startGateway(handler: (req: Request, url: URL) => Response | Promise<Response>) {
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -58,13 +56,10 @@ async function readRealFile(path: string): Promise<string | null> {
   return file.text();
 }
 
-function deps(
-  overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv },
-): CliDeps {
+function deps(overrides: Partial<CliDeps> & { env: NodeJS.ProcessEnv }): CliDeps {
   return {
     cwd: overrides.cwd ?? "/",
-    readTextFile:
-      overrides.readTextFile ?? (async () => MINIMAL_YAML),
+    readTextFile: overrides.readTextFile ?? (async () => MINIMAL_YAML),
     getGitRemoteUrl: overrides.getGitRemoteUrl ?? (() => null),
     createClient:
       overrides.createClient ??
@@ -191,10 +186,7 @@ describe("sprout ci reset", () => {
     expect(code).toBe(0);
     expect(stderr).toEqual([]);
     expect(dockerCalls).toEqual([]);
-    expect(captured.map((c) => c.path)).toEqual([
-      "/v1/teardown",
-      "/v1/deploy",
-    ]);
+    expect(captured.map((c) => c.path)).toEqual(["/v1/teardown", "/v1/deploy"]);
     expect(captured[0]?.body).toEqual({
       canonical_repo_id: "https://gitlab.com/group/repo",
       pr_id: 17,
@@ -204,12 +196,9 @@ describe("sprout ci reset", () => {
       seed_image: COMMIT_SEED_REF,
     });
     expect(captured[1]?.body).not.toHaveProperty("reseed");
-    expect(stdout).toEqual([
-      "preview_url=https://pr-17.myapp.preview.example.com",
-    ]);
+    expect(stdout).toEqual(["preview_url=https://pr-17.myapp.preview.example.com"]);
     expect(written).toEqual({
-      [`${cwd}/sprout-preview.env`]:
-        "PREVIEW_URL=https://pr-17.myapp.preview.example.com\n",
+      [`${cwd}/sprout-preview.env`]: "PREVIEW_URL=https://pr-17.myapp.preview.example.com\n",
     });
     expect(forgeCalls).toHaveLength(2);
     const posted = JSON.stringify(forgeCalls[1]?.body ?? "");
@@ -235,13 +224,8 @@ describe("sprout ci reset", () => {
     captured = [];
     stdout = [];
     expect(await run()).toBe(0);
-    expect(captured.map((c) => c.path)).toEqual([
-      "/v1/teardown",
-      "/v1/deploy",
-    ]);
-    expect(stdout).toEqual([
-      "preview_url=https://pr-17.myapp.preview.example.com",
-    ]);
+    expect(captured.map((c) => c.path)).toEqual(["/v1/teardown", "/v1/deploy"]);
+    expect(stdout).toEqual(["preview_url=https://pr-17.myapp.preview.example.com"]);
   });
 
   test("teardown failure aborts before deploy", async () => {
@@ -253,10 +237,7 @@ describe("sprout ci reset", () => {
           body: await req.json(),
           authorization: req.headers.get("authorization"),
         });
-        return Response.json(
-          { error: "preview_db_drop_failed" },
-          { status: 500 },
-        );
+        return Response.json({ error: "preview_db_drop_failed" }, { status: 500 });
       }
       captured.push({
         method: req.method,
@@ -388,9 +369,7 @@ health:
     expect(dockerCalls).toEqual([]);
     expect(captured).toHaveLength(2);
     const deployBody = captured[1]?.body as { seed_image?: string };
-    expect(deployBody.seed_image).toMatch(
-      /^registry\.gitlab\.com\/group\/repo:seed-[0-9a-f]{12}$/,
-    );
+    expect(deployBody.seed_image).toMatch(/^registry\.gitlab\.com\/group\/repo:seed-[0-9a-f]{12}$/);
   });
 
   test("reset edits the existing note in place, never a second note", async () => {

@@ -1,14 +1,8 @@
-import {
-  ENV_TARGET_RE,
-  OWNER_ENV_KEYS,
-  type OwnerEnvKey,
-} from "@sprout/preview-env";
+import { ENV_TARGET_RE, OWNER_ENV_KEYS, type OwnerEnvKey } from "@sprout/preview-env";
 
 export const DATABASE_URL_LOGICAL = "DATABASE_URL" as const;
 
-export type WorktreeEnvLogicalKey =
-  | typeof DATABASE_URL_LOGICAL
-  | OwnerEnvKey;
+export type WorktreeEnvLogicalKey = typeof DATABASE_URL_LOGICAL | OwnerEnvKey;
 
 export const DEFAULT_ENV_KEYS: Record<WorktreeEnvLogicalKey, string> = {
   DATABASE_URL: "DATABASE_URL",
@@ -46,10 +40,7 @@ export function connectionEnvValues(conn: {
 }
 
 function isWorktreeEnvLogicalKey(key: string): key is WorktreeEnvLogicalKey {
-  return (
-    key === DATABASE_URL_LOGICAL ||
-    (OWNER_ENV_KEYS as readonly string[]).includes(key)
-  );
+  return key === DATABASE_URL_LOGICAL || (OWNER_ENV_KEYS as readonly string[]).includes(key);
 }
 
 export function parseEnvRenames(
@@ -95,16 +86,11 @@ export function parseEnvRenames(
   return { ok: true, value: out };
 }
 
-export function resolveEnvKeyNames(
-  renames: Partial<EnvKeyNames> = {},
-): EnvKeyNames {
+export function resolveEnvKeyNames(renames: Partial<EnvKeyNames> = {}): EnvKeyNames {
   return { ...DEFAULT_ENV_KEYS, ...renames };
 }
 
-export function readEnvFileValue(
-  existing: string | null,
-  key: string,
-): string | undefined {
+export function readEnvFileValue(existing: string | null, key: string): string | undefined {
   if (!existing) return undefined;
   for (const line of existing.split(/\r?\n/)) {
     if (line.trim() === "" || line.trimStart().startsWith("#")) continue;

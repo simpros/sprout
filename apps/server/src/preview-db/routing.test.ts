@@ -50,9 +50,7 @@ describe("routing preview database", () => {
       .dropDatabase("sprout_myapp_pr42")
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AggregateError);
-    expect((err as AggregateError).errors.map(String)).toEqual([
-      "Error: boom",
-    ]);
+    expect((err as AggregateError).errors.map(String)).toEqual(["Error: boom"]);
   });
 
   test("unknown-provider drop tolerates missing resources", async () => {
@@ -115,9 +113,7 @@ describe("routing preview database", () => {
       postgres: createFakePreviewDb(),
       sqlite: createSqlitePreviewDb(createFakeDockerClient()),
     });
-    expect(() => db.forCreate("none")).toThrow(
-      "provider none has no database backend",
-    );
+    expect(() => db.forCreate("none")).toThrow("provider none has no database backend");
     await db.forDrop("none").dropDatabase("sprout_myapp_pr42");
   });
 });

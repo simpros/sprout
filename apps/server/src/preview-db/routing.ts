@@ -24,10 +24,7 @@ function missingBackend(provider: string): Error {
   return new Error(`preview database provider not configured: ${provider}`);
 }
 
-function backendFor(
-  options: RoutingPreviewDbOptions,
-  provider: DbProvider,
-): PreviewDb {
+function backendFor(options: RoutingPreviewDbOptions, provider: DbProvider): PreviewDb {
   if (provider === "none") {
     throw new Error("provider none has no database backend: must not provision");
   }
@@ -44,9 +41,7 @@ function noneDrop(): Pick<PreviewDb, "dropDatabase"> {
   return { dropDatabase: async () => {} };
 }
 
-export function createRoutingPreviewDb(
-  options: RoutingPreviewDbOptions,
-): PreviewDbRouter {
+export function createRoutingPreviewDb(options: RoutingPreviewDbOptions): PreviewDbRouter {
   const { postgres, sqlite } = options;
 
   /** Row-less sweep path: both backends are missing-tolerant, so a throw is real. */

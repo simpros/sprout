@@ -1,9 +1,5 @@
 import type { ApiClient } from "@sprout/api-client";
-import {
-  normalizeGitRemoteUrl,
-  resolveCanonicalRepoId,
-  resolvePrIdAny,
-} from "./identity.ts";
+import { normalizeGitRemoteUrl, resolveCanonicalRepoId, resolvePrIdAny } from "./identity.ts";
 import type { Result } from "./result.ts";
 import { parseSproutYaml, type SproutYaml } from "./yaml.ts";
 
@@ -26,10 +22,7 @@ export type CliDeps = {
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
   /** Inherits process env so DOCKER_HOST / registry auth for dind works unchanged. */
-  runCommand?: (
-    argv: string[],
-    opts: { cwd: string },
-  ) => Promise<CommandResult>;
+  runCommand?: (argv: string[], opts: { cwd: string }) => Promise<CommandResult>;
   writeTextFile?: (path: string, content: string) => Promise<void>;
   /** The forge token travels in headers only and is never logged. */
   fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
@@ -40,9 +33,7 @@ export type CliContext = {
   client: ApiClient;
 };
 
-export function resolveGatewayUrl(
-  env: NodeJS.ProcessEnv = process.env,
-): string {
+export function resolveGatewayUrl(env: NodeJS.ProcessEnv = process.env): string {
   return env.SPROUT_URL?.trim() || "http://127.0.0.1:7331";
 }
 
@@ -105,9 +96,7 @@ export async function loadYaml(deps: CliDeps): Promise<Result<SproutYaml>> {
   return parseSproutYaml(raw);
 }
 
-export async function loadEventPayload(
-  deps: CliDeps,
-): Promise<Result<unknown | undefined>> {
+export async function loadEventPayload(deps: CliDeps): Promise<Result<unknown | undefined>> {
   const path = deps.env.GITHUB_EVENT_PATH?.trim();
   if (!path) return { ok: true, value: undefined };
 
@@ -128,10 +117,7 @@ export async function loadEventPayload(
   }
 }
 
-export function resolveRepo(
-  deps: CliDeps,
-  override?: string,
-): Result<string> {
+export function resolveRepo(deps: CliDeps, override?: string): Result<string> {
   if (override?.trim()) {
     const normalized = normalizeGitRemoteUrl(override);
     if (!normalized) {
@@ -164,9 +150,7 @@ export async function resolveIdentity(
   return { ok: true, value: { repo: repo.value, prId: prId.value } };
 }
 
-export async function authedContext(
-  deps: CliDeps,
-): Promise<Result<CliContext>> {
+export async function authedContext(deps: CliDeps): Promise<Result<CliContext>> {
   const client = await authedClient(deps);
   if (!client.ok) return client;
   return {
@@ -175,9 +159,7 @@ export async function authedContext(
   };
 }
 
-export async function authedClient(
-  deps: CliDeps,
-): Promise<Result<ApiClient>> {
+export async function authedClient(deps: CliDeps): Promise<Result<ApiClient>> {
   const token = await requireToken(deps);
   if (!token.ok) return token;
   return {
@@ -209,9 +191,6 @@ export async function defaultRunCommand(
   }
 }
 
-export async function defaultWriteTextFile(
-  path: string,
-  content: string,
-): Promise<void> {
+export async function defaultWriteTextFile(path: string, content: string): Promise<void> {
   await Bun.write(path, content);
 }

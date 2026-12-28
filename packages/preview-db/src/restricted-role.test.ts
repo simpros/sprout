@@ -18,9 +18,7 @@ const hasDocker = await dockerAvailable();
 
 describe("companionRoleName / deriveRestrictedPassword", () => {
   test("names the companion as <dbName>_app", () => {
-    expect(companionRoleName("sprout_myapp_pr42")).toBe(
-      "sprout_myapp_pr42_app",
-    );
+    expect(companionRoleName("sprout_myapp_pr42")).toBe("sprout_myapp_pr42_app");
   });
 
   test("limit message names the db and the identifier budget", () => {

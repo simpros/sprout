@@ -97,11 +97,7 @@ describe.skipIf(!enabled)("sqlite preview lifecycle", () => {
       expect(data?.Name).toBe(volume);
       expect(await volumeExists(volume)).toBe(true);
 
-      await execInContainer(name, [
-        "sh",
-        "-c",
-        "echo sqlite-survives > /data/probe.txt",
-      ]);
+      await execInContainer(name, ["sh", "-c", "echo sqlite-survives > /data/probe.txt"]);
 
       const replaced = await client.v1.deploy.post({
         canonical_repo_id: e2eConfig.canonicalRepoId,

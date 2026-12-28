@@ -2,16 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  runWorktreeDb,
-  type WorktreeDbDeps,
-} from "./worktree-db.ts";
+import { runWorktreeDb, type WorktreeDbDeps } from "./worktree-db.ts";
 import type { CliDeps } from "../context.ts";
 
-function makeDeps(
-  dir: string,
-  io: { stdout: string[]; stderr: string[] },
-): CliDeps {
+function makeDeps(dir: string, io: { stdout: string[]; stderr: string[] }): CliDeps {
   return {
     cwd: dir,
     env: {},
@@ -51,8 +45,7 @@ describe("sprout worktree-db", () => {
           host: "127.0.0.1",
           port: 5432,
           databaseUrl:
-            `postgres://sprout_wt_agent_alpha:${pass}` +
-            `@127.0.0.1:5432/sprout_wt_agent_alpha`,
+            `postgres://sprout_wt_agent_alpha:${pass}` + `@127.0.0.1:5432/sprout_wt_agent_alpha`,
         };
       },
       drop: async () => {
@@ -81,9 +74,7 @@ describe("sprout worktree-db", () => {
     expect(body).toContain("FOO=keep\n");
     expect(body).toContain("PGPASSWORD=pass-1\n");
     expect(body).toContain("PGUSER=sprout_wt_agent_alpha\n");
-    expect(body).toContain(
-      "DATABASE_URL=postgres://sprout_wt_agent_alpha:pass-1@",
-    );
+    expect(body).toContain("DATABASE_URL=postgres://sprout_wt_agent_alpha:pass-1@");
     expect(passwords).toEqual([undefined, "pass-1"]);
     expect(io.stderr).toEqual([]);
   });

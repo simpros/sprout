@@ -2,21 +2,11 @@ import type { Config } from "../config.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { resolveStateDbPath } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
-import type {
-  TelemetryDeployHook,
-  TelemetryDeployOutcome,
-} from "./contract.ts";
+import type { TelemetryDeployHook, TelemetryDeployOutcome } from "./contract.ts";
 import { describeTelemetryState } from "./destination.ts";
-import {
-  startTelemetryHeartbeat,
-  type TelemetryHeartbeatHandle,
-} from "./heartbeat.ts";
+import { startTelemetryHeartbeat, type TelemetryHeartbeatHandle } from "./heartbeat.ts";
 import { loadOrCreateInstallId } from "./install-id.ts";
-import {
-  buildDeployEvent,
-  buildInstallEvent,
-  type TelemetryEvent,
-} from "./payload.ts";
+import { buildDeployEvent, buildInstallEvent, type TelemetryEvent } from "./payload.ts";
 import { sendTelemetryEvent } from "./transport.ts";
 
 export type {
@@ -67,9 +57,8 @@ export function createTelemetryReporter(deps: {
     const rows = await db.select({ status: previews.status }).from(previews);
     return {
       previewsTotal: rows.filter((row) => row.status !== "removed").length,
-      deploysTotal: rows.filter(
-        (row) => row.status === "running" || row.status === "failed",
-      ).length,
+      deploysTotal: rows.filter((row) => row.status === "running" || row.status === "failed")
+        .length,
     };
   }
 
@@ -90,9 +79,7 @@ export function createTelemetryReporter(deps: {
   function reportDeployOutcome(outcome: TelemetryDeployOutcome): void {
     // exportEvent never rejects; the single guarded builder above owns the
     // only failure path, so there is nothing to catch here.
-    void exportEvent((installId) =>
-      buildDeployEvent({ installId, config, outcome, now: now() }),
-    );
+    void exportEvent((installId) => buildDeployEvent({ installId, config, outcome, now: now() }));
   }
 
   return {

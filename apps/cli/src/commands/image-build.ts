@@ -8,10 +8,9 @@ export async function buildAndPush(
   ref: string,
 ): Promise<Result<true>> {
   const run = ctx.deps.runCommand ?? defaultRunCommand;
-  const build = await run(
-    ["docker", "build", "-f", dockerfile, "-t", ref, "."],
-    { cwd: ctx.deps.cwd },
-  );
+  const build = await run(["docker", "build", "-f", dockerfile, "-t", ref, "."], {
+    cwd: ctx.deps.cwd,
+  });
   if (build.exitCode !== 0) {
     return {
       ok: false,

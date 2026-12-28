@@ -43,9 +43,9 @@ describe("gc selection", () => {
       { name: "wt", object_name: "sprout_wt_wt", expires_at: now - 1, expired: true },
       { name: "tmp", object_name: "sprout_tmp_pr1", expires_at: now - 1, expired: true },
     ];
-    expect(
-      selectExpiredTempDatabases(entries, now).map((d) => d.object_name),
-    ).toEqual(["sprout_tmp_old"]);
+    expect(selectExpiredTempDatabases(entries, now).map((d) => d.object_name)).toEqual([
+      "sprout_tmp_old",
+    ]);
   });
 
   test("rejects preview-shaped names even with an expiry", () => {
@@ -151,15 +151,11 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
     expect(dry.dryRun).toBe(true);
     expect(dry.databases.map((d) => d.object_name)).toContain(expired.objectName);
     expect(dry.databases.map((d) => d.object_name)).not.toContain(fresh.objectName);
-    expect(dry.databases.map((d) => d.object_name)).not.toContain(
-      "sprout_wt_keep_me",
-    );
+    expect(dry.databases.map((d) => d.object_name)).not.toContain("sprout_wt_keep_me");
 
     const real = await gcTempDbs({ adminUrl, dryRun: false });
     expect(real.dryRun).toBe(false);
-    expect(real.databases.map((d) => d.object_name)).toEqual([
-      expired.objectName,
-    ]);
+    expect(real.databases.map((d) => d.object_name)).toEqual([expired.objectName]);
 
     const admin = new SQL(adminUrl);
     const dbs = await admin<{ datname: string }[]>`
@@ -167,20 +163,15 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
       WHERE datname IN ('sprout_tmp_expired', 'sprout_tmp_fresh', 'sprout_wt_keep_me')
       ORDER BY datname
     `;
-    expect(dbs.map((r) => r.datname)).toEqual([
-      "sprout_tmp_fresh",
-      "sprout_wt_keep_me",
-    ]);
+    expect(dbs.map((r) => r.datname)).toEqual(["sprout_tmp_fresh", "sprout_wt_keep_me"]);
     await admin.close();
   });
 
   test("drop refuses unmanaged names and reports unknown names", async () => {
-    await expect(
-      dropTempDb({ adminUrl, name: "sprout_widgets_pr1" }),
-    ).rejects.toThrow(/unmanaged/);
-    await expect(
-      dropTempDb({ adminUrl, name: "sprout_tmp_missing" }),
-    ).rejects.toThrow(/database not found/);
+    await expect(dropTempDb({ adminUrl, name: "sprout_widgets_pr1" })).rejects.toThrow(/unmanaged/);
+    await expect(dropTempDb({ adminUrl, name: "sprout_tmp_missing" })).rejects.toThrow(
+      /database not found/,
+    );
   });
 
   test("lists and drops worktree databases whose key ends in pr<id>", async () => {
@@ -224,9 +215,7 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
     });
     const admin = new SQL(adminUrl);
     try {
-      await admin.unsafe(
-        `GRANT CONNECT ON DATABASE postgres TO ${first.objectName}`,
-      );
+      await admin.unsafe(`GRANT CONNECT ON DATABASE postgres TO ${first.objectName}`);
       const result = await gcTempDbs({ adminUrl });
       expect(result.failed).toHaveLength(1);
       expect(result.failed[0]).toMatchObject({
@@ -234,9 +223,7 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
         object_name: first.objectName,
         database_dropped: true,
       });
-      expect(result.databases.map((d) => d.object_name)).toEqual([
-        second.objectName,
-      ]);
+      expect(result.databases.map((d) => d.object_name)).toEqual([second.objectName]);
 
       const dbs = await admin<{ datname: string }[]>`
         SELECT datname FROM pg_database
@@ -249,9 +236,7 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
       `;
       expect(roles.map((r) => r.rolname)).toEqual([first.objectName]);
 
-      await admin.unsafe(
-        `REVOKE CONNECT ON DATABASE postgres FROM ${first.objectName}`,
-      );
+      await admin.unsafe(`REVOKE CONNECT ON DATABASE postgres FROM ${first.objectName}`);
       const dropped = await dropTempDb({ adminUrl, name: "gc-fail-aa" });
       expect(dropped).toEqual({
         name: "gc-fail-aa",
@@ -265,9 +250,7 @@ describe.skipIf(!hasDocker)("temp db lifecycle (postgres)", () => {
       await admin
         .unsafe(`REVOKE CONNECT ON DATABASE postgres FROM ${first.objectName}`)
         .catch(() => {});
-      await admin
-        .unsafe(`DROP ROLE IF EXISTS ${first.objectName}`)
-        .catch(() => {});
+      await admin.unsafe(`DROP ROLE IF EXISTS ${first.objectName}`).catch(() => {});
       await admin.close();
     }
   });
