@@ -22,6 +22,7 @@ import {
   parsePreviewGovernanceField,
   parsePreviewVolumes,
   parseServiceEnvMap,
+  parseServicePath,
   previewEnvIssueMessage,
   previewVolumeIssueMessage,
   requiresDatabase,
@@ -30,6 +31,7 @@ import {
   SERVICE_NAME_RE,
   type ServiceFields,
   seedRequiresDatabaseMessage,
+  servicePathIssueMessage,
   validateHostnameValue,
 } from "@sprout/preview-env";
 import { hostnameIssueMessage } from "./hostname.ts";
@@ -415,12 +417,14 @@ function parseServices(raw: unknown): Result<SproutYamlService[] | undefined> {
       service.hostname = parsed.value;
     }
     if (entry.path !== undefined) {
-      const pathVal = requireString(entry.path, `${path}.path`);
-      if (!pathVal.ok) return pathVal;
-      if (!pathVal.value.startsWith("/")) {
-        return { ok: false, error: `${path}.path must start with /` };
+      if (typeof entry.path !== "string" || entry.path.trim() === "") {
+        return { ok: false, error: `${path}.path is required` };
       }
-      service.path = pathVal.value;
+      const parsedPath = parseServicePath(entry.path);
+      if (!parsedPath.ok) {
+        return { ok: false, error: servicePathIssueMessage(`${path}.path`, parsedPath.issue) };
+      }
+      service.path = parsedPath.value;
     }
     const port = parseServicePort(entry.port, path);
     if (!port.ok) return port;

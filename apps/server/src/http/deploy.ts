@@ -27,6 +27,7 @@ import {
   parsePreviewGovernanceField,
   parsePreviewVolumes,
   parseServiceEnvMap,
+  parseServicePath,
   previewAuthMode,
   previewEnvIssueMessage,
   previewVolumeIssueMessage,
@@ -34,6 +35,7 @@ import {
   resolveDbRoles,
   resolveHealthSpec,
   seedRequiresDatabaseMessage,
+  servicePathIssueMessage,
   validateHostname,
 } from "@sprout/preview-env";
 import { eq } from "drizzle-orm";
@@ -371,9 +373,17 @@ export function resolveServicesRequest(
     }
     seen.add(name);
     const hostname = entry.hostname?.trim();
-    const path = entry.path?.trim();
-    if (path != null && path !== "" && !path.startsWith("/")) {
-      return { ok: false, error: "invalid_service_path" };
+    let path: string | undefined;
+    if (entry.path != null && entry.path !== "") {
+      const parsedPath = parseServicePath(entry.path);
+      if (!parsedPath.ok) {
+        return {
+          ok: false,
+          error: "invalid_service_path",
+          detail: servicePathIssueMessage(`preview.services[${index}].path`, parsedPath.issue),
+        };
+      }
+      path = parsedPath.value;
     }
     const spec: PreviewServiceSpec = { name, image };
     if (hostname) {
