@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { StateDb } from "../infrastructure/db/client.ts";
+import { isSqliteUniqueViolation } from "../infrastructure/db/constraint-errors.ts";
 import { apiTokens, repos } from "../infrastructure/db/schema.ts";
 import { generateToken, hashToken } from "./tokens.ts";
 
@@ -16,7 +17,7 @@ export type TokenRow = {
 };
 
 export type IssueDeployTokenResult =
-  { ok: true; raw: string; row: TokenRow } | { ok: false; error: "slug_conflict" };
+  { ok: true; raw: string; row: TokenRow } | { ok: false; error: "slug_conflict" | "slug_taken" };
 
 function asAuth(row: {
   tokenHash: string;
@@ -113,33 +114,40 @@ export async function issueDeployToken(
   const raw = generateToken();
   const tokenHash = hashToken(raw);
 
-  return db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select({ slug: repos.slug })
-      .from(repos)
-      .where(eq(repos.canonicalId, input.canonicalRepoId))
-      .limit(1);
+  try {
+    return await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ slug: repos.slug })
+        .from(repos)
+        .where(eq(repos.canonicalId, input.canonicalRepoId))
+        .limit(1);
 
-    if (existing) {
-      if (existing.slug !== input.slug) {
-        return { ok: false as const, error: "slug_conflict" as const };
+      if (existing) {
+        if (existing.slug !== input.slug) {
+          return { ok: false as const, error: "slug_conflict" as const };
+        }
+      } else {
+        await tx.insert(repos).values({
+          canonicalId: input.canonicalRepoId,
+          slug: input.slug,
+        });
       }
-    } else {
-      await tx.insert(repos).values({
-        canonicalId: input.canonicalRepoId,
-        slug: input.slug,
-      });
+
+      const [row] = await tx
+        .insert(apiTokens)
+        .values({
+          tokenHash,
+          scope: "deploy",
+          canonicalRepoId: input.canonicalRepoId,
+        })
+        .returning();
+
+      return { ok: true as const, raw, row };
+    });
+  } catch (err) {
+    if (isSqliteUniqueViolation(err, "repos.slug")) {
+      return { ok: false, error: "slug_taken" };
     }
-
-    const [row] = await tx
-      .insert(apiTokens)
-      .values({
-        tokenHash,
-        scope: "deploy",
-        canonicalRepoId: input.canonicalRepoId,
-      })
-      .returning();
-
-    return { ok: true as const, raw, row };
-  });
+    throw err;
+  }
 }

@@ -25,6 +25,15 @@ Follow one preview from open to close:
 
 Synchronize re-deploys keep the same database; only a reset wipes it.
 
+One hostname belongs to at most one live preview. A deploy that tries to reuse
+a hostname held by another repo or PR is rejected with `409 hostname_taken`,
+leaving the existing preview and its access gate untouched; the same preview
+may redeploy on its own hostname. A hostname becomes reusable only after the
+old preview is torn down (`status` `removed`). The gateway refuses to migrate
+a control-plane database that already has duplicate live hostnames, naming the
+colliding repo/PR pairs — tear down the stale preview by hand; rows are never
+deleted or backfilled.
+
 ## Preview TTL and idle teardown
 
 Bound a preview that nobody closes. Set two optional manifest keys,

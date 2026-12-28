@@ -517,7 +517,7 @@ describe("POST /v1/deploy", () => {
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
-  test("concurrent reprovision from error: one slug wins, other conflicts once ready", async () => {
+  test("concurrent slug changes are rejected before claim", async () => {
     const { deployToken } = await setup();
     await testApp!.db.insert(previews).values({
       canonicalRepoId: REPO,
@@ -531,21 +531,21 @@ describe("POST /v1/deploy", () => {
       postDeploy(deployToken, deployBody({ slug: "alpha" })),
       postDeploy(deployToken, deployBody({ slug: "beta" })),
     ]);
-    const statuses = [a.settleStatus, b.settleStatus].sort();
-    expect(statuses).toEqual([200, 409]);
-    const winner = a.settleStatus === 200 ? a : b;
-    const loser = a.settleStatus === 409 ? a : b;
-    expect(loser.body).toEqual({ error: "preview_deploy_in_progress" });
-    expect(winner.body).toMatchObject({ status: "running" });
-    const names = new Set(fakePreviewDb!.created);
-    expect(names.size).toBe(1);
+    for (const res of [a, b]) {
+      expect(res.settleStatus).toBe(422);
+      expect(res.body).toEqual({
+        error: "slug_not_owned",
+        detail: 'repo is registered with slug "myapp"',
+      });
+    }
+    expect(fakePreviewDb!.created).toEqual([]);
     const [row] = await testApp!.db
       .select()
       .from(previews)
       .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
-    expect(names.has(row!.dbName!)).toBe(true);
-    expect(row!.slug).toBe((winner.body as { slug: string }).slug);
+    expect(row?.slug).toBe("old");
+    expect(row?.status).toBe("failed");
   });
 
   test("redeploy from error with same identity keeps createdAt generation", async () => {
@@ -660,7 +660,7 @@ describe("POST /v1/deploy", () => {
     expect(row!.appImage).toBe("ghcr.io/org/myapp:next");
   });
 
-  test("ready redeploy with slug change returns identity conflict", async () => {
+  test("ready redeploy with slug change is rejected by slug ownership", async () => {
     const { deployToken } = await setup();
     await postDeploy(deployToken, deployBody());
     const res = await postDeploy(
@@ -670,8 +670,11 @@ describe("POST /v1/deploy", () => {
         hostname: "pr-42.other.preview.example.com",
       }),
     );
-    expect(res.settleStatus).toBe(409);
-    expect(res.body).toEqual({ error: "preview_identity_conflict" });
+    expect(res.settleStatus).toBe(422);
+    expect(res.body).toEqual({
+      error: "slug_not_owned",
+      detail: 'repo is registered with slug "myapp"',
+    });
 
     const [row] = await testApp!.db
       .select()
@@ -684,7 +687,7 @@ describe("POST /v1/deploy", () => {
     expect(fakePreviewDb!.created).toEqual(["sprout_myapp_pr42"]);
   });
 
-  test("provisioning resume with slug change returns identity conflict", async () => {
+  test("provisioning resume with slug change is rejected by slug ownership", async () => {
     const { deployToken } = await setup();
     await testApp!.db.insert(previews).values({
       canonicalRepoId: REPO,
@@ -701,8 +704,11 @@ describe("POST /v1/deploy", () => {
         hostname: "pr-42.other.preview.example.com",
       }),
     );
-    expect(res.settleStatus).toBe(409);
-    expect(res.body).toEqual({ error: "preview_identity_conflict" });
+    expect(res.settleStatus).toBe(422);
+    expect(res.body).toEqual({
+      error: "slug_not_owned",
+      detail: 'repo is registered with slug "myapp"',
+    });
 
     const [row] = await testApp!.db
       .select()
@@ -770,15 +776,12 @@ describe("POST /v1/deploy", () => {
       },
     });
 
-    const first = postDeploy(deployToken, deployBody({ slug: "alpha" }));
+    const first = postDeploy(deployToken, deployBody());
     await createStarted;
     const teardown = postTeardown(deployToken, teardownBody());
     const second = postDeploy(
       deployToken,
-      deployBody({
-        slug: "beta",
-        hostname: "pr-42.beta.preview.example.com",
-      }),
+      deployBody({ hostname: "pr-42.alt.preview.example.com" }),
     );
     releaseCreate();
 
@@ -787,8 +790,9 @@ describe("POST /v1/deploy", () => {
     expect(t.status).toBe(200);
     expect(b.settleStatus).toBe(200);
     expect(b.body).toMatchObject({
-      slug: "beta",
-      db_name: "sprout_beta_pr42",
+      slug: "myapp",
+      db_name: "sprout_myapp_pr42",
+      hostname: "pr-42.alt.preview.example.com",
       status: "running",
     });
 
@@ -797,14 +801,12 @@ describe("POST /v1/deploy", () => {
       .from(previews)
       .where(and(eq(previews.canonicalRepoId, REPO), eq(previews.prId, 42)))
       .limit(1);
-    expect(row?.dbName).toBe("sprout_beta_pr42");
+    expect(row?.dbName).toBe("sprout_myapp_pr42");
+    expect(row?.hostname).toBe("pr-42.alt.preview.example.com");
     expect(row?.status).toBe("running");
 
-    expect(fakePreviewDb!.created).toContain("sprout_beta_pr42");
-    expect(fakePreviewDb!.dropped).toContain("sprout_alpha_pr42");
-    const live = new Set(fakePreviewDb!.created);
-    for (const name of fakePreviewDb!.dropped) live.delete(name);
-    expect([...live]).toEqual(["sprout_beta_pr42"]);
+    expect(fakePreviewDb!.created).toEqual(["sprout_myapp_pr42", "sprout_myapp_pr42"]);
+    expect(fakePreviewDb!.dropped).toEqual(["sprout_myapp_pr42"]);
   });
 
   test("parallel deploys after ready do not CREATE again", async () => {

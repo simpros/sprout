@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const utcIsoNow = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -36,15 +36,21 @@ export const previews = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.canonicalRepoId, table.prId] }),
-    index("previews_hostname_idx").on(table.hostname),
+    uniqueIndex("previews_hostname_live_uidx")
+      .on(table.hostname)
+      .where(sql`status NOT IN ('removed')`),
   ],
 );
 
-export const repos = sqliteTable("repos", {
-  canonicalId: text("canonical_id").primaryKey(),
-  slug: text("slug").notNull(),
-  createdAt: text("created_at").notNull().default(utcIsoNow),
-});
+export const repos = sqliteTable(
+  "repos",
+  {
+    canonicalId: text("canonical_id").primaryKey(),
+    slug: text("slug").notNull(),
+    createdAt: text("created_at").notNull().default(utcIsoNow),
+  },
+  (table) => [uniqueIndex("repos_slug_uidx").on(table.slug)],
+);
 
 export const apiTokens = sqliteTable("api_tokens", {
   tokenHash: text("token_hash").primaryKey(),

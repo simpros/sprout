@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runMigrations } from "../../scripts/migrate.ts";
 import { connectState } from "./client.ts";
+import { isSqliteUniqueViolation } from "./constraint-errors.ts";
 import { parseUnambiguousUtcMs } from "./instant.ts";
 import { apiTokens, previews, repos } from "./schema.ts";
 
@@ -69,6 +70,175 @@ describe("runMigrations", () => {
         "previews",
         "repos",
       ]);
+    } finally {
+      await sql.close();
+    }
+  });
+
+  test("creates unique live-hostname and repo-slug indexes", async () => {
+    const { sql } = connectState(sqlitePath());
+    try {
+      await runMigrations(sql);
+      const indexes = await sql<{ name: string; sql: string | null }[]>`
+        SELECT name, sql FROM sqlite_master
+        WHERE type = 'index' AND name IN (
+          'previews_hostname_idx',
+          'previews_hostname_live_uidx',
+          'repos_slug_uidx'
+        )
+        ORDER BY name
+      `;
+      expect(indexes.map((row) => row.name)).toEqual([
+        "previews_hostname_live_uidx",
+        "repos_slug_uidx",
+      ]);
+      const hostnameIndex = indexes.find((row) => row.name === "previews_hostname_live_uidx");
+      expect(hostnameIndex?.sql).toContain("CREATE UNIQUE INDEX");
+      expect(hostnameIndex?.sql).toContain("WHERE status NOT IN ('removed')");
+      const slugIndex = indexes.find((row) => row.name === "repos_slug_uidx");
+      expect(slugIndex?.sql).toContain("CREATE UNIQUE INDEX");
+      expect(slugIndex?.sql).toContain("`repos` (`slug`)");
+    } finally {
+      await sql.close();
+    }
+  });
+
+  test("unique preview hostname covers live rows only", async () => {
+    const { sql, db } = connectState(sqlitePath());
+    try {
+      await runMigrations(sql);
+      await db.insert(previews).values({
+        canonicalRepoId: "https://github.com/acme/a",
+        prId: 1,
+        slug: "a",
+        hostname: "same.example.com",
+        status: "running",
+      });
+      await db.insert(previews).values({
+        canonicalRepoId: "https://github.com/acme/b",
+        prId: 2,
+        slug: "b",
+        hostname: "same.example.com",
+        status: "removed",
+      });
+      let caught: unknown;
+      try {
+        await db.insert(previews).values({
+          canonicalRepoId: "https://github.com/acme/c",
+          prId: 3,
+          slug: "c",
+          hostname: "same.example.com",
+          status: "starting",
+        });
+      } catch (err) {
+        caught = err;
+      }
+      expect(isSqliteUniqueViolation(caught, "previews.hostname")).toBe(true);
+    } finally {
+      await sql.close();
+    }
+  });
+
+  test("unique repo slug rejects a second canonical repo using the same slug", async () => {
+    const { sql, db } = connectState(sqlitePath());
+    try {
+      await runMigrations(sql);
+      await db.insert(repos).values({
+        canonicalId: "https://github.com/acme/a",
+        slug: "shared",
+      });
+      let caught: unknown;
+      try {
+        await db.insert(repos).values({
+          canonicalId: "https://github.com/acme/b",
+          slug: "shared",
+        });
+      } catch (err) {
+        caught = err;
+      }
+      expect(isSqliteUniqueViolation(caught, "repos.slug")).toBe(true);
+    } finally {
+      await sql.close();
+    }
+  });
+
+  test("preflight rejects duplicate live hostnames naming colliding repo and PR pairs", async () => {
+    const { sql } = connectState(sqlitePath());
+    try {
+      await sql`
+        CREATE TABLE previews (
+          canonical_repo_id text NOT NULL,
+          pr_id integer NOT NULL,
+          hostname text NOT NULL,
+          status text NOT NULL
+        )
+      `;
+      await sql`
+        CREATE TABLE repos (
+          canonical_id text NOT NULL,
+          slug text NOT NULL
+        )
+      `;
+      await sql`
+        INSERT INTO previews (canonical_repo_id, pr_id, hostname, status) VALUES
+          ('https://github.com/acme/a', 1, 'dupe.example.com', 'running'),
+          ('https://github.com/acme/b', 2, 'dupe.example.com', 'starting')
+      `;
+      let caught: unknown;
+      try {
+        await runMigrations(sql);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      const message = (caught as Error).message;
+      expect(message).toContain("duplicate live preview hostnames");
+      expect(message).toContain("dupe.example.com");
+      expect(message).toContain("https://github.com/acme/a#1");
+      expect(message).toContain("https://github.com/acme/b#2");
+      const rows = await sql<{ n: number }[]>`SELECT COUNT(*) AS n FROM previews`;
+      expect(Number(rows[0]?.n)).toBe(2);
+    } finally {
+      await sql.close();
+    }
+  });
+
+  test("preflight rejects duplicate repo slugs naming both repos", async () => {
+    const { sql } = connectState(sqlitePath());
+    try {
+      await sql`
+        CREATE TABLE previews (
+          canonical_repo_id text NOT NULL,
+          pr_id integer NOT NULL,
+          hostname text NOT NULL,
+          status text NOT NULL
+        )
+      `;
+      await sql`
+        CREATE TABLE repos (
+          canonical_id text NOT NULL,
+          slug text NOT NULL
+        )
+      `;
+      await sql`
+        INSERT INTO repos (canonical_id, slug) VALUES
+          ('https://github.com/acme/a', 'shared'),
+          ('https://github.com/acme/b', 'shared')
+      `;
+      let caught: unknown;
+      try {
+        await runMigrations(sql);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      const message = (caught as Error).message;
+      expect(message).toContain("duplicate repo slugs");
+      expect(message).toContain("shared");
+      expect(message).toContain("https://github.com/acme/a");
+      expect(message).toContain("https://github.com/acme/b");
+      const rows = await sql<{ n: number }[]>`SELECT COUNT(*) AS n FROM repos`;
+      expect(Number(rows[0]?.n)).toBe(2);
     } finally {
       await sql.close();
     }

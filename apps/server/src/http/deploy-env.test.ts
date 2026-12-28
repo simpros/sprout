@@ -31,7 +31,7 @@ afterEach(async () => {
   fakeDocker = undefined;
 });
 
-async function setup() {
+async function setup(slug = "myapp") {
   fakePreviewDb = createFakePreviewDb();
   fakeDocker = createFakeDockerClient({
     exposedPorts: { [APP_IMAGE]: 3000 },
@@ -42,7 +42,7 @@ async function setup() {
   });
   const { body } = await postDeployToken(testApp, {
     canonical_repo_id: REPO,
-    slug: "myapp",
+    slug,
   });
   return { deployToken: body.token as string };
 }
@@ -304,8 +304,8 @@ describe("POST /v1/deploy db.roles", () => {
   });
 
   test("single allows a longer slug up to PG_IDENT_MAX", async () => {
-    const { deployToken } = await setup();
     const longSlug = `a${"b".repeat(48)}`;
+    const { deployToken } = await setup(longSlug);
     const res = await postDeploy(
       deployToken,
       deployBody({
