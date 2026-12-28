@@ -691,6 +691,30 @@ preview:
     });
   });
 
+  test("rejects invalid preview.services paths with the field path", () => {
+    const invalid = [
+      "/x`) || PathPrefix(`/`",
+      "/`",
+      "`",
+      "/x y",
+      "/x\n",
+      "/../etc",
+      "/x/",
+      "x/y",
+      "/%2e%2e/x",
+      `/${"a".repeat(256)}`,
+    ];
+    for (const rawPath of invalid) {
+      const result = parseSproutYaml(
+        `slug: myapp\npreview:\n  hostname: "pr-{pr_id}.example.com"\n  services:\n    - name: api\n      path: ${JSON.stringify(rawPath)}\n`,
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toContain("preview.services[0].path");
+      }
+    }
+  });
+
   test("rejects empty preview.services list", () => {
     expect(
       parseSproutYaml(`

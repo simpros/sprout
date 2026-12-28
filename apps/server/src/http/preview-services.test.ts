@@ -163,6 +163,59 @@ describe("POST /v1/deploy services", () => {
     expect(svc.env).toContain("API_KEY=secret");
   });
 
+  test("rejects injecting service paths before SQL with detail", async () => {
+    const { deployToken } = await setup();
+    const res = await postDeploy(
+      deployToken,
+      deployBody({
+        services: [{ name: "api", image: "img:1", path: "/x`) || PathPrefix(`/`" }],
+      }),
+    );
+    expect(res.settleStatus).toBe(422);
+    expect(res.body.error).toBe("invalid_service_path");
+    expect(res.body.detail).toContain("preview.services[0].path");
+    expect(fakePreviewDb!.created).toEqual([]);
+    expect(fakeDocker!.creates).toEqual([]);
+    expect(await testApp!.db.select().from(previews)).toEqual([]);
+  });
+
+  test("deploys two services with /api paths and one PathPrefix matcher each", async () => {
+    const API_A = "ghcr.io/org/api-a:sha";
+    const API_B = "ghcr.io/org/api-b:sha";
+    const { deployToken } = await setup({
+      exposedPorts: { [APP_IMAGE]: 3000, [API_A]: 4000, [API_B]: 4001 },
+    });
+    const res = await postDeploy(
+      deployToken,
+      deployBody({
+        services: [
+          {
+            name: "apia",
+            image: API_A,
+            hostname: "apia-pr-42.myapp.preview.example.com",
+            path: "/api",
+          },
+          {
+            name: "apib",
+            image: API_B,
+            hostname: "apib-pr-42.myapp.preview.example.com",
+            path: "/api",
+          },
+        ],
+      }),
+    );
+    expect(res.settleStatus).toBe(200);
+    for (const name of ["apia", "apib"]) {
+      const svc = fakeDocker!.creates.find((c) => c.name.endsWith(`-svc-${name}`))!;
+      const rule = svc.labels[`traefik.http.routers.sprout-myapp-pr-42-svc-${name}.rule`];
+      expect(rule).toBe(
+        `Host(\`${name}-pr-42.myapp.preview.example.com\`) && PathPrefix(\`/api\`)`,
+      );
+      expect(rule.split(" && ")).toHaveLength(2);
+      expect(rule.match(/&&/g)).toHaveLength(1);
+    }
+  });
+
   test("rejects out-of-range service ports", async () => {
     const { deployToken } = await setup();
     const res = await postDeploy(

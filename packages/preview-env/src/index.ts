@@ -111,8 +111,10 @@ export {
   MAX_SERVICES,
   type PreviewServiceSpec,
   parseServiceEnvMap,
+  parseServicePath,
   SERVICE_NAME_RE,
   type ServiceFields,
+  servicePathIssueMessage,
 } from "./services.ts";
 export {
   parsePreviewVolumes,

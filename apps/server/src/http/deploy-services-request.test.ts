@@ -127,6 +127,50 @@ describe("resolveServicesRequest", () => {
     });
   });
 
+  test("accepts root and valid service paths", () => {
+    for (const path of ["/", "/api", "/v1.2/_health-check"]) {
+      expect(
+        resolveServicesRequest({
+          services: [{ name: "api", image: "img:1", path }],
+        }),
+      ).toEqual({
+        ok: true,
+        value: [{ name: "api", image: "img:1", path }],
+      });
+    }
+  });
+
+  test("trims padded service paths and omits whitespace-only paths", () => {
+    expect(
+      resolveServicesRequest({
+        services: [{ name: "api", image: "img:1", path: " /api " }],
+      }),
+    ).toEqual({
+      ok: true,
+      value: [{ name: "api", image: "img:1", path: "/api" }],
+    });
+    expect(
+      resolveServicesRequest({
+        services: [{ name: "api", image: "img:1", path: "   " }],
+      }),
+    ).toEqual({
+      ok: true,
+      value: [{ name: "api", image: "img:1" }],
+    });
+  });
+
+  test("rejects an injecting service path with manifest detail", () => {
+    expect(
+      resolveServicesRequest({
+        services: [{ name: "api", image: "img:1", path: "/x`) || PathPrefix(`/`" }],
+      }),
+    ).toEqual({
+      ok: false,
+      error: "invalid_service_path",
+      detail: "preview.services[0].path contains a disallowed backtick",
+    });
+  });
+
   test("empty service labels map is omitted", () => {
     expect(
       resolveServicesRequest({

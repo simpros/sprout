@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { parseServicePath } from "@sprout/preview-env";
 import {
   mergePreviewLabels,
   reservedKeyCollision,
@@ -100,6 +101,20 @@ describe("traefikLabels", () => {
         pathPrefix: "/admin",
       })[`traefik.http.routers.sprout-myapp-pr-42-svc-admin.rule`],
     ).toBe("Host(`pr-42.myapp.preview.example.com`) && PathPrefix(`/admin`)");
+  });
+
+  test("parsed service path builds a two-matcher rule", () => {
+    const parsed = parseServicePath("/api/v1");
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const rule = traefikLabels({
+      routerName: "sprout-myapp-pr-42-svc-api",
+      hostname: "pr-42.myapp.preview.example.com",
+      port: 4000,
+      pathPrefix: parsed.value,
+    })[`traefik.http.routers.sprout-myapp-pr-42-svc-api.rule`];
+    expect(rule).toBe("Host(`pr-42.myapp.preview.example.com`) && PathPrefix(`/api/v1`)");
+    expect(rule.split(" && ")).toHaveLength(2);
   });
 
   test("mode off emits no tls.domains key", () => {

@@ -2,10 +2,14 @@ import { describe, expect, test } from "bun:test";
 import {
   copyServiceExtras,
   isServicePort,
+  MAX_SERVICE_PATH_LENGTH,
   parseServiceEnvMap,
+  parseServicePath,
   SERVICE_PORT_MAX,
   SERVICE_PORT_MIN,
   type ServiceFields,
+  type ServicePathIssue,
+  servicePathIssueMessage,
 } from "./services.ts";
 
 describe("isServicePort", () => {
@@ -63,6 +67,54 @@ describe("parseServiceEnvMap", () => {
       ok: false,
       issue: { code: "invalid_value", key: "PORT" },
     });
+  });
+});
+
+describe("parseServicePath", () => {
+  test("accepts the PathPrefix allowlist", () => {
+    for (const raw of ["/", "/api", "/api/v1", "/v1.2/_health-check", "/a/b-c_d~e"]) {
+      expect(parseServicePath(raw)).toEqual({ ok: true, value: raw });
+    }
+    const maxed = `/${"a".repeat(MAX_SERVICE_PATH_LENGTH - 1)}`;
+    expect(parseServicePath(maxed)).toEqual({ ok: true, value: maxed });
+  });
+
+  test("rejects injection, control, traversal, and malformed paths", () => {
+    const cases: Array<[string, ServicePathIssue["code"]]> = [
+      ["/x`) || PathPrefix(`/`", "invalid_character"],
+      ["/`", "invalid_character"],
+      ["`", "not_absolute"],
+      ["/x y", "invalid_character"],
+      ["/x\n", "invalid_character"],
+      ["/x\r", "invalid_character"],
+      ["/x\t", "invalid_character"],
+      ["/../etc", "dot_segment"],
+      ["/x/", "trailing_slash"],
+      ["x/y", "not_absolute"],
+      ["/%2e%2e/x", "invalid_character"],
+      ["/x'", "invalid_character"],
+      ['/x"', "invalid_character"],
+      ["/x(y)", "invalid_character"],
+      ["/x\\y", "invalid_character"],
+      [`/${"a".repeat(MAX_SERVICE_PATH_LENGTH)}`, "too_long"],
+    ];
+    for (const [raw, code] of cases) {
+      const result = parseServicePath(raw);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.issue.code).toBe(code);
+      }
+    }
+  });
+
+  test("issue messages name the path and character class", () => {
+    const result = parseServicePath("/x`) || PathPrefix(`/`");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(servicePathIssueMessage("preview.services[0].path", result.issue)).toBe(
+        "preview.services[0].path contains a disallowed backtick",
+      );
+    }
   });
 });
 
