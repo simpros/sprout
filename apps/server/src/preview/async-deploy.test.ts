@@ -202,7 +202,7 @@ describe("acceptAsyncDeploy intent dedup", () => {
     const started = gates.map(() => deferred());
     const provisioned: ProvisionInput[] = [];
     let calls = 0;
-    const { deps } = await setup(async (provisionDeps, input) => {
+    const { deps, outcomes } = await setup(async (provisionDeps, input) => {
       const index = calls;
       calls += 1;
       provisioned.push(input);
@@ -252,6 +252,136 @@ describe("acceptAsyncDeploy intent dedup", () => {
     const row = await getPreviewRow(deps.db, REPO, PR_ID);
     expect(row).toMatchObject({ status: "failed", lastError: "preview_deploy_superseded" });
     expect(row?.lastErrorDetail).toContain("follow-ups");
+    expect(outcomes.map((outcome) => outcome.outcome)).toEqual([
+      "running",
+      "running",
+      "running",
+      "failed",
+    ]);
+    expect(outcomes[3]).toMatchObject({
+      outcome: "failed",
+      failureClass: "preview_deploy_superseded",
+    });
+  });
+
+  test("accept during attempt completion keeps its own in-flight marker", async () => {
+    const secondStarted = deferred();
+    const releaseSecond = deferred();
+    const provisioned: ProvisionInput[] = [];
+    let calls = 0;
+    let acceptedDuringFinish: ReturnType<typeof acceptAsyncDeploy> | undefined;
+    let secondRun: Promise<void> | undefined;
+    let notifyReport!: () => void;
+    const firstReported = new Promise<void>((resolve) => {
+      notifyReport = resolve;
+    });
+    const { deps, outcomes } = await setup(async (provisionDeps, input) => {
+      provisioned.push(input);
+      calls += 1;
+      if (calls === 2) {
+        secondStarted.resolve();
+        await releaseSecond.promise;
+      }
+      await markRunning(provisionDeps.db, input);
+      return { ok: true, value: { ok: true } } as never;
+    });
+    const second = baseInput({ appImage: "ghcr.io/org/myapp:sha-2" });
+    const originalTelemetry = deps.telemetry;
+    deps.telemetry = {
+      reportDeployOutcome: (outcome) => {
+        originalTelemetry.reportDeployOutcome(outcome);
+        if (!acceptedDuringFinish) {
+          acceptedDuringFinish = acceptAsyncDeploy(deps, second).then((accepted) => {
+            if (accepted.ok && accepted.value.launch) {
+              secondRun = runAsyncDeploy(deps, second, "full_replace");
+            }
+            return accepted;
+          });
+          notifyReport();
+        }
+      },
+    };
+
+    const first = baseInput();
+    expect(await acceptAsyncDeploy(deps, first)).toMatchObject({
+      ok: true,
+      value: { launch: true },
+    });
+    const firstRun = runAsyncDeploy(deps, first, "full_replace");
+    await firstReported;
+    const acceptedSecond = await acceptedDuringFinish!;
+    expect(acceptedSecond).toMatchObject({ ok: true, value: { launch: true } });
+    await secondStarted.promise;
+    await firstRun;
+
+    const third = baseInput({ appImage: "ghcr.io/org/myapp:sha-3" });
+    const acceptedThird = await acceptAsyncDeploy(deps, third);
+    expect(acceptedThird).toMatchObject({
+      ok: true,
+      value: { launch: false, superseded: true },
+    });
+
+    releaseSecond.resolve();
+    await secondRun;
+    expect(provisioned.map((input) => input.appImage)).toEqual([
+      "ghcr.io/org/myapp:sha-1",
+      "ghcr.io/org/myapp:sha-2",
+      "ghcr.io/org/myapp:sha-3",
+    ]);
+    expect(outcomes.map((outcome) => outcome.outcome)).toEqual(["running", "running", "running"]);
+  });
+
+  test("failed follow-up claim marks the row failed and reports telemetry", async () => {
+    const firstStarted = deferred();
+    const releaseFirst = deferred();
+    const provisioned: ProvisionInput[] = [];
+    const { deps, outcomes } = await setup(async (provisionDeps, input) => {
+      provisioned.push(input);
+      if (provisioned.length === 1) {
+        firstStarted.resolve();
+        await releaseFirst.promise;
+      }
+      await markRunning(provisionDeps.db, input);
+      return { ok: true, value: { ok: true } } as never;
+    });
+
+    const first = baseInput();
+    expect(await acceptAsyncDeploy(deps, first)).toMatchObject({
+      ok: true,
+      value: { launch: true },
+    });
+    const run = runAsyncDeploy(deps, first, "full_replace");
+    await firstStarted.promise;
+
+    const queuedHostname = "pr-42.taken.preview.example.com";
+    const second = baseInput({
+      appImage: "ghcr.io/org/myapp:sha-2",
+      hostname: queuedHostname,
+    });
+    expect(await acceptAsyncDeploy(deps, second)).toMatchObject({
+      ok: true,
+      value: { launch: false, superseded: true },
+    });
+    await deps.db.insert(previews).values({
+      canonicalRepoId: "https://github.com/org/other",
+      prId: 7,
+      slug: "other",
+      hostname: queuedHostname,
+      status: "running",
+    });
+
+    releaseFirst.resolve();
+    await run;
+
+    expect(provisioned).toHaveLength(1);
+    const row = await getPreviewRow(deps.db, REPO, PR_ID);
+    expect(row).toMatchObject({ status: "failed", lastError: "preview_deploy_claim_failed" });
+    expect(row?.lastErrorDetail).toContain("hostname_taken");
+    expect(outcomes.map((outcome) => outcome.outcome)).toEqual(["running", "failed"]);
+    expect(outcomes[1]).toMatchObject({
+      outcome: "failed",
+      failureClass: "preview_deploy_claim_failed",
+    });
   });
 
   test("provider conflict returns 409 preview_deploy_in_progress with detail", async () => {

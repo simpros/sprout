@@ -65,6 +65,7 @@ export const PREVIEW_FAILURE_CODES = [
   "health_timeout",
   "preview_service_deploy_failed",
   "preview_deploy_superseded",
+  "preview_deploy_claim_failed",
   "services_required_after_companion_failure",
   "seed_failed",
   "seed_image_required_to_resume_seeding",
