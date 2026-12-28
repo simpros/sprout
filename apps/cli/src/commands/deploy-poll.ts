@@ -31,7 +31,9 @@ export async function pollPreviewReady(poller: PreviewPoller): Promise<Result<De
     const statusResult = readEden<DeploySnapshotFields>(statusResponse);
     if (!statusResult.ok) return { ok: false, error: statusResult.message };
     const outcome = deployOutcome(statusResult.data);
-    if (outcome.kind === "failed") return { ok: false, error: outcome.message };
+    if (outcome.kind === "failed" || outcome.kind === "superseded") {
+      return { ok: false, error: outcome.message };
+    }
     if (outcome.kind === "ready") {
       return { ok: true, value: outcome.settled };
     }

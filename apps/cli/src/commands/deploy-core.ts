@@ -172,12 +172,27 @@ export async function postDeployAndWait(opts: {
   body: DeployRequest;
 }): Promise<Result<DeploySettled>> {
   const response = await opts.client.v1.deploy.post(opts.body);
-  const result = readEden<PreviewSnapshot>(response);
-  if (!result.ok) return { ok: false, error: result.message };
+  const result = readEden<PreviewSnapshot & { superseded?: true }>(response);
+  if (!result.ok) {
+    const body = result.body;
+    const deployInProgress =
+      typeof body === "object" &&
+      body !== null &&
+      "error" in body &&
+      (body as { error?: unknown }).error === "preview_deploy_in_progress";
+    return {
+      ok: false,
+      error: deployInProgress
+        ? `${result.message}; retry after the running deploy finishes`
+        : result.message,
+    };
+  }
 
   const data = result.data;
   const outcome = deployOutcome(data);
-  if (outcome.kind === "failed") return { ok: false, error: outcome.message };
+  if (outcome.kind === "failed" || outcome.kind === "superseded") {
+    return { ok: false, error: outcome.message };
+  }
 
   if (outcome.kind === "ready") {
     printSettled(opts.deps.io, outcome.settled);

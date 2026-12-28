@@ -8,6 +8,7 @@ export type DeploySnapshotFields = {
   last_error?: string | null;
   last_error_detail?: string | null;
   expires_at?: string | null;
+  superseded?: boolean;
 };
 
 /** Settled deploy presentation shared by core, poll, and forge-note. */
@@ -21,9 +22,15 @@ export type DeploySettled = {
 export type DeployOutcome =
   | { kind: "ready"; settled: DeploySettled }
   | { kind: "failed"; message: string }
+  | { kind: "superseded"; message: string }
   | { kind: "pending" };
 
+export const DEPLOY_QUEUED_MESSAGE = "queued behind the running deploy";
+
 export function deployOutcome(data: DeploySnapshotFields): DeployOutcome {
+  if (data.superseded === true) {
+    return { kind: "superseded", message: DEPLOY_QUEUED_MESSAGE };
+  }
   if (data.last_error) {
     if (typeof data.last_error_detail === "string" && data.last_error_detail.trim() !== "") {
       return {
