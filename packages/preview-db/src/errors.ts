@@ -1,29 +1,42 @@
 type WorktreeInputErrorCode = "invalid_admin_url" | "invalid_worktree_key" | "invalid_temp_key";
 
-/** Keep scheme, user, host, port and path; replace password material with `***`. */
-export function redactAdminUrl(raw: string): string {
-  let out = raw.replace(/(^|[?&\s])(password=)([^\s&#]*)/gi, "$1$2***");
-  const scheme = out.indexOf("://");
-  if (scheme === -1) return out;
-  const authorityStart = scheme + 3;
-  let authorityEnd = out.length;
-  for (const delimiter of ["/", "?", "#"]) {
-    const idx = out.indexOf(delimiter, authorityStart);
-    if (idx !== -1 && idx < authorityEnd) authorityEnd = idx;
-  }
-  const whitespace = out.slice(authorityStart, authorityEnd).search(/\s/);
-  if (whitespace !== -1) authorityEnd = authorityStart + whitespace;
-  const authority = out.slice(authorityStart, authorityEnd);
-  const at = authority.lastIndexOf("@");
-  if (at === -1) return out;
-  const userinfo = authority.slice(0, at);
+const PASSWORD_PARAM =
+  /(^|[?&\s])(password=)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|[^\s&])*)/gi;
+
+function redactUserinfo(out: string, start: number, at: number): string {
+  const userinfo = out.slice(start, at);
   const colon = userinfo.indexOf(":");
   if (colon === -1) return out;
-  out =
-    out.slice(0, authorityStart) +
-    `${userinfo.slice(0, colon)}:***${authority.slice(at)}` +
-    out.slice(authorityEnd);
-  return out;
+  return `${out.slice(0, start)}${userinfo.slice(0, colon)}:***${out.slice(at)}`;
+}
+
+/** Keep scheme, user, host, port and path; replace password material with `***`. */
+export function redactAdminUrl(raw: string): string {
+  const out = raw.replace(PASSWORD_PARAM, "$1$2***");
+  const scheme = out.indexOf("://");
+  if (scheme !== -1) {
+    const authorityStart = scheme + 3;
+    let authorityEnd = out.length;
+    for (const delimiter of ["/", "?", "#"]) {
+      const idx = out.indexOf(delimiter, authorityStart);
+      if (idx !== -1 && idx < authorityEnd) authorityEnd = idx;
+    }
+    const authority = out.slice(authorityStart, authorityEnd);
+    const at = authority.lastIndexOf("@");
+    if (at === -1) return out;
+    return redactUserinfo(out, authorityStart, authorityStart + at);
+  }
+  // Malformed DSNs may omit `scheme://`; still scrub `user:password@` userinfo.
+  const at = out.lastIndexOf("@");
+  if (at === -1) return out;
+  let start = 0;
+  for (let i = at - 1; i >= 0; i--) {
+    if (/\s/.test(out[i] ?? "")) {
+      start = i + 1;
+      break;
+    }
+  }
+  return redactUserinfo(out, start, at);
 }
 
 class WorktreeInputError extends Error {

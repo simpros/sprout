@@ -32,7 +32,12 @@ describe("parseAdminUrl", () => {
       `postgres://admin:${SECRET}@host:0/db`,
       `postgres://admin:${SECRET}@/db`,
       `not a url postgres://admin:${SECRET}@host/db`,
-      `host=x password=${SECRET}`,
+      `user:${SECRET}@host:5432/db`,
+      `postgres:admin:${SECRET}@host:5432/db`,
+      `postgres:/admin:${SECRET}@host/db`,
+      `host=x user=postgres password=${SECRET}`,
+      `host=x user=postgres password='super ${SECRET}'`,
+      `host=x user=postgres password=${SECRET}#part`,
     ];
     for (const badUrl of badUrls) {
       const err = thrownAdminError(badUrl);
@@ -41,6 +46,12 @@ describe("parseAdminUrl", () => {
       expect((err as Error & { value: string }).value).not.toContain(SECRET);
       expect((err as Error & { value: string }).value).toContain("***");
     }
+    const quoted = thrownAdminError("host=x user=postgres password='super secret'");
+    expect(quoted.message).toBe("invalid adminUrl: host=x user=postgres password=***");
+    expect((quoted as Error & { value: string }).value).toBe("host=x user=postgres password=***");
+    const hash = thrownAdminError("host=x user=postgres password=secret#part");
+    expect(hash.message).toBe("invalid adminUrl: host=x user=postgres password=***");
+    expect((hash as Error & { value: string }).value).toBe("host=x user=postgres password=***");
   });
 
   test("keeps user, host and port visible while hiding the password", () => {
@@ -49,5 +60,19 @@ describe("parseAdminUrl", () => {
     expect(
       redactAdminUrl(`postgres://admin:${SECRET}@db.internal:5432/postgres?password=${SECRET}`),
     ).toBe("postgres://admin:***@db.internal:5432/postgres?password=***");
+  });
+
+  test("redacts full keyword-form values including quotes and hash suffixes", () => {
+    expect(redactAdminUrl("host=x user=postgres password='super secret'")).toBe(
+      "host=x user=postgres password=***",
+    );
+    expect(redactAdminUrl("host=x user=postgres password=secret#part")).toBe(
+      "host=x user=postgres password=***",
+    );
+    expect(redactAdminUrl("user:supersecret@host:5432/db")).toBe("user:***@host:5432/db");
+    expect(redactAdminUrl("postgres:admin:supersecret@host:5432/db")).toBe(
+      "postgres:***@host:5432/db",
+    );
+    expect(redactAdminUrl("postgres:/admin:supersecret@host/db")).toBe("postgres:***@host/db");
   });
 });

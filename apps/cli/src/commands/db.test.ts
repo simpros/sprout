@@ -232,16 +232,27 @@ describe("sprout db", () => {
 
   test("malformed admin DSN error never echoes the password", async () => {
     const secret = "s3cr3t-admin-pw";
-    const io = { stdout: [] as string[], stderr: [] as string[] };
-    const code = await runDb(
-      ["create", "--name", "ok", "--admin-url", `postgres://admin:${secret}@host:abc/db`],
-      makeDeps(process.cwd(), io),
-      makeDbDeps({ provision: provisionTempDb }),
-    );
-    expect(code).toBe(1);
-    expect(io.stderr[0]).not.toContain(secret);
-    expect(io.stderr[0]).toContain("invalid --admin-url");
-    expect(io.stderr[0]).toContain("***");
+    const badUrls = [
+      `postgres://admin:${secret}@host:abc/db`,
+      `user:${secret}@host:5432/db`,
+      `postgres:admin:${secret}@host:5432/db`,
+      `postgres:/admin:${secret}@host/db`,
+      `host=x user=postgres password='super ${secret}'`,
+      `host=x user=postgres password=${secret}#part`,
+    ];
+    for (const adminUrl of badUrls) {
+      const io = { stdout: [] as string[], stderr: [] as string[] };
+      const code = await runDb(
+        ["create", "--name", "ok", "--admin-url", adminUrl],
+        makeDeps(process.cwd(), io),
+        makeDbDeps({ provision: provisionTempDb }),
+      );
+      expect(code).toBe(1);
+      expect(io.stderr[0]).not.toContain(secret);
+      expect(io.stderr[0]).not.toContain("#part");
+      expect(io.stderr[0]).toContain("invalid --admin-url");
+      expect(io.stderr[0]).toContain("***");
+    }
   });
 
   test("missing admin DSN fails with guidance", async () => {
