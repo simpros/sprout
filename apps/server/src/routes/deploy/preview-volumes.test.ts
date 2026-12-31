@@ -155,7 +155,14 @@ describe("POST /v1/deploy preview.volumes", () => {
 
   test("malformed entries fail validation or invalid_volumes with preview.volumes naming", async () => {
     const { deployToken } = await setup();
-    for (const volumes of [["relative/path"], ["/a/../b"], ["/"]]) {
+    for (const volumes of [
+      ["relative/path"],
+      ["/a/../b"],
+      ["/.."],
+      ["/../x"],
+      ["/a\n/../b"],
+      ["/"],
+    ]) {
       const res = await postDeploy(deployToken, deployBody({ volumes }));
       expect(res.settleStatus).toBe(422);
       expect(res.body).toMatchObject({

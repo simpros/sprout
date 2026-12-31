@@ -196,6 +196,29 @@ describe("POST /v1/deploy services", () => {
     expect(await testApp!.db.select().from(previews)).toEqual([]);
   });
 
+  test("rejects trailing-slash service paths before SQL", async () => {
+    const { deployToken } = await setup();
+    for (const path of ["/api/", "//", "/a//"]) {
+      const res = await postDeploy(
+        deployToken,
+        deployBody({
+          services: [{ name: "api", image: "img:1", path }],
+        }),
+      );
+      expect(res.settleStatus).toBe(422);
+      expect(res.body).toMatchObject({
+        type: "validation",
+        code: "validation",
+        status: 422,
+        on: "body",
+        property: "/services/0/path",
+      });
+    }
+    expect(fakePreviewDb!.created).toEqual([]);
+    expect(fakeDocker!.creates).toEqual([]);
+    expect(await testApp!.db.select().from(previews)).toEqual([]);
+  });
+
   test("deploys two services with /api paths and one PathPrefix matcher each", async () => {
     const API_A = "ghcr.io/org/api-a:sha";
     const API_B = "ghcr.io/org/api-b:sha";
@@ -256,6 +279,17 @@ describe("POST /v1/deploy services", () => {
       type: "validation",
       code: "validation",
       property: "/services/0/env/bad-name",
+    });
+
+    const paddedEnv = await postDeploy(
+      deployToken,
+      deployBody({ services: [{ name: "api", image: "img:1", env: { " FOO ": "x" } }] }),
+    );
+    expect(paddedEnv.settleStatus).toBe(422);
+    expect(paddedEnv.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      property: "/services/0/env/ FOO ",
     });
 
     const badLabels = await postDeploy(

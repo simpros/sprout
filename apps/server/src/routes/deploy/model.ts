@@ -8,8 +8,10 @@ const GOVERNANCE_PATTERN = "^\\s*(?:[oO][fF][fF]|0*[1-9][0-9]*[smhd])\\s*$";
 const KV_ENTRY_PATTERN = "^[^=]+=[\\s\\S]*$";
 const SERVICE_PATH_PATTERN =
   "^\\s*(?:|/|(?=/)(?=.{1,256}\\s*$)(?!.*(?:^|/)\\.\\.(?:/|\\s|$))(?!.*/\\s*$)[A-Za-z0-9._~/-]+)\\s*$";
-const VOLUME_PATTERN = "^\\s*/(?=[\\s\\S]*[^\\s/])(?!.*(?:^|/)\\.\\.(?:/|\\s|$))[\\s\\S]*$";
+const VOLUME_PATTERN =
+  "^\\s*/(?=[\\s\\S]*[^\\s/])(?!\\.\\.(?:/|\\s|$))(?![\\s\\S]*/\\.\\.(?:/|\\s|$))[\\s\\S]*$";
 const ENV_TARGET_PATTERN = "^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*$";
+const ENV_KEY_PATTERN = "^[A-Za-z_][A-Za-z0-9_]*$";
 const LABEL_KEY_PATTERN = "^[A-Za-z0-9][A-Za-z0-9._/-]*$";
 const DB_PROVIDER_PATTERN = "^\\s*(?:postgres|sqlite|none)\\s*$";
 const DB_ROLES_PATTERN = "^\\s*(?:single|dual)\\s*$";
@@ -26,7 +28,7 @@ const labelsSchema = t.Record(t.String(), t.String({ pattern: "\\S" }), {
 });
 
 const serviceEnvSchema = t.Record(t.String(), t.String(), {
-  propertyNames: t.String({ pattern: ENV_TARGET_PATTERN }),
+  propertyNames: t.String({ pattern: ENV_KEY_PATTERN }),
 });
 
 const previewEnvSchema = t.Record(t.String(), t.String({ pattern: ENV_TARGET_PATTERN }), {
