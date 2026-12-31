@@ -290,6 +290,8 @@ describe("preview.auth link", () => {
     await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
     for (const expires of [
       "2016-12-31T23:59:60Z",
+      "2026-02-30",
+      "2026-02-30T00:00:00Z",
       "999999999999999999999999d",
       `${"9".repeat(400)}d`,
       "99999999d",

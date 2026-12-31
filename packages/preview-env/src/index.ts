@@ -17,7 +17,6 @@ export type {
   PreviewEnvMap,
 } from "./env-keys.ts";
 export {
-  envProviderMismatch,
   OWNER_ENV_KEYS,
   PREVIEW_ENV_KEYS,
   previewEnvIssueMessage,
@@ -80,6 +79,7 @@ export {
 } from "./hostname.ts";
 
 export {
+  LABEL_KEY_RE,
   labelIssueMessage,
   type PreviewLabels,
   parseLabelMap,
@@ -116,7 +116,6 @@ export {
   servicePathIssueMessage,
 } from "./services.ts";
 export {
-  type PreviewVolumeIssue,
   parsePreviewVolumes,
   previewVolumeIssueMessage,
 } from "./volumes.ts";
