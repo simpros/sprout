@@ -6,7 +6,6 @@ import { throwWorktreeInputError } from "./errors.ts";
 import {
   assertManagedObjectName,
   generateTempKey,
-  isPreviewObjectName,
   isTempObjectName,
   managedKeyFromObjectName,
   normalizeTempKey,
@@ -27,35 +26,6 @@ const EXPIRES_RAW_COLUMN = `(SELECT split_part(c, '=', 2)
     AND c LIKE '${EXPIRES_SETTING}=%'
   LIMIT 1) AS expires_raw`;
 
-type TtlParseResult = { ok: true; seconds: number } | { ok: false; error: string };
-
-export function parseTtlDuration(raw: string): TtlParseResult {
-  const match = /^\s*(\d+)\s*([mhd])\s*$/.exec(raw);
-  if (!match) {
-    return {
-      ok: false,
-      error: `invalid --ttl "${raw}" (expected <n>m, <n>h, or <n>d)`,
-    };
-  }
-  const amount = Number(match[1]);
-  if (!Number.isSafeInteger(amount) || amount <= 0) {
-    return {
-      ok: false,
-      error: `invalid --ttl "${raw}" (must be a positive duration)`,
-    };
-  }
-  const unit = match[2];
-  const mult = unit === "m" ? 60 : unit === "h" ? 3600 : 86400;
-  const seconds = amount * mult;
-  if (!Number.isSafeInteger(seconds) || seconds > MAX_TTL_SECONDS) {
-    return {
-      ok: false,
-      error: `invalid --ttl "${raw}" (must not exceed 365d)`,
-    };
-  }
-  return { ok: true, seconds };
-}
-
 function resolveTempIdentity(rawName: string | undefined): {
   name: string;
   objectName: string;
@@ -70,14 +40,6 @@ function resolveTempIdentity(rawName: string | undefined): {
     );
   }
   const objectName = tempObjectName(name);
-  // Preview databases share the sprout_<slug>_pr<id> shape; never treat one as temp.
-  if (isPreviewObjectName(objectName)) {
-    throwWorktreeInputError(
-      "invalid_temp_key",
-      candidate,
-      `invalid --name (collides with preview database name): ${candidate}`,
-    );
-  }
   return { name, objectName };
 }
 
@@ -103,9 +65,6 @@ function resolveDropTarget(raw: string): ResolvedDropTarget {
     throw new Error(`invalid database name: ${trimmed}`);
   }
   const objectName = tempObjectName(name);
-  if (isPreviewObjectName(objectName)) {
-    throw new Error(`refusing unmanaged name: ${objectName}`);
-  }
   return { name, objectName };
 }
 

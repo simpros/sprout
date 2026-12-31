@@ -202,34 +202,94 @@ describe("sprout db", () => {
     expect(passwords).toEqual([undefined]);
   });
 
-  test("create rejects invalid ttl before provisioning", async () => {
+  test("create accepts second units and rejects internal whitespace in ttl", async () => {
     const io = { stdout: [] as string[], stderr: [] as string[] };
     const deps = makeDeps(process.cwd(), io);
-    let called = false;
-    const code = await runDb(
-      ["create", "--ttl", "5s", "--admin-url", "postgres://a@h:5432/p"],
-      deps,
-      makeDbDeps({
-        provision: async () => {
-          called = true;
-          return conn;
-        },
-      }),
-    );
-    expect(code).toBe(1);
-    expect(called).toBe(false);
+    const calls: unknown[] = [];
+    const dbDeps = makeDbDeps({
+      provision: async (opts) => {
+        calls.push(opts);
+        return conn;
+      },
+    });
+    expect(
+      await runDb(["create", "--ttl", "30s", "--admin-url", "postgres://a@h:5432/p"], deps, dbDeps),
+    ).toBe(0);
+    expect(calls).toEqual([
+      {
+        adminUrl: "postgres://a@h:5432/p",
+        ttlSeconds: 30,
+      },
+    ]);
+
+    const before = calls.length;
+    expect(
+      await runDb(["create", "--ttl", "5 m", "--admin-url", "postgres://a@h:5432/p"], deps, dbDeps),
+    ).toBe(1);
+    expect(calls.length).toBe(before);
     expect(io.stderr[0]).toContain("invalid --ttl");
   });
 
-  test("create reports the library reason for preview-shaped names", async () => {
-    const io = { stdout: [] as string[], stderr: [] as string[] };
-    const code = await runDb(
-      ["create", "--name", "fix-pr12", "--admin-url", "postgres://a@h:5432/p"],
-      makeDeps(process.cwd(), io),
-      makeDbDeps({ provision: provisionTempDb }),
-    );
-    expect(code).toBe(1);
-    expect(io.stderr[0]).toContain("collides with preview database name");
+  test("malformed admin DSN error is fail-closed", async () => {
+    const secret = "s3cr3t-admin-pw";
+    const cases: [string, string][] = [
+      [`postgres://admin:${secret}@host:abc/db`, "<redacted>"],
+      [`user:${secret}@host:5432/db`, "postgres://user:***@host:5432"],
+      [`postgres:admin:${secret}@host:5432/db`, "postgres://postgres:***@host:5432"],
+      [`postgres:/admin:${secret}@host/db`, "<redacted>"],
+      [`postgres://admin:s3/${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:s3?${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:s3#${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:pass@${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:${secret}@word@host:abc/db`, "<redacted>"],
+      [`postgres://host:abc/db?password=super ${secret}`, "<redacted>"],
+      [`postgres:///admin:${secret}@host/db`, "postgres://"],
+      [`host=x user=postgres password='super ${secret}'`, "<redacted>"],
+      [`host=x user=postgres password=${secret}#part`, "<redacted>"],
+      [`host=x user=postgres password = super ${secret}`, "<redacted>"],
+      [`host=x user=postgres password=my ${secret} pass=word`, "<redacted>"],
+      [`user:my ${secret}@host:abc/db`, "<redacted>"],
+      [`postgres:admin:my ${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:${secret}`, "<redacted>"],
+      [`postgres://admin:pa55/${secret}`, "<redacted>"],
+      [`postgres://admin:s3?${secret}`, "<redacted>"],
+      [`postgres://admin:s3#${secret}`, "<redacted>"],
+      [`postgres:admin:${secret}`, "<redacted>"],
+      [`Host=x;Password=${secret}`, "<redacted>"],
+      [`postgres://host:abc/db?foo=1;password=${secret}`, "<redacted>"],
+      [`postgres://host:abc/db?password=foo&${secret}`, "<redacted>"],
+      [`postgres://admin:${secret}@host:abc/db#password=${secret}`, "<redacted>"],
+      [`postgres://admin:${secret}@host:abc/db?foo=1#password=${secret}`, "<redacted>"],
+      [`host=x,password=${secret}`, "<redacted>"],
+      [`admin:p://${secret}@host:abc/db`, "<redacted>"],
+      [`user:${secret}@postgres://host:abc/db`, "<redacted>"],
+      [`host=h password=*** host=${secret}2`, "<redacted>"],
+      [`host=h password=${secret}\\ host=${secret}2`, "<redacted>"],
+      ["postgres://admin:pa55/word", "<redacted>"],
+      ["postgres://admin:s3?cret", "<redacted>"],
+      ["postgres://admin:s3#cret", "<redacted>"],
+      ["postgres://admin:123456", "<redacted>"],
+      [`postgres://admin:***@host:abc/db#password=${secret}`, "<redacted>"],
+      [`postgres://admin:***@host:abc/db?foo=1#password=${secret}`, "<redacted>"],
+      [`postgres://u:***@host:abc/db/password=${secret}`, "<redacted>"],
+      [`postgres://u:***@host:abc/db:password=${secret}`, "<redacted>"],
+      [`PGPASSWORD=${secret}`, "<redacted>"],
+      [`host=x password='${secret}'word'`, "<redacted>"],
+      [`host=$& password='${secret}'${secret}'`, "<redacted>"],
+      [`postgres://admin:${secret}@db.internal:0/postgres`, "postgres://admin:***@db.internal:0"],
+    ];
+    for (const [adminUrl, expected] of cases) {
+      const io = { stdout: [] as string[], stderr: [] as string[] };
+      const code = await runDb(
+        ["create", "--name", "ok", "--admin-url", adminUrl],
+        makeDeps(process.cwd(), io),
+        makeDbDeps({ provision: provisionTempDb }),
+      );
+      expect(code).toBe(1);
+      expect(io.stderr[0]).toContain("invalid --admin-url");
+      expect(io.stderr[0]).not.toContain(secret);
+      expect(io.stderr[0]).toBe(`invalid --admin-url: ${expected}`);
+    }
   });
 
   test("missing admin DSN fails with guidance", async () => {

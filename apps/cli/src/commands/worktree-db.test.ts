@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { provisionWorktreeDb } from "@sprout/preview-db";
 import type { CliDeps } from "../context.ts";
 import { runWorktreeDb, type WorktreeDbDeps } from "./worktree-db.ts";
 
@@ -122,6 +123,118 @@ describe("sprout worktree-db", () => {
       slug: "agent-alpha",
       object_name: "sprout_wt_agent_alpha",
     });
+  });
+
+  test("treats an empty PGPASSWORD in the env file as absent", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "sprout-wt-"));
+    const envPath = join(dir, ".env");
+    await Bun.write(envPath, "PGPASSWORD=\n");
+    const io = { stdout: [] as string[], stderr: [] as string[] };
+    const deps = makeDeps(dir, io);
+    const passwords: (string | undefined)[] = [];
+    const code = await runWorktreeDb(
+      [
+        "provision",
+        "--slug",
+        "agent-alpha",
+        "--env-file",
+        envPath,
+        "--admin-url",
+        "postgres://postgres:x@127.0.0.1:5432/postgres",
+      ],
+      deps,
+      {
+        provision: async ({ password }) => {
+          passwords.push(password);
+          return {
+            worktreeKey: "agent-alpha",
+            objectName: "sprout_wt_agent_alpha",
+            password: password ?? "generated",
+            host: "127.0.0.1",
+            port: 5432,
+            databaseUrl: "postgres://sprout_wt_agent_alpha:generated@127.0.0.1:5432/x",
+          };
+        },
+        drop: async () => {
+          throw new Error("drop unused");
+        },
+        writeTextFile: async (path, contents) => {
+          await Bun.write(path, contents);
+        },
+      },
+    );
+    expect(code).toBe(0);
+    expect(passwords).toEqual([undefined]);
+  });
+
+  test("malformed admin DSN error is fail-closed", async () => {
+    const secret = "s3cr3t-admin-pw";
+    const dir = await mkdtemp(join(tmpdir(), "sprout-wt-"));
+    const envPath = join(dir, ".env");
+    const cases: [string, string][] = [
+      [`postgres://admin:${secret}@host:abc/db`, "<redacted>"],
+      [`user:${secret}@host:5432/db`, "postgres://user:***@host:5432"],
+      [`postgres:admin:${secret}@host:5432/db`, "postgres://postgres:***@host:5432"],
+      [`postgres:/admin:${secret}@host/db`, "<redacted>"],
+      [`postgres://admin:s3/${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:s3?${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:s3#${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:pass@${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:${secret}@word@host:abc/db`, "<redacted>"],
+      [`postgres://host:abc/db?password=super ${secret}`, "<redacted>"],
+      [`postgres:///admin:${secret}@host/db`, "postgres://"],
+      [`host=x user=postgres password='super ${secret}'`, "<redacted>"],
+      [`host=x user=postgres password=${secret}#part`, "<redacted>"],
+      [`host=x user=postgres password = super ${secret}`, "<redacted>"],
+      [`host=x user=postgres password=my ${secret} pass=word`, "<redacted>"],
+      [`user:my ${secret}@host:abc/db`, "<redacted>"],
+      [`postgres:admin:my ${secret}@host:abc/db`, "<redacted>"],
+      [`postgres://admin:${secret}`, "<redacted>"],
+      [`postgres://admin:pa55/${secret}`, "<redacted>"],
+      [`postgres://admin:s3?${secret}`, "<redacted>"],
+      [`postgres://admin:s3#${secret}`, "<redacted>"],
+      [`postgres:admin:${secret}`, "<redacted>"],
+      [`Host=x;Password=${secret}`, "<redacted>"],
+      [`postgres://host:abc/db?foo=1;password=${secret}`, "<redacted>"],
+      [`postgres://host:abc/db?password=foo&${secret}`, "<redacted>"],
+      [`postgres://admin:${secret}@host:abc/db#password=${secret}`, "<redacted>"],
+      [`postgres://admin:${secret}@host:abc/db?foo=1#password=${secret}`, "<redacted>"],
+      [`host=x,password=${secret}`, "<redacted>"],
+      [`admin:p://${secret}@host:abc/db`, "<redacted>"],
+      [`user:${secret}@postgres://host:abc/db`, "<redacted>"],
+      [`host=h password=*** host=${secret}2`, "<redacted>"],
+      [`host=h password=${secret}\\ host=${secret}2`, "<redacted>"],
+      ["postgres://admin:pa55/word", "<redacted>"],
+      ["postgres://admin:s3?cret", "<redacted>"],
+      ["postgres://admin:s3#cret", "<redacted>"],
+      ["postgres://admin:123456", "<redacted>"],
+      [`postgres://admin:***@host:abc/db#password=${secret}`, "<redacted>"],
+      [`postgres://admin:***@host:abc/db?foo=1#password=${secret}`, "<redacted>"],
+      [`postgres://u:***@host:abc/db/password=${secret}`, "<redacted>"],
+      [`postgres://u:***@host:abc/db:password=${secret}`, "<redacted>"],
+      [`PGPASSWORD=${secret}`, "<redacted>"],
+      [`host=x password='${secret}'word'`, "<redacted>"],
+      [`host=$& password='${secret}'${secret}'`, "<redacted>"],
+      [`postgres://admin:${secret}@db.internal:0/postgres`, "postgres://admin:***@db.internal:0"],
+    ];
+    for (const [adminUrl, expected] of cases) {
+      const io = { stdout: [] as string[], stderr: [] as string[] };
+      const code = await runWorktreeDb(
+        ["provision", "--slug", "agent-alpha", "--env-file", envPath, "--admin-url", adminUrl],
+        makeDeps(dir, io),
+        {
+          provision: provisionWorktreeDb,
+          drop: async () => {
+            throw new Error("drop unused");
+          },
+          writeTextFile: async () => {},
+        },
+      );
+      expect(code).toBe(1);
+      expect(io.stderr[0]).toContain("invalid --admin-url");
+      expect(io.stderr[0]).not.toContain(secret);
+      expect(io.stderr[0]).toBe(`invalid --admin-url: ${expected}`);
+    }
   });
 
   test("missing flags fail with usage", async () => {

@@ -1,23 +1,22 @@
-import { throwWorktreeInputError } from "./errors.ts";
+import { parseSafeAdminUrl, redactAdminUrl, throwWorktreeInputError } from "./errors.ts";
 
 export function parseAdminUrl(adminUrl: string): { host: string; port: number } {
-  let parsed: URL;
-  try {
-    parsed = new URL(adminUrl);
-  } catch {
-    throwWorktreeInputError("invalid_admin_url", adminUrl, `invalid adminUrl: ${adminUrl}`);
+  const redacted = redactAdminUrl(adminUrl);
+  const parsed = parseSafeAdminUrl(adminUrl);
+  if (!parsed) {
+    throwWorktreeInputError("invalid_admin_url", redacted, `invalid adminUrl: ${redacted}`);
   }
   const host = parsed.hostname;
   if (!host) {
     throwWorktreeInputError(
       "invalid_admin_url",
-      adminUrl,
-      `invalid adminUrl (missing host): ${adminUrl}`,
+      redacted,
+      `invalid adminUrl (missing host): ${redacted}`,
     );
   }
   const port = parsed.port ? Number(parsed.port) : 5432;
   if (!Number.isInteger(port) || port <= 0) {
-    throwWorktreeInputError("invalid_admin_url", adminUrl, `invalid adminUrl port: ${adminUrl}`);
+    throwWorktreeInputError("invalid_admin_url", redacted, `invalid adminUrl port: ${redacted}`);
   }
   return { host, port };
 }

@@ -7,7 +7,12 @@ export {
   ensureLoginRole,
 } from "./ensure-role.ts";
 export { isWorktreeInputError } from "./errors.ts";
-export { previewDbName } from "./preview-names.ts";
+export {
+  isPreviewDbName,
+  isReservedPreviewSlug,
+  parsePreviewDbName,
+  previewDbName,
+} from "./preview-names.ts";
 export {
   COMPANION_ROLE_SUFFIX,
   companionRoleLimitMessage,
@@ -23,7 +28,6 @@ export {
   gcTempDbs,
   listManagedDbs,
   type ManagedDatabase,
-  parseTtlDuration,
   provisionTempDb,
 } from "./temp-db.ts";
 export {

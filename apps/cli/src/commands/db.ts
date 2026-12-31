@@ -4,9 +4,9 @@ import {
   gcTempDbs,
   listManagedDbs,
   type ManagedDatabase,
-  parseTtlDuration,
   provisionTempDb,
 } from "@sprout/preview-db";
+import { parseDurationMs } from "@sprout/preview-env";
 import type { CliDeps } from "../context.ts";
 import { fail } from "../context.ts";
 import { type ArgvFlagDef, parseArgv } from "../flags.ts";
@@ -15,7 +15,7 @@ import {
   connectionEnvValues,
   mergeConnectionEnvFile,
   parseEnvRenames,
-  readEnvFileValue,
+  readStoredPassword,
   resolveEnvKeyNames,
 } from "../worktree-db/env-file.ts";
 import { mapLibraryError } from "../worktree-db/map-library-error.ts";
@@ -69,6 +69,28 @@ const USAGE = {
   list: "usage: sprout db list [--admin-url <dsn>]",
   gc: "usage: sprout db gc [--dry-run] [--admin-url <dsn>]",
 } as const;
+
+const MAX_TTL_SECONDS = 365 * 24 * 60 * 60;
+
+type TtlParseResult = { ok: true; seconds: number } | { ok: false; error: string };
+
+function parseTtlDuration(raw: string): TtlParseResult {
+  const ms = parseDurationMs(raw);
+  if (ms === null || ms % 1000 !== 0) {
+    return {
+      ok: false,
+      error: `invalid --ttl "${raw}" (expected <n>s, <n>m, <n>h, or <n>d)`,
+    };
+  }
+  const seconds = ms / 1000;
+  if (seconds > MAX_TTL_SECONDS) {
+    return {
+      ok: false,
+      error: `invalid --ttl "${raw}" (must not exceed 365d)`,
+    };
+  }
+  return { ok: true, seconds };
+}
 
 export function resolveAdminUrl(flag: string | undefined, env: NodeJS.ProcessEnv): Result<string> {
   const explicit = flag?.trim();
@@ -128,9 +150,7 @@ async function runCreate(tokens: string[], deps: CliDeps, dbDeps: DbDeps): Promi
   if (envFile) {
     existing = await deps.readTextFile(envFile);
     // Reuse stored password so re-create does not rotate live credentials.
-    const storedPassword = readEnvFileValue(existing, names.PGPASSWORD);
-    existingPassword =
-      storedPassword === undefined || storedPassword === "" ? undefined : storedPassword;
+    existingPassword = readStoredPassword(existing, names.PGPASSWORD);
   }
 
   let conn;

@@ -1,9 +1,14 @@
-import { COMPANION_ROLE_SUFFIX, PG_IDENT_MAX, previewDbName } from "@sprout/preview-db";
-import { type DbRolesMode, parsePrefixedName, SERVICE_NAME_RE } from "@sprout/preview-env";
+import {
+  COMPANION_ROLE_SUFFIX,
+  isReservedPreviewSlug,
+  isPreviewDbName as matchesPreviewDbName,
+  PG_IDENT_MAX,
+  parsePreviewDbName,
+  previewDbName,
+} from "@sprout/preview-db";
+import { type DbRolesMode, SERVICE_NAME_RE } from "@sprout/preview-env";
 
 export { previewDbName };
-
-const PREVIEW_DB_NAME_RE = /^sprout_([a-z][a-z0-9]*)_pr([1-9][0-9]*)$/;
 
 /** Max dbName length so <dbName>_app fits Postgres NAMEDATALEN (dual mode). */
 export const PREVIEW_DB_NAME_MAX = PG_IDENT_MAX - COMPANION_ROLE_SUFFIX.length;
@@ -18,6 +23,7 @@ function validateName(value: string, error: IdentifierError): IdentifierError | 
 }
 
 export function validateSlug(slug: string): IdentifierError | null {
+  if (isReservedPreviewSlug(slug)) return "invalid_slug";
   return validateName(slug, "invalid_slug");
 }
 
@@ -48,7 +54,7 @@ export function validatePreviewIdentity(
 
 /** Reads take no mode: a row created while `single` may run to `PG_IDENT_MAX`, so list/teardown must accept the full budget or a later flip to `dual` strands it. */
 export function isPreviewDbName(dbName: string): boolean {
-  return PREVIEW_DB_NAME_RE.test(dbName) && dbName.length <= PREVIEW_DB_NAME_MAX_SINGLE;
+  return dbName.length <= PREVIEW_DB_NAME_MAX_SINGLE && matchesPreviewDbName(dbName);
 }
 
 export function assertPreviewDbName(dbName: string): void {
@@ -60,6 +66,5 @@ export function assertPreviewDbName(dbName: string): void {
 /** Same permissive budget as isPreviewDbName (see above): reads take no mode. */
 export function parsePreviewDatabaseName(datname: string): { slug: string; prId: number } | null {
   if (datname.length > PREVIEW_DB_NAME_MAX_SINGLE) return null;
-  const parsed = parsePrefixedName(datname, PREVIEW_DB_NAME_RE);
-  return parsed && { slug: parsed.slug, prId: parsed.prId };
+  return parsePreviewDbName(datname);
 }

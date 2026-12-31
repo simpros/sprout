@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   assertManagedObjectName,
   generateTempKey,
+  isPreviewObjectName,
   isTempObjectName,
   normalizeTempKey,
   tempObjectName,
@@ -32,7 +33,15 @@ describe("temp db names", () => {
     expect(isTempObjectName("sprout_wt_abc")).toBe(false);
     expect(isTempObjectName("sprout_tmp_")).toBe(false);
     expect(isTempObjectName("postgres")).toBe(false);
-    expect(isTempObjectName("sprout_tmp_foo_pr12")).toBe(false);
+    expect(isTempObjectName("sprout_tmp_foo_pr12")).toBe(true);
+    expect(isTempObjectName("sprout_tmp_pr1")).toBe(true);
+  });
+
+  test("preview guard shares the reserved-slug grammar", () => {
+    expect(isPreviewObjectName("sprout_widgets_pr1")).toBe(true);
+    expect(isPreviewObjectName("sprout_wt_pr1")).toBe(false);
+    expect(isPreviewObjectName("sprout_tmp_pr1")).toBe(false);
+    expect(isPreviewObjectName("sprout_tmp_fix_pr12")).toBe(false);
   });
 
   test("managed guard accepts temp and worktree objects only", () => {

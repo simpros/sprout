@@ -101,6 +101,11 @@ export function readEnvFileValue(existing: string | null, key: string): string |
   return undefined;
 }
 
+export function readStoredPassword(existing: string | null, key: string): string | undefined {
+  const value = readEnvFileValue(existing, key);
+  return value === "" ? undefined : value;
+}
+
 export function mergeConnectionEnvFile(
   existing: string | null,
   values: ConnectionEnvValues,
