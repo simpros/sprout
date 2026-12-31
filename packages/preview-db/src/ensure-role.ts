@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { isDuplicateRole, isInsufficientPrivilege } from "./pg-errors.ts";
+import { isDuplicateRole, isInsufficientPrivilege, isMissingRole } from "./pg-errors.ts";
 
 /** Unquoted Postgres identifiers fold to lowercase — require lowercase roles. */
 const SAFE_ROLE = /^[a-z_][a-z0-9_]*$/;
@@ -51,16 +51,6 @@ export async function ensureLoginRole(
 ): Promise<"created" | "synced"> {
   assertSafeRole(role);
   try {
-    const existing = await sql`
-      SELECT 1 AS ok
-      FROM pg_catalog.pg_roles
-      WHERE rolname = ${role}
-      LIMIT 1
-    `;
-    if (existing.length > 0) {
-      await sql.unsafe(await roleDdl(sql, role, password, "alter"));
-      return "synced";
-    }
     try {
       await sql.unsafe(await roleDdl(sql, role, password, "create"));
       return "created";
@@ -71,5 +61,16 @@ export async function ensureLoginRole(
     }
   } catch (err) {
     throw roleEnsureError(role, err);
+  }
+}
+
+export async function dropRole(sql: SQL, role: string): Promise<boolean> {
+  assertSafeRole(role);
+  try {
+    await sql.unsafe(`DROP ROLE ${role}`);
+    return true;
+  } catch (err) {
+    if (!isMissingRole(err)) throw err;
+    return false;
   }
 }

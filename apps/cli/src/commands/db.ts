@@ -2,7 +2,6 @@ import {
   DEFAULT_TTL_SECONDS,
   dropTempDb,
   gcTempDbs,
-  isWorktreeInputError,
   listManagedDbs,
   type ManagedDatabase,
   parseTtlDuration,
@@ -19,6 +18,7 @@ import {
   readEnvFileValue,
   resolveEnvKeyNames,
 } from "../worktree-db/env-file.ts";
+import { mapLibraryError } from "../worktree-db/map-library-error.ts";
 import { writeTextFileAtomic } from "./worktree-db.ts";
 
 export type DbDeps = {
@@ -70,12 +70,7 @@ const USAGE = {
   gc: "usage: sprout db gc [--dry-run] [--admin-url <dsn>]",
 } as const;
 
-export type AdminUrlResolution = { ok: true; value: string } | { ok: false; error: string };
-
-export function resolveAdminUrl(
-  flag: string | undefined,
-  env: NodeJS.ProcessEnv,
-): AdminUrlResolution {
+export function resolveAdminUrl(flag: string | undefined, env: NodeJS.ProcessEnv): Result<string> {
   const explicit = flag?.trim();
   if (explicit) return { ok: true, value: explicit };
   const fromDb = env.SPROUT_DB_ADMIN_URL?.trim();
@@ -87,19 +82,6 @@ export function resolveAdminUrl(
     error:
       "missing admin DSN: pass --admin-url or set SPROUT_DB_ADMIN_URL or SPROUT_WORKTREE_ADMIN_URL",
   };
-}
-
-function mapLibraryError(err: unknown): string {
-  if (isWorktreeInputError(err)) {
-    if (err.code === "invalid_admin_url") {
-      return `invalid --admin-url: ${err.value}`;
-    }
-    if (err.code === "invalid_temp_key") {
-      return err.message;
-    }
-    return `invalid --slug (empty after normalize): ${err.value}`;
-  }
-  return err instanceof Error ? err.message : String(err);
 }
 
 function printJson(deps: CliDeps, value: unknown): void {
@@ -164,14 +146,6 @@ async function runCreate(tokens: string[], deps: CliDeps, dbDeps: DbDeps): Promi
   }
 
   const envValues = connectionEnvValues(conn);
-  const envObject = {
-    DATABASE_URL: envValues.DATABASE_URL,
-    PGHOST: envValues.PGHOST,
-    PGPORT: envValues.PGPORT,
-    PGUSER: envValues.PGUSER,
-    PGPASSWORD: envValues.PGPASSWORD,
-    PGDATABASE: envValues.PGDATABASE,
-  };
   if (envFile) {
     const body = mergeConnectionEnvFile(existing, envValues, names);
     try {
@@ -190,7 +164,7 @@ async function runCreate(tokens: string[], deps: CliDeps, dbDeps: DbDeps): Promi
     port: conn.port,
     password: conn.password,
     expires_at: conn.expiresAt,
-    env: envObject,
+    env: envValues,
     ...(envFile ? { env_file: envFile } : {}),
   });
   return 0;

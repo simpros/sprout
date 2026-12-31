@@ -1,4 +1,8 @@
-import { isWorktreeObjectName, normalizeWorktreeKey } from "./worktree-names.ts";
+import {
+  isWorktreeObjectName,
+  normalizeWorktreeKey,
+  WORKTREE_OBJECT_PREFIX,
+} from "./worktree-names.ts";
 
 const TEMP_OBJECT_PREFIX = "sprout_tmp_";
 
@@ -22,6 +26,16 @@ export function isTempObjectName(name: string): boolean {
   return (
     name.startsWith(TEMP_OBJECT_PREFIX) && TEMP_OBJECT_RE.test(name) && !isPreviewObjectName(name)
   );
+}
+
+export function managedKeyFromObjectName(objectName: string): string {
+  if (objectName.startsWith(TEMP_OBJECT_PREFIX)) {
+    return objectName.slice(TEMP_OBJECT_PREFIX.length).replaceAll("_", "-");
+  }
+  if (objectName.startsWith(WORKTREE_OBJECT_PREFIX)) {
+    return objectName.slice(WORKTREE_OBJECT_PREFIX.length).replaceAll("_", "-");
+  }
+  throw new Error(`refusing unmanaged name: ${objectName}`);
 }
 
 export function assertManagedObjectName(name: string): void {

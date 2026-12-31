@@ -7,9 +7,8 @@ import {
   parseTtlDuration,
   provisionTempDb,
   provisionWorktreeDb,
-  selectExpiredTempDatabases,
-  toManagedDatabase,
 } from "./index.ts";
+import { selectExpiredTempDatabases, toManagedDatabase } from "./temp-db.ts";
 import { dockerAvailable, startTempPostgres } from "./testing.ts";
 
 describe("parseTtlDuration", () => {
@@ -43,7 +42,7 @@ describe("gc selection", () => {
       { name: "wt", object_name: "sprout_wt_wt", expires_at: now - 1, expired: true },
       { name: "tmp", object_name: "sprout_tmp_pr1", expires_at: now - 1, expired: true },
     ];
-    expect(selectExpiredTempDatabases(entries, now).map((d) => d.object_name)).toEqual([
+    expect(selectExpiredTempDatabases(entries).map((d) => d.object_name)).toEqual([
       "sprout_tmp_old",
     ]);
   });

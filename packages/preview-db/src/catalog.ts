@@ -1,27 +1,38 @@
 import type { SQL } from "bun";
-import { isDuplicateDatabase } from "./pg-errors.ts";
+import { dropRole } from "./ensure-role.ts";
+import { isDuplicateDatabase, isMissingDatabase } from "./pg-errors.ts";
 
 export async function ensureDatabase(
   sql: SQL,
   opts: { name: string; owner: string },
-): Promise<void> {
-  const existing = await sql`
-    SELECT 1 AS ok FROM pg_database WHERE datname = ${opts.name} LIMIT 1
-  `;
-  if (existing.length > 0) return;
+): Promise<"created" | "existing"> {
   // Identifiers validated by caller; Bun.sql cannot parameterize DDL identifiers.
   try {
     await sql.unsafe(`CREATE DATABASE ${opts.name} OWNER ${opts.owner}`);
+    return "created";
   } catch (err) {
     if (!isDuplicateDatabase(err)) throw err;
+    return "existing";
   }
 }
 
-export async function dropDatabase(sql: SQL, name: string): Promise<void> {
-  await sql`
-    SELECT pg_terminate_backend(pid)
-    FROM pg_stat_activity
-    WHERE datname = ${name} AND pid <> pg_backend_pid()
-  `;
-  await sql.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+export async function dropDatabase(sql: SQL, name: string): Promise<boolean> {
+  try {
+    await sql.unsafe(`DROP DATABASE ${name} WITH (FORCE)`);
+    return true;
+  } catch (err) {
+    if (!isMissingDatabase(err)) throw err;
+    return false;
+  }
+}
+
+export async function dropOwnedDatabase(
+  sql: SQL,
+  name: string,
+  onDatabaseDropped?: () => void,
+): Promise<{ database: boolean; role: boolean }> {
+  const database = await dropDatabase(sql, name);
+  onDatabaseDropped?.();
+  const role = await dropRole(sql, name);
+  return { database, role };
 }

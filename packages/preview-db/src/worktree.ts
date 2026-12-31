@@ -1,5 +1,5 @@
 import { SQL } from "bun";
-import { dropDatabase, ensureDatabase } from "./catalog.ts";
+import { dropOwnedDatabase, ensureDatabase } from "./catalog.ts";
 import { connectionUrl, parseAdminUrl, randomPassword } from "./connection.ts";
 import { ensureLoginRole } from "./ensure-role.ts";
 import { throwWorktreeInputError } from "./errors.ts";
@@ -79,8 +79,7 @@ export async function dropWorktreeDb(
 
   const sql = new SQL(options.adminUrl);
   try {
-    await dropDatabase(sql, objectName);
-    await sql.unsafe(`DROP ROLE IF EXISTS ${objectName}`);
+    await dropOwnedDatabase(sql, objectName);
     return { worktreeKey, objectName };
   } finally {
     await sql.close();

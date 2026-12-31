@@ -550,7 +550,6 @@ describe("http spans", () => {
         exporter.reset();
         const health = await testApp.app.handle(new Request("http://localhost/healthz"));
         expect(health.status).toBe(200);
-        await new Promise<void>((r) => setTimeout(r, 100));
         expect(
           exporter
             .getFinishedSpans()
@@ -566,7 +565,9 @@ describe("http spans", () => {
           }),
         );
         expect([401, 200]).toContain(res.status);
-        await new Promise<void>((r) => setTimeout(r, 100));
+        await waitForTelemetry(() =>
+          exporter.getFinishedSpans().some((s) => s.name === "GET /v1/previews"),
+        );
         const spans = exporter.getFinishedSpans();
         const root = spans.find((s) => s.name === "GET /v1/previews");
         expect(root).toBeDefined();
@@ -601,7 +602,9 @@ describe("http spans", () => {
           }),
         );
         expect(validation.status).toBe(422);
-        await new Promise<void>((r) => setTimeout(r, 100));
+        await waitForTelemetry(() =>
+          exporter.getFinishedSpans().some((s) => s.name === "POST /v1/drop"),
+        );
         const validationRoot = exporter.getFinishedSpans().find((s) => s.name === "POST /v1/drop");
         expect(validationRoot).toBeDefined();
         expect(validationRoot!.attributes["http.response.status_code"]).toBe(422);
@@ -623,7 +626,9 @@ describe("http spans", () => {
           testApp.db.select = originalSelect;
         }
         expect(thrown.status).toBe(500);
-        await new Promise<void>((r) => setTimeout(r, 100));
+        await waitForTelemetry(() =>
+          exporter.getFinishedSpans().some((s) => s.name === "GET /v1/previews"),
+        );
         const thrownRoot = exporter.getFinishedSpans().find((s) => s.name === "GET /v1/previews");
         expect(thrownRoot).toBeDefined();
         expect(thrownRoot!.attributes["http.response.status_code"]).toBe(500);

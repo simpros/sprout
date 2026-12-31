@@ -36,7 +36,6 @@ LABEL org.opencontainers.image.description="CI-driven preview gateway (preview-d
 LABEL org.opencontainers.image.version="${SPROUT_VERSION}"
 
 WORKDIR /app/apps/server
-COPY --from=builder /app/package.json /app/package.json
 COPY --from=builder /app/apps/server/dist /app/apps/server/dist
 COPY --from=builder /app/apps/server/drizzle /app/apps/server/drizzle
 COPY --from=builder /usr/local/bin/sprout /usr/local/bin/sprout

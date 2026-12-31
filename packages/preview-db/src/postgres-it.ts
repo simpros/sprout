@@ -12,6 +12,14 @@ export async function dockerAvailable(): Promise<boolean> {
   }
 }
 
+async function removeContainer(containerName: string): Promise<void> {
+  const proc = Bun.spawn(["docker", "rm", "-f", containerName], {
+    stdout: "ignore",
+    stderr: "ignore",
+  });
+  await proc.exited;
+}
+
 type TempPostgres = {
   adminUrl: string;
   hostPort: number;
@@ -21,11 +29,7 @@ type TempPostgres = {
 export async function startTempPostgres(containerName: string): Promise<TempPostgres> {
   const adminPassword = "admin-secret";
 
-  const rm = Bun.spawn(["docker", "rm", "-f", containerName], {
-    stdout: "ignore",
-    stderr: "ignore",
-  });
-  await rm.exited;
+  await removeContainer(containerName);
 
   const run = Bun.spawn(
     [
@@ -35,7 +39,7 @@ export async function startTempPostgres(containerName: string): Promise<TempPost
       "--name",
       containerName,
       "-e",
-      "POSTGRES_PASSWORD=" + adminPassword,
+      `POSTGRES_PASSWORD=${adminPassword}`,
       "-p",
       "127.0.0.1::5432",
       "postgres:19-alpine",
@@ -48,9 +52,6 @@ export async function startTempPostgres(containerName: string): Promise<TempPost
     throw new Error(`docker run failed: ${err || out}`);
   }
 
-  let hostPort: number;
-  let adminUrl: string;
-
   try {
     const portProc = Bun.spawn(["docker", "port", containerName, "5432/tcp"], {
       stdout: "pipe",
@@ -60,38 +61,31 @@ export async function startTempPostgres(containerName: string): Promise<TempPost
     if ((await portProc.exited) !== 0) {
       throw new Error(`docker port failed: ${portOut}`);
     }
-    hostPort = Number(portOut.split(":").at(-1));
-    adminUrl = `postgres://postgres:${encodeURIComponent(adminPassword)}@127.0.0.1:${hostPort}/postgres`;
+    const hostPort = Number(portOut.split(":").at(-1));
+    const adminUrl = `postgres://postgres:${encodeURIComponent(adminPassword)}@127.0.0.1:${hostPort}/postgres`;
 
     const deadline = Date.now() + 30_000;
+    let lastError: unknown;
     while (Date.now() < deadline) {
+      const sql = new SQL(adminUrl);
       try {
-        const sql = new SQL(adminUrl);
         await sql`SELECT 1`;
-        await sql.close();
         return {
           adminUrl,
           hostPort,
-          stop: async () => {
-            const stopRm = Bun.spawn(["docker", "rm", "-f", containerName], {
-              stdout: "ignore",
-              stderr: "ignore",
-            });
-            await stopRm.exited;
-          },
+          stop: () => removeContainer(containerName),
         };
-      } catch {
+      } catch (error) {
+        lastError = error;
         await Bun.sleep(250);
+      } finally {
+        await sql.close();
       }
     }
-    throw new Error("postgres container did not become ready");
+    throw new Error("postgres container did not become ready", { cause: lastError });
   } catch (error) {
     // A failed or abandoned startup must not leave its container behind.
-    const cleanup = Bun.spawn(["docker", "rm", "-f", containerName], {
-      stdout: "ignore",
-      stderr: "ignore",
-    });
-    await cleanup.exited;
+    await removeContainer(containerName);
     throw error;
   }
 }
