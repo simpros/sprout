@@ -1,5 +1,5 @@
 import type { GovernanceConfig } from "@sprout/preview-env";
-import { Elysia } from "elysia";
+import { Elysia, problem } from "elysia";
 import type { PreviewAppOps } from "../app-deployment/ops.ts";
 import { authPlugin, requireAdmin, requireAuth } from "../auth/middleware.ts";
 import type { DashboardConfig } from "../config.ts";
@@ -44,9 +44,8 @@ export type RouteDeps = {
   legacyTtlMs: number;
 };
 
-function stubNotImplemented({ set }: { set: { status?: number | string } }) {
-  set.status = 501;
-  return { error: "not implemented" };
+function stubNotImplemented() {
+  return problem(501, { type: "not implemented", code: "not implemented" });
 }
 
 export function createRoutes(deps: RouteDeps) {

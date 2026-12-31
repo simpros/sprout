@@ -158,7 +158,7 @@ describe("POST /v1/deploy preview.volumes", () => {
     for (const volumes of [["relative/path"], ["/data", "/data/"], ["/a/../b"]]) {
       const res = await postDeploy(deployToken, deployBody({ volumes }));
       expect(res.settleStatus).toBe(422);
-      expect(res.body).toMatchObject({ error: "invalid_volumes" });
+      expect(res.body).toMatchObject({ code: "invalid_volumes" });
       expect(String((res.body as { detail?: string }).detail ?? "")).toContain("preview.volumes");
     }
     const collision = await postDeploy(
@@ -169,7 +169,7 @@ describe("POST /v1/deploy preview.volumes", () => {
       }),
     );
     expect(collision.settleStatus).toBe(422);
-    expect(collision.body).toMatchObject({ error: "invalid_volumes" });
+    expect(collision.body).toMatchObject({ code: "invalid_volumes" });
     expect(String((collision.body as { detail?: string }).detail ?? "")).toContain("db.path");
     expect(fakeDocker!.creates).toEqual([]);
   });

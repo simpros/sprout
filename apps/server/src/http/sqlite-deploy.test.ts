@@ -142,8 +142,8 @@ describe("sqlite previews", () => {
     const res = await postDeploy(deployToken, deployBody({}));
     expect(res.settleStatus).toBe(500);
     expect(res.outcome).toBe("rejected");
-    expect(res.body).toEqual({
-      error: "postgres_not_configured",
+    expect(res.body).toMatchObject({
+      code: "postgres_not_configured",
       detail: `repo ${REPO} declares db.provider postgres but the gateway has no Postgres configured: missing SPROUT_PREVIEW_POSTGRES_URL, SPROUT_PG_HOST, SPROUT_PG_USER, SPROUT_PG_PASSWORD, SPROUT_POSTGRES_NETWORK`,
     });
     expect(fakeDocker!.creates).toEqual([]);

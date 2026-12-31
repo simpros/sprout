@@ -53,7 +53,13 @@ describe("bearer auth", () => {
     testApp = await createTestApp();
     const res = await testApp.app.handle(new Request("http://localhost/v1/admin/tokens"));
     expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({ error: "unauthorized" });
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    expect(await res.json()).toEqual({
+      type: "unauthorized",
+      code: "unauthorized",
+      title: "Unauthorized",
+      status: 401,
+    });
   });
 
   test("rejects invalid token with 401", async () => {
@@ -125,7 +131,7 @@ describe("bearer auth", () => {
       slug: "other",
     });
     expect(second.status).toBe(409);
-    expect(second.body).toEqual({ error: "slug conflict" });
+    expect(second.body).toMatchObject({ code: "slug conflict" });
   });
 
   test("allows second deploy token with same slug", async () => {
@@ -185,7 +191,13 @@ describe("bearer auth", () => {
       }),
     );
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: "forbidden" });
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    expect(await res.json()).toEqual({
+      type: "forbidden",
+      code: "forbidden",
+      title: "Forbidden",
+      status: 403,
+    });
   });
 
   test("deploy token cannot call /v1/previews or /v1/doctor", async () => {
@@ -312,6 +324,70 @@ describe("bearer auth", () => {
       }),
     );
     expect(deployed.status).toBe(202);
+  });
+});
+
+describe("problem document contract", () => {
+  test("validation failures render Elysia's ValidationError problem document", async () => {
+    testApp = await createTestApp();
+    const res = await testApp.app.handle(
+      new Request("http://localhost/v1/admin/tokens", {
+        method: "POST",
+        headers: { ...bearer(testApp.adminToken), "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+    expect(res.status).toBe(422);
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    const body = await res.json();
+    expect(body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      title: "Validation Error",
+      status: 422,
+      on: "body",
+    });
+    expect(body.errors[0].message).toBeString();
+  });
+
+  test("unhandled errors render a 500 problem document; production hides detail", async () => {
+    const saved = process.env.NODE_ENV;
+    try {
+      testApp = await createTestApp();
+      testApp.db.select = (() => {
+        throw new Error("boom detail marker");
+      }) as typeof testApp.db.select;
+      const request = () =>
+        testApp!.app.handle(
+          new Request("http://localhost/v1/admin/tokens", {
+            headers: bearer(testApp!.adminToken),
+          }),
+        );
+      const dev = await request();
+      expect(dev.status).toBe(500);
+      expect(dev.headers.get("content-type")).toBe("application/problem+json");
+      expect(await dev.json()).toEqual({
+        type: "internal-server-error",
+        code: "internal-server-error",
+        title: "Internal Server Error",
+        status: 500,
+        detail: "boom detail marker",
+        name: "Error",
+      });
+      process.env.NODE_ENV = "production";
+      const prod = await request();
+      expect(prod.status).toBe(500);
+      expect(prod.headers.get("content-type")).toBe("application/problem+json");
+      expect(await prod.json()).toEqual({
+        type: "internal-server-error",
+        code: "internal-server-error",
+        title: "Internal Server Error",
+        status: 500,
+      });
+    } finally {
+      if (saved === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = saved;
+    }
   });
 });
 

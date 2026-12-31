@@ -178,8 +178,8 @@ export async function postDeployAndWait(opts: {
     const deployInProgress =
       typeof body === "object" &&
       body !== null &&
-      "error" in body &&
-      (body as { error?: unknown }).error === "preview_deploy_in_progress";
+      "code" in body &&
+      (body as { code?: unknown }).code === "preview_deploy_in_progress";
     return {
       ok: false,
       error: deployInProgress

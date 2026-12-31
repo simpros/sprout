@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { deriveMailFromName } from "@sprout/preview-env";
 import { asc, ne } from "drizzle-orm";
+import { HTTPError, NotFound, problem } from "elysia";
 import type { DashboardConfig } from "../config.ts";
 import { resolveForgeKind } from "../forge/kind.ts";
 import type { StateDb } from "../infrastructure/db/client.ts";
@@ -216,17 +217,18 @@ function dashboardHostAllowed(request: Request, host: string | undefined): boole
   return requestHostname(request) === host.toLowerCase();
 }
 
+class DashboardUnauthorized extends HTTPError.id("unauthorized", 401) {
+  override readonly headers = { "www-authenticate": 'Basic realm="sprout-dashboard"' };
+}
+
 export function getDashboard(deps: DashboardDeps) {
   const { db, dashboard } = deps;
-  return async ({ request }: { request: Request }): Promise<Response> => {
+  return async ({ request }: { request: Request }) => {
     if (!dashboardHostAllowed(request, dashboard.host)) {
-      return new Response("Not Found", { status: 404 });
+      return new NotFound();
     }
     if (!isDashboardAuthorized(request, dashboard)) {
-      return new Response("Unauthorized", {
-        status: 401,
-        headers: { "www-authenticate": 'Basic realm="sprout-dashboard"' },
-      });
+      return new DashboardUnauthorized();
     }
     let rows: DashboardRow[];
     try {
@@ -235,7 +237,7 @@ export function getDashboard(deps: DashboardDeps) {
         extraGitlabHosts: deps.extraGitlabHosts,
       });
     } catch {
-      return Response.json({ error: "dashboard_failed" }, { status: 500 });
+      return problem(500, { type: "dashboard_failed", code: "dashboard_failed" });
     }
     return new Response(renderDashboard(rows), {
       status: 200,

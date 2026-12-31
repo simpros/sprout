@@ -86,7 +86,7 @@ describe("POST /v1/deploy", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ slug: "bad_slug!" }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({ error: "invalid_slug" });
+    expect(res.body).toMatchObject({ code: "invalid_slug" });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -94,7 +94,12 @@ describe("POST /v1/deploy", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ pr_id: 0 }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({ error: "invalid_pr_id" });
+    expect(res.body).toEqual({
+      type: "invalid_pr_id",
+      code: "invalid_pr_id",
+      title: "Unprocessable Content",
+      status: 422,
+    });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -107,7 +112,7 @@ describe("POST /v1/deploy", () => {
     ]) {
       const res = await postDeploy(deployToken, deployBody({ hostname }));
       expect(res.settleStatus).toBe(422);
-      expect(res.body).toEqual({ error: "invalid_hostname" });
+      expect(res.body).toMatchObject({ code: "invalid_hostname" });
     }
     expect(fakePreviewDb!.created).toEqual([]);
   });
@@ -223,8 +228,8 @@ describe("POST /v1/deploy", () => {
       deployBody({ labels: { "traefik.enable": "false" } }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "reserved_preview_label",
+    expect(res.body).toMatchObject({
+      code: "reserved_preview_label",
       detail: "preview.labels.traefik.enable collides with a gateway label",
     });
     expect(fakePreviewDb!.created).toEqual([]);
@@ -234,8 +239,8 @@ describe("POST /v1/deploy", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ labels: { "bad key": "x" } }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "invalid_labels",
+    expect(res.body).toMatchObject({
+      code: "invalid_labels",
       detail: "preview.labels.bad key is invalid",
     });
     expect(fakePreviewDb!.created).toEqual([]);
@@ -245,7 +250,7 @@ describe("POST /v1/deploy", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ canonical_repo_id: OTHER_REPO }));
     expect(res.settleStatus).toBe(403);
-    expect(res.body).toEqual({ error: "forbidden" });
+    expect(res.body).toMatchObject({ code: "forbidden" });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -513,7 +518,7 @@ describe("POST /v1/deploy", () => {
     });
     const res = await postDeploy(deployToken, deployBody());
     expect(res.settleStatus).toBe(409);
-    expect(res.body).toEqual({ error: "preview_teardown_in_progress" });
+    expect(res.body).toMatchObject({ code: "preview_teardown_in_progress" });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -533,8 +538,8 @@ describe("POST /v1/deploy", () => {
     ]);
     for (const res of [a, b]) {
       expect(res.settleStatus).toBe(422);
-      expect(res.body).toEqual({
-        error: "slug_not_owned",
+      expect(res.body).toMatchObject({
+        code: "slug_not_owned",
         detail: 'repo is registered with slug "myapp"',
       });
     }
@@ -671,8 +676,8 @@ describe("POST /v1/deploy", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "slug_not_owned",
+    expect(res.body).toMatchObject({
+      code: "slug_not_owned",
       detail: 'repo is registered with slug "myapp"',
     });
 
@@ -705,8 +710,8 @@ describe("POST /v1/deploy", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "slug_not_owned",
+    expect(res.body).toMatchObject({
+      code: "slug_not_owned",
       detail: 'repo is registered with slug "myapp"',
     });
 
@@ -917,7 +922,7 @@ describe("POST /v1/teardown", () => {
     const { deployToken } = await setup();
     const res = await postTeardown(deployToken, teardownBody({ pr_id: 0 }));
     expect(res.status).toBe(422);
-    expect(res.body).toEqual({ error: "invalid_pr_id" });
+    expect(res.body).toMatchObject({ code: "invalid_pr_id" });
     expect(fakePreviewDb!.dropped).toEqual([]);
   });
 
@@ -930,7 +935,7 @@ describe("POST /v1/teardown", () => {
     await postDeploy(deployToken, deployBody());
     const res = await postTeardown(deployToken, teardownBody());
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: "preview_db_drop_failed" });
+    expect(res.body).toMatchObject({ code: "preview_db_drop_failed" });
 
     const [row] = await testApp!.db
       .select()
@@ -952,7 +957,7 @@ describe("POST /v1/teardown", () => {
     });
     const res = await postTeardown(deployToken, teardownBody());
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: "unknown_preview_status" });
+    expect(res.body).toMatchObject({ code: "unknown_preview_status" });
     expect(fakePreviewDb!.dropped).toEqual([]);
   });
 });

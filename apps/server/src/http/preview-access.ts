@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { t } from "elysia";
+import { HTTPError, problem, t } from "elysia";
 import type { AuthContext } from "../auth/middleware.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import {
@@ -37,20 +37,34 @@ function firstForwardedHost(value: string): string {
   return value.split(",")[0]?.trim() ?? "";
 }
 
+class PreviewAuthRequired extends HTTPError.id("preview_auth_required", 401) {
+  override readonly headers?: Record<string, string>;
+
+  constructor(
+    readonly reason: string,
+    headers?: Record<string, string>,
+  ) {
+    super();
+    this.headers = headers;
+  }
+
+  extension() {
+    return { reason: this.reason };
+  }
+}
+
 /** Traefik calls this address; never the global forwardAuth seam. */
 export function verifyPreviewAccess(deps: AccessDeps) {
-  return async ({
-    headers,
-    set,
-  }: {
-    headers: Record<string, string | undefined>;
-    set: { status?: number | string };
-  }) => {
+  return async ({ headers }: { headers: Record<string, string | undefined> }) => {
     const host =
       firstForwardedHost(headers["x-forwarded-host"] ?? headers.host ?? "").split(":")[0] ?? "";
     const uri = headers["x-forwarded-uri"] ?? "/";
     const proto = (headers["x-forwarded-proto"] ?? "https").split(",")[0]?.trim() || "https";
-    const deny = (reason: string, status: number, identity?: { repo: string; prId: number }) => {
+    const deny = (
+      reason: string,
+      identity?: { repo: string; prId: number },
+      responseHeaders?: Record<string, string>,
+    ) => {
       console.warn(
         authDenyLog({
           host,
@@ -59,13 +73,12 @@ export function verifyPreviewAccess(deps: AccessDeps) {
           reason,
         }),
       );
-      set.status = status;
-      return { error: "preview_auth_required" as const, reason };
+      return new PreviewAuthRequired(reason, responseHeaders);
     };
     if (!deps.previewAuth) {
-      return deny("preview_auth_not_configured", 401);
+      return deny("preview_auth_not_configured");
     }
-    if (!host) return deny("unknown_preview", 401);
+    if (!host) return deny("unknown_preview");
     const [row] = await deps.db
       .select({
         status: previews.status,
@@ -80,20 +93,20 @@ export function verifyPreviewAccess(deps: AccessDeps) {
       .where(and(eq(previews.hostname, host), sql`${previews.status} NOT IN ('removed')`))
       .limit(1);
     if (!row || row.status === "removed" || row.status === "removing") {
-      return deny("unknown_preview", 401);
+      return deny("unknown_preview");
     }
     const identity = { repo: row.canonicalRepoId, prId: row.prId };
     const mode = row.authMode ?? "none";
     if (mode !== "link" && mode !== "basic") {
-      return deny("preview_not_gated", 401, identity);
+      return deny("preview_not_gated", identity);
     }
     const path = uri.split("?")[0] ?? "/";
     if (path === PREVIEW_AUTH_PATH) {
       const query = uri.includes("?") ? uri.slice(uri.indexOf("?") + 1) : "";
       const token = new URLSearchParams(query).get("t") ?? "";
-      if (!token) return deny("missing", 401, identity);
+      if (!token) return deny("missing", identity);
       if (mode !== "link" || !row.authSecret) {
-        return deny("preview_not_gated", 401, identity);
+        return deny("preview_not_gated", identity);
       }
       const checked = verifyPreviewLinkToken({
         gatewaySecret: deps.previewAuth.secret,
@@ -102,7 +115,7 @@ export function verifyPreviewAccess(deps: AccessDeps) {
         prId: row.prId,
         version: row.authSecret,
       });
-      if (!checked.ok) return deny(checked.reason, 401, identity);
+      if (!checked.ok) return deny(checked.reason, identity);
       const cookie = `${PREVIEW_AUTH_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax`;
       return new Response(JSON.stringify({ ok: true }), {
         status: 302,
@@ -121,7 +134,7 @@ export function verifyPreviewAccess(deps: AccessDeps) {
       ?.slice(PREVIEW_AUTH_COOKIE.length + 1);
     if (cookie) {
       if (mode !== "link" || !row.authSecret) {
-        return deny("preview_not_gated", 401, identity);
+        return deny("preview_not_gated", identity);
       }
       const checked = verifyPreviewLinkToken({
         gatewaySecret: deps.previewAuth.secret,
@@ -130,8 +143,7 @@ export function verifyPreviewAccess(deps: AccessDeps) {
         prId: row.prId,
         version: row.authSecret,
       });
-      if (!checked.ok) return deny(checked.reason, 401, identity);
-      set.status = 200;
+      if (!checked.ok) return deny(checked.reason, identity);
       return { ok: true as const };
     }
     if (mode === "basic") {
@@ -148,28 +160,12 @@ export function verifyPreviewAccess(deps: AccessDeps) {
           safeEqualSecret(user, row.authBasicUser) &&
           safeEqualSecret(password, row.authBasicPassword)
         ) {
-          set.status = 200;
           return { ok: true as const };
         }
-        return deny("basic_rejected", 401, identity);
+        return deny("basic_rejected", identity);
       }
     }
-    set.status = 401;
-    console.warn(
-      authDenyLog({
-        host,
-        repo: row.canonicalRepoId,
-        prId: row.prId,
-        reason: "missing",
-      }),
-    );
-    return new Response(JSON.stringify({ error: "preview_auth_required", reason: "missing" }), {
-      status: 401,
-      headers: {
-        "content-type": "application/json",
-        "www-authenticate": 'Basic realm="preview"',
-      },
-    });
+    return deny("missing", identity, { "www-authenticate": 'Basic realm="preview"' });
   };
 }
 
@@ -177,11 +173,9 @@ export function getPreviewAccess(deps: AccessDeps) {
   return async ({
     query,
     auth,
-    set,
   }: {
     query: { canonical_repo_id: string; pr_id: string; expires?: string };
     auth: AuthContext | null;
-    set: { status?: number | string };
   }) => {
     const result = await requireReadablePreviewRow(
       deps,
@@ -189,13 +183,15 @@ export function getPreviewAccess(deps: AccessDeps) {
       query.canonical_repo_id,
       query.pr_id,
     );
-    if (!result.ok) return mapResult(result, set);
+    if (!result.ok) return mapResult(result);
     const row = result.value;
     const mode = row.authMode ?? "none";
     if (mode === "basic") {
       if (!row.authBasicUser || !row.authBasicPassword) {
-        set.status = 500;
-        return { error: "preview_auth_missing_credential" };
+        return problem(500, {
+          type: "preview_auth_missing_credential",
+          code: "preview_auth_missing_credential",
+        });
       }
       return {
         ok: true as const,
@@ -207,13 +203,18 @@ export function getPreviewAccess(deps: AccessDeps) {
     }
     if (mode === "link") {
       if (!deps.previewAuth || !row.authSecret) {
-        set.status = 500;
-        return { error: "preview_auth_not_configured" };
+        return problem(500, {
+          type: "preview_auth_not_configured",
+          code: "preview_auth_not_configured",
+        });
       }
       const expiry = parseLinkExpiry(query.expires);
       if (!expiry.ok) {
-        set.status = 422;
-        return { error: "invalid_expires", detail: expiry.error };
+        return problem(422, {
+          type: "invalid_expires",
+          code: "invalid_expires",
+          detail: expiry.error,
+        });
       }
       const token = mintPreviewLinkToken({
         gatewaySecret: deps.previewAuth.secret,
@@ -243,18 +244,15 @@ export function revokePreviewAccess(deps: AccessDeps) {
   return async ({
     body,
     auth,
-    set,
   }: {
     body: { canonical_repo_id: string; pr_id: number };
     auth: AuthContext | null;
-    set: { status?: number | string };
   }) => {
     const target = requirePreviewTarget(auth, body.canonical_repo_id, body.pr_id);
-    if (!target.ok) return mapResult(target, set);
+    if (!target.ok) return mapResult(target);
     const row = await getPreviewRow(deps.db, target.value.repo, target.value.prId);
     if (!row || row.status === "removed") {
-      set.status = 404;
-      return { error: "preview_not_found" };
+      return problem(404, { type: "preview_not_found", code: "preview_not_found" });
     }
     const mode = row.authMode ?? "none";
     if (mode === "link") {
@@ -280,7 +278,6 @@ export function revokePreviewAccess(deps: AccessDeps) {
         relabel_required: true as const,
       };
     }
-    set.status = 422;
-    return { error: "access_not_gated" };
+    return problem(422, { type: "access_not_gated", code: "access_not_gated" });
   };
 }

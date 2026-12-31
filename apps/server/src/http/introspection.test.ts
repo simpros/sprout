@@ -139,9 +139,13 @@ describe("GET /v1/doctor", () => {
       }),
     );
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    expect(await res.json()).toMatchObject({
+      type: "doctor_failed",
+      code: "doctor_failed",
+      title: "Service Unavailable",
+      status: 503,
       ok: false,
-      error: "doctor_failed",
       postgres: "ok",
       docker: "ok",
       orphans: [
@@ -195,9 +199,9 @@ describe("GET /v1/doctor", () => {
       }),
     );
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({
+    expect(await res.json()).toMatchObject({
+      code: "doctor_failed",
       ok: false,
-      error: "doctor_failed",
       postgres: "unreachable",
       docker: "ok",
       orphans: [],
@@ -216,9 +220,9 @@ describe("GET /v1/doctor", () => {
       }),
     );
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({
+    expect(await res.json()).toMatchObject({
+      code: "doctor_failed",
       ok: false,
-      error: "doctor_failed",
       postgres: "ok",
       docker: "unreachable",
       orphans: [],
@@ -257,8 +261,11 @@ describe("POST /v1/drop", () => {
       pr_id: 42,
     });
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({
-      error: "confirmation_required",
+    expect(res.body).toMatchObject({
+      type: "confirmation_required",
+      code: "confirmation_required",
+      title: "Conflict",
+      status: 409,
       plan: {
         canonical_repo_id: REPO,
         pr_id: 42,

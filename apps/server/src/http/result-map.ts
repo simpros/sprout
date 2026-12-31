@@ -1,3 +1,4 @@
+import { problem } from "elysia";
 import type { AuthContext } from "../auth/middleware.ts";
 import { gateReadablePreviewRow } from "../preview/async-deploy.ts";
 import { getPreviewRow, type LifecycleDeps, type PreviewRow } from "../preview/lifecycle.ts";
@@ -41,15 +42,13 @@ export async function requireReadablePreviewRow(
   return gateReadablePreviewRow(row);
 }
 
-export function mapResult<T>(
-  result: Result<T>,
-  set: { status?: number | string },
-): T | { error: string; detail?: string } {
+export function mapResult<T>(result: Result<T>) {
   if (!result.ok) {
-    set.status = result.status;
-    return result.detail !== undefined
-      ? { error: result.error, detail: result.detail }
-      : { error: result.error };
+    return problem(result.status, {
+      type: result.error,
+      code: result.error,
+      ...(result.detail !== undefined ? { detail: result.detail } : {}),
+    });
   }
   return result.value;
 }

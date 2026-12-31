@@ -186,8 +186,8 @@ describe("none previews", () => {
       }),
     );
     expect(seeded.settleStatus).toBe(422);
-    expect(seeded.body).toEqual({
-      error: "seed_requires_database",
+    expect(seeded.body).toMatchObject({
+      code: "seed_requires_database",
       detail: "seed requires db.provider postgres or sqlite (db.provider is none)",
     });
 
@@ -200,8 +200,8 @@ describe("none previews", () => {
       }),
     );
     expect(reseeded.settleStatus).toBe(422);
-    expect(reseeded.body).toEqual({
-      error: "seed_requires_database",
+    expect(reseeded.body).toMatchObject({
+      code: "seed_requires_database",
       detail: "seed requires db.provider postgres or sqlite (db.provider is none)",
     });
     expect(fakeDocker!.creates).toEqual([]);
@@ -217,8 +217,8 @@ describe("none previews", () => {
       }),
     );
     expect(pg.settleStatus).toBe(422);
-    expect(pg.body).toEqual({
-      error: "invalid_env_for_provider",
+    expect(pg.body).toMatchObject({
+      code: "invalid_env_for_provider",
       detail: "preview.env.PGHOST requires db.provider postgres",
     });
 
@@ -230,8 +230,8 @@ describe("none previews", () => {
       }),
     );
     expect(sqlite.settleStatus).toBe(422);
-    expect(sqlite.body).toEqual({
-      error: "invalid_env_for_provider",
+    expect(sqlite.body).toMatchObject({
+      code: "invalid_env_for_provider",
       detail: "preview.env.DATABASE_URL requires db.provider sqlite",
     });
     expect(fakeDocker!.creates).toEqual([]);
@@ -304,8 +304,8 @@ describe("none previews", () => {
 
     const pg = await postDeploy(deployToken, deployBody({}));
     expect(pg.settleStatus).toBe(500);
-    expect(pg.body).toEqual({
-      error: "postgres_not_configured",
+    expect(pg.body).toMatchObject({
+      code: "postgres_not_configured",
       detail: `repo ${REPO} declares db.provider postgres but the gateway has no Postgres configured: missing SPROUT_PREVIEW_POSTGRES_URL, SPROUT_PG_HOST, SPROUT_PG_USER, SPROUT_PG_PASSWORD, SPROUT_POSTGRES_NETWORK`,
     });
   });

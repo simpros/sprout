@@ -27,7 +27,8 @@ export async function runDrop(tokens: string[], ctx: CliContext): Promise<number
 
   const result = readEden(response);
   if (!result.ok && result.status === 409) {
-    ctx.deps.io.stdout(JSON.stringify(result.body ?? { error: "confirmation_required" }, null, 2));
+    const body = result.body ?? { code: "confirmation_required" };
+    ctx.deps.io.stdout(JSON.stringify(body, null, 2));
     return fail(ctx.deps.io, "confirmation required; re-run with --yes", 2);
   }
   if (!result.ok) return fail(ctx.deps.io, result.message);

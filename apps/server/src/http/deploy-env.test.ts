@@ -91,15 +91,15 @@ describe("POST /v1/deploy connection env remap", () => {
     const { deployToken } = await setup();
     const unknown = await postDeploy(deployToken, deployBody({ env: { REDIS_URL: "REDIS_URL" } }));
     expect(unknown.settleStatus).toBe(422);
-    expect(unknown.body).toEqual({ error: "unknown_env_key" });
+    expect(unknown.body).toMatchObject({ code: "unknown_env_key" });
 
     const wrongProvider = await postDeploy(
       deployToken,
       deployBody({ env: { DATABASE_URL: "DATABASE_URL" } }),
     );
     expect(wrongProvider.settleStatus).toBe(422);
-    expect(wrongProvider.body).toEqual({
-      error: "invalid_env_for_provider",
+    expect(wrongProvider.body).toMatchObject({
+      code: "invalid_env_for_provider",
       detail: "preview.env.DATABASE_URL requires db.provider sqlite",
     });
 
@@ -111,15 +111,15 @@ describe("POST /v1/deploy connection env remap", () => {
       }),
     );
     expect(sqlitePgKeys.settleStatus).toBe(422);
-    expect(sqlitePgKeys.body).toEqual({
-      error: "invalid_env_for_provider",
+    expect(sqlitePgKeys.body).toMatchObject({
+      code: "invalid_env_for_provider",
       detail: "preview.env.PGHOST requires db.provider postgres",
     });
 
     const invalidDb = await postDeploy(deployToken, deployBody({ db: { provider: "mysql" } }));
     expect(invalidDb.settleStatus).toBe(422);
-    expect(invalidDb.body).toEqual({
-      error: "invalid_db",
+    expect(invalidDb.body).toMatchObject({
+      code: "invalid_db",
       detail: 'db.provider must be postgres, sqlite or none (got "mysql")',
     });
 
@@ -130,11 +130,11 @@ describe("POST /v1/deploy connection env remap", () => {
       }),
     );
     expect(collision.settleStatus).toBe(422);
-    expect(collision.body).toEqual({ error: "env_target_collision" });
+    expect(collision.body).toMatchObject({ code: "env_target_collision" });
 
     const invalid = await postDeploy(deployToken, deployBody({ env: { PGHOST: "bad-name" } }));
     expect(invalid.settleStatus).toBe(422);
-    expect(invalid.body).toEqual({ error: "invalid_env_target" });
+    expect(invalid.body).toMatchObject({ code: "invalid_env_target" });
 
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
@@ -201,7 +201,7 @@ describe("POST /v1/deploy app_env", () => {
     const { deployToken } = await setup();
     const invalid = await postDeploy(deployToken, deployBody({ app_env: ["=novalue", "OK=1"] }));
     expect(invalid.settleStatus).toBe(422);
-    expect(invalid.body).toEqual({ error: "invalid_app_env" });
+    expect(invalid.body).toMatchObject({ code: "invalid_app_env" });
 
     const tooMany = await postDeploy(
       deployToken,
@@ -210,7 +210,7 @@ describe("POST /v1/deploy app_env", () => {
       }),
     );
     expect(tooMany.settleStatus).toBe(422);
-    expect(tooMany.body).toEqual({ error: "too_many_app_env" });
+    expect(tooMany.body).toMatchObject({ code: "too_many_app_env" });
 
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
@@ -263,8 +263,8 @@ describe("POST /v1/deploy db.roles", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "invalid_db_roles",
+    expect(res.body).toMatchObject({
+      code: "invalid_db_roles",
       detail:
         "preview.env.PGAPPUSER conflicts with db.roles single (remove the remap or use db.roles dual)",
     });
@@ -279,8 +279,8 @@ describe("POST /v1/deploy db.roles", () => {
       deployBody({ db: { provider: "sqlite", roles: "dual" } }),
     );
     expect(sqlite.settleStatus).toBe(422);
-    expect(sqlite.body).toEqual({
-      error: "invalid_db",
+    expect(sqlite.body).toMatchObject({
+      code: "invalid_db",
       detail: 'db.roles requires db.provider postgres (got "sqlite")',
     });
 
@@ -289,15 +289,15 @@ describe("POST /v1/deploy db.roles", () => {
       deployBody({ db: { provider: "none", roles: "single" } }),
     );
     expect(none.settleStatus).toBe(422);
-    expect(none.body).toEqual({
-      error: "invalid_db",
+    expect(none.body).toMatchObject({
+      code: "invalid_db",
       detail: 'db.roles requires db.provider postgres (got "none")',
     });
 
     const invalid = await postDeploy(deployToken, deployBody({ db: { roles: "triple" } }));
     expect(invalid.settleStatus).toBe(422);
-    expect(invalid.body).toEqual({
-      error: "invalid_db",
+    expect(invalid.body).toMatchObject({
+      code: "invalid_db",
       detail: 'db.roles must be single or dual (got "triple")',
     });
     expect(fakePreviewDb!.created).toEqual([]);
@@ -330,7 +330,7 @@ describe("POST /v1/deploy db.roles", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({ error: "invalid_slug" });
+    expect(res.body).toMatchObject({ code: "invalid_slug" });
   });
 
   test("companion service shares the resolved mode with the app", async () => {

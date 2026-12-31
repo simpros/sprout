@@ -1,6 +1,6 @@
 import type { DataVolumeRef } from "@sprout/preview-env";
 import { and, eq, ne } from "drizzle-orm";
-import { t } from "elysia";
+import { problem, t } from "elysia";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { previews } from "../infrastructure/db/schema.ts";
 import { type LifecycleDeps, purgePreview, toDisplayStatus } from "../preview/lifecycle.ts";
@@ -11,6 +11,7 @@ import {
 } from "../preview/snapshot.ts";
 import { validatePrId } from "../preview-db/names.ts";
 import { planOrphans } from "../sweep/reconcile.ts";
+import { mapResult } from "./result-map.ts";
 
 export type { ListedPreview } from "../preview/snapshot.ts";
 
@@ -47,15 +48,14 @@ export type DropBody = {
 };
 
 export function listPreviews(db: StateDb, mailboxUrl: string | undefined, legacyTtlMs: number) {
-  return async ({ set }: { set: { status?: number | string } }) => {
+  return async () => {
     const rows = await db.select().from(previews).where(ne(previews.status, "removed"));
 
     const listed: ListedPreview[] = [];
     for (const row of rows) {
       const status = parsePreviewStatus(row.status);
       if (!status.ok) {
-        set.status = 500;
-        return { error: status.error };
+        return problem(500, { type: status.error, code: status.error });
       }
       listed.push(
         presentListedPreview(row, mailboxUrl, toDisplayStatus(status.value), legacyTtlMs),
@@ -67,30 +67,29 @@ export function listPreviews(db: StateDb, mailboxUrl: string | undefined, legacy
 }
 
 export function doctor(deps: IntrospectionDeps) {
-  return async ({ set }: { set: { status?: number | string } }) => {
+  return async () => {
     const { postgres, docker, orphans } = await collectDoctorFindings(deps);
 
     if (postgres === "ok" && docker === "ok" && orphans.length === 0) {
       return { ok: true, postgres, docker, orphans };
     }
 
-    set.status = 503;
-    return {
+    return problem(503, {
+      type: "doctor_failed",
+      code: "doctor_failed",
       ok: false,
-      error: "doctor_failed",
       postgres,
       docker,
       orphans,
-    };
+    });
   };
 }
 
 export function drop(deps: IntrospectionDeps) {
-  return async ({ body, set }: { body: DropBody; set: { status?: number | string } }) => {
+  return async ({ body }: { body: DropBody }) => {
     const prErr = validatePrId(body.pr_id);
     if (prErr) {
-      set.status = 422;
-      return { error: prErr };
+      return problem(422, { type: prErr, code: prErr });
     }
 
     const [row] = await deps.db
@@ -108,12 +107,11 @@ export function drop(deps: IntrospectionDeps) {
     if (!body.yes) {
       const status = parsePreviewStatus(row.status);
       if (!status.ok) {
-        set.status = 500;
-        return { error: status.error };
+        return problem(500, { type: status.error, code: status.error });
       }
-      set.status = 409;
-      return {
-        error: "confirmation_required",
+      return problem(409, {
+        type: "confirmation_required",
+        code: "confirmation_required",
         plan: {
           canonical_repo_id: row.canonicalRepoId,
           pr_id: row.prId,
@@ -122,17 +120,14 @@ export function drop(deps: IntrospectionDeps) {
           hostname: row.hostname,
           status: status.value,
         },
-      };
+      });
     }
 
     const result = await purgePreview(deps, {
       repo: body.canonical_repo_id,
       prId: body.pr_id,
     });
-    if (!result.ok) {
-      set.status = result.status;
-      return { error: result.error };
-    }
+    if (!result.ok) return mapResult(result);
 
     return { ok: true, status: "removed" };
   };

@@ -139,7 +139,9 @@ describe("sprout CLI command surface", () => {
     const baseUrl = startGateway(async () => {
       return Response.json(
         {
-          error: "preview_app_deploy_failed",
+          type: "preview_app_deploy_failed",
+          code: "preview_app_deploy_failed",
+          status: 500,
           detail: "access forbidden",
         },
         { status: 500 },
@@ -168,7 +170,7 @@ describe("sprout CLI command surface", () => {
 
   test("deploy prints HTTP status and body on failure", async () => {
     const baseUrl = startGateway(async () =>
-      Response.json({ error: "unauthorized" }, { status: 401 }),
+      Response.json({ type: "unauthorized", code: "unauthorized", status: 401 }, { status: 401 }),
     );
     const cwd = await withWorkspace(MINIMAL_YAML);
     const code = await runCli(
@@ -525,7 +527,9 @@ preview:
     const baseUrl = startGateway(async () => {
       return new Response(
         JSON.stringify({
-          error: "confirmation_required",
+          type: "confirmation_required",
+          code: "confirmation_required",
+          status: 409,
           plan: {
             canonical_repo_id: "https://github.com/org/repo",
             pr_id: 9,

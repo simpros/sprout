@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { problem, status, t } from "elysia";
 import {
   issueDeployToken,
   listTokens as listTokenRows,
@@ -30,32 +30,24 @@ export function listTokens(db: StateDb) {
 }
 
 export function createDeployToken(db: StateDb) {
-  return async ({
-    body,
-    set,
-  }: {
-    body: { canonical_repo_id: string; slug: string };
-    set: { status?: number | string };
-  }) => {
+  return async ({ body }: { body: { canonical_repo_id: string; slug: string } }) => {
     const result = await issueDeployToken(db, {
       canonicalRepoId: body.canonical_repo_id,
       slug: body.slug,
     });
     if (!result.ok) {
-      set.status = 409;
-      return { error: result.error === "slug_taken" ? "slug_taken" : "slug conflict" };
+      const code = result.error === "slug_taken" ? "slug_taken" : "slug conflict";
+      return problem(409, { type: code, code });
     }
-    set.status = 201;
-    return { ...tokenResponse(result.row), token: result.raw };
+    return status(201, { ...tokenResponse(result.row), token: result.raw });
   };
 }
 
 export function revokeToken(db: StateDb) {
-  return async ({ params, set }: { params: { id: string }; set: { status?: number | string } }) => {
+  return async ({ params }: { params: { id: string } }) => {
     const found = await revokeTokenRow(db, params.id);
     if (!found) {
-      set.status = 404;
-      return { error: "not found" };
+      return problem(404, { type: "not found", code: "not found" });
     }
     return { ok: true };
   };

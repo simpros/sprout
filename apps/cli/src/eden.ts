@@ -16,13 +16,18 @@ function errorBody(error: unknown): unknown {
 }
 
 function bodyDetail(body: unknown): string {
-  if (body && typeof body === "object" && "error" in body) {
-    const error = String((body as { error: unknown }).error);
-    const detail = (body as { detail?: unknown }).detail;
-    if (typeof detail === "string" && detail.trim() !== "") {
-      return `${error}: ${detail.trim()}`;
+  if (body && typeof body === "object") {
+    const record = body as { code?: unknown; detail?: unknown; title?: unknown };
+    if (typeof record.code === "string" && record.code.trim() !== "") {
+      const code = record.code.trim();
+      if (typeof record.detail === "string" && record.detail.trim() !== "") {
+        return `${code}: ${record.detail.trim()}`;
+      }
+      return code;
     }
-    return error;
+    if (typeof record.title === "string" && record.title.trim() !== "") {
+      return record.title.trim();
+    }
   }
   if (typeof body === "string" && body.trim() !== "") {
     return body.trim().slice(0, 500);

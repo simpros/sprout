@@ -144,14 +144,14 @@ describe("GET /v1/previews/:id/logs", () => {
       }),
     );
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: "forbidden" });
+    expect(await res.json()).toMatchObject({ code: "forbidden" });
   });
 
   test("missing preview returns 404", async () => {
     const { deployToken } = await setup();
     const res = await getLogs(deployToken, 99);
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: "preview_not_found" });
+    expect(res.body).toMatchObject({ code: "preview_not_found" });
   });
 
   test("removing preview returns 409 like GET /v1/preview", async () => {
@@ -165,7 +165,7 @@ describe("GET /v1/previews/:id/logs", () => {
       );
     const res = await getLogs(deployToken, 42);
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({ error: "preview_teardown_in_progress" });
+    expect(res.body).toMatchObject({ code: "preview_teardown_in_progress" });
   });
 
   test("caps oversized tail", async () => {
