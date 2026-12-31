@@ -202,34 +202,46 @@ describe("sprout db", () => {
     expect(passwords).toEqual([undefined]);
   });
 
-  test("create rejects invalid ttl before provisioning", async () => {
+  test("create accepts second units and rejects internal whitespace in ttl", async () => {
     const io = { stdout: [] as string[], stderr: [] as string[] };
     const deps = makeDeps(process.cwd(), io);
-    let called = false;
-    const code = await runDb(
-      ["create", "--ttl", "5s", "--admin-url", "postgres://a@h:5432/p"],
-      deps,
-      makeDbDeps({
-        provision: async () => {
-          called = true;
-          return conn;
-        },
-      }),
-    );
-    expect(code).toBe(1);
-    expect(called).toBe(false);
+    const calls: unknown[] = [];
+    const dbDeps = makeDbDeps({
+      provision: async (opts) => {
+        calls.push(opts);
+        return conn;
+      },
+    });
+    expect(
+      await runDb(["create", "--ttl", "30s", "--admin-url", "postgres://a@h:5432/p"], deps, dbDeps),
+    ).toBe(0);
+    expect(calls).toEqual([
+      {
+        adminUrl: "postgres://a@h:5432/p",
+        ttlSeconds: 30,
+      },
+    ]);
+
+    const before = calls.length;
+    expect(
+      await runDb(["create", "--ttl", "5 m", "--admin-url", "postgres://a@h:5432/p"], deps, dbDeps),
+    ).toBe(1);
+    expect(calls.length).toBe(before);
     expect(io.stderr[0]).toContain("invalid --ttl");
   });
 
-  test("create reports the library reason for preview-shaped names", async () => {
+  test("malformed admin DSN error never echoes the password", async () => {
+    const secret = "s3cr3t-admin-pw";
     const io = { stdout: [] as string[], stderr: [] as string[] };
     const code = await runDb(
-      ["create", "--name", "fix-pr12", "--admin-url", "postgres://a@h:5432/p"],
+      ["create", "--name", "ok", "--admin-url", `postgres://admin:${secret}@host:abc/db`],
       makeDeps(process.cwd(), io),
       makeDbDeps({ provision: provisionTempDb }),
     );
     expect(code).toBe(1);
-    expect(io.stderr[0]).toContain("collides with preview database name");
+    expect(io.stderr[0]).not.toContain(secret);
+    expect(io.stderr[0]).toContain("invalid --admin-url");
+    expect(io.stderr[0]).toContain("***");
   });
 
   test("missing admin DSN fails with guidance", async () => {

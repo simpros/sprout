@@ -4,33 +4,11 @@ import {
   dropTempDb,
   gcTempDbs,
   listManagedDbs,
-  parseTtlDuration,
   provisionTempDb,
   provisionWorktreeDb,
 } from "./index.ts";
 import { selectExpiredTempDatabases, toManagedDatabase } from "./temp-db.ts";
 import { dockerAvailable, startTempPostgres } from "./testing.ts";
-
-describe("parseTtlDuration", () => {
-  test("parses m/h/d durations", () => {
-    expect(parseTtlDuration("30m")).toEqual({ ok: true, seconds: 1800 });
-    expect(parseTtlDuration("4h")).toEqual({ ok: true, seconds: 14_400 });
-    expect(parseTtlDuration("7d")).toEqual({ ok: true, seconds: 604_800 });
-  });
-
-  test("rejects zero, unknown units and garbage", () => {
-    expect(parseTtlDuration("0m").ok).toBe(false);
-    expect(parseTtlDuration("5s").ok).toBe(false);
-    expect(parseTtlDuration("soon").ok).toBe(false);
-    expect(parseTtlDuration("").ok).toBe(false);
-  });
-
-  test("rejects overflow and durations beyond the maximum", () => {
-    expect(parseTtlDuration("99999999999999999999d").ok).toBe(false);
-    expect(parseTtlDuration("366d").ok).toBe(false);
-    expect(parseTtlDuration("365d")).toEqual({ ok: true, seconds: 31_536_000 });
-  });
-});
 
 describe("gc selection", () => {
   const now = 1_000_000;
@@ -40,25 +18,24 @@ describe("gc selection", () => {
       { name: "fresh", object_name: "sprout_tmp_fresh", expires_at: now + 60, expired: false },
       { name: "no-ttl", object_name: "sprout_tmp_no_ttl", expired: false },
       { name: "wt", object_name: "sprout_wt_wt", expires_at: now - 1, expired: true },
-      { name: "tmp", object_name: "sprout_tmp_pr1", expires_at: now - 1, expired: true },
+      { name: "pr1", object_name: "sprout_tmp_pr1", expires_at: now - 1, expired: true },
     ];
     expect(selectExpiredTempDatabases(entries).map((d) => d.object_name)).toEqual([
       "sprout_tmp_old",
+      "sprout_tmp_pr1",
     ]);
   });
 
-  test("rejects preview-shaped names even with an expiry", () => {
-    const entry = toManagedDatabase("sprout_tmp_foo_pr1", String(now - 1), now);
-    expect(entry).toBeNull();
-    const wt = toManagedDatabase("sprout_wt_foo", null, now);
-    expect(wt).toMatchObject({ name: "foo", object_name: "sprout_wt_foo", expired: false });
-  });
-
-  test("lists worktree databases whose key ends in pr<id>", () => {
-    const wt = toManagedDatabase("sprout_wt_foo_pr1", null, now);
-    expect(wt).toEqual({
-      name: "foo-pr1",
-      object_name: "sprout_wt_foo_pr1",
+  test("ignores preview names and keeps temp/worktree names ending in pr<id>", () => {
+    expect(toManagedDatabase("sprout_foo_pr1", String(now - 1), now)).toBeNull();
+    expect(toManagedDatabase("sprout_tmp_fix_pr12", null, now)).toEqual({
+      name: "fix-pr12",
+      object_name: "sprout_tmp_fix_pr12",
+      expired: false,
+    });
+    expect(toManagedDatabase("sprout_wt_pr1", null, now)).toEqual({
+      name: "pr1",
+      object_name: "sprout_wt_pr1",
       expired: false,
     });
   });

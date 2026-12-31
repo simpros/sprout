@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { provisionWorktreeDb } from "@sprout/preview-db";
 import type { CliDeps } from "../context.ts";
 import { runWorktreeDb, type WorktreeDbDeps } from "./worktree-db.ts";
 
@@ -122,6 +123,78 @@ describe("sprout worktree-db", () => {
       slug: "agent-alpha",
       object_name: "sprout_wt_agent_alpha",
     });
+  });
+
+  test("treats an empty PGPASSWORD in the env file as absent", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "sprout-wt-"));
+    const envPath = join(dir, ".env");
+    await Bun.write(envPath, "PGPASSWORD=\n");
+    const io = { stdout: [] as string[], stderr: [] as string[] };
+    const deps = makeDeps(dir, io);
+    const passwords: (string | undefined)[] = [];
+    const code = await runWorktreeDb(
+      [
+        "provision",
+        "--slug",
+        "agent-alpha",
+        "--env-file",
+        envPath,
+        "--admin-url",
+        "postgres://postgres:x@127.0.0.1:5432/postgres",
+      ],
+      deps,
+      {
+        provision: async ({ password }) => {
+          passwords.push(password);
+          return {
+            worktreeKey: "agent-alpha",
+            objectName: "sprout_wt_agent_alpha",
+            password: password ?? "generated",
+            host: "127.0.0.1",
+            port: 5432,
+            databaseUrl: "postgres://sprout_wt_agent_alpha:generated@127.0.0.1:5432/x",
+          };
+        },
+        drop: async () => {
+          throw new Error("drop unused");
+        },
+        writeTextFile: async (path, contents) => {
+          await Bun.write(path, contents);
+        },
+      },
+    );
+    expect(code).toBe(0);
+    expect(passwords).toEqual([undefined]);
+  });
+
+  test("malformed admin DSN error never echoes the password", async () => {
+    const secret = "s3cr3t-admin-pw";
+    const dir = await mkdtemp(join(tmpdir(), "sprout-wt-"));
+    const envPath = join(dir, ".env");
+    const io = { stdout: [] as string[], stderr: [] as string[] };
+    const code = await runWorktreeDb(
+      [
+        "provision",
+        "--slug",
+        "agent-alpha",
+        "--env-file",
+        envPath,
+        "--admin-url",
+        `postgres://admin:${secret}@host:abc/db`,
+      ],
+      makeDeps(dir, io),
+      {
+        provision: provisionWorktreeDb,
+        drop: async () => {
+          throw new Error("drop unused");
+        },
+        writeTextFile: async () => {},
+      },
+    );
+    expect(code).toBe(1);
+    expect(io.stderr[0]).not.toContain(secret);
+    expect(io.stderr[0]).toContain("invalid --admin-url");
+    expect(io.stderr[0]).toContain("***");
   });
 
   test("missing flags fail with usage", async () => {

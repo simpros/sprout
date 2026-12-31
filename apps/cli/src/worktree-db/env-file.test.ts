@@ -4,6 +4,7 @@ import {
   mergeConnectionEnvFile,
   parseEnvRenames,
   readEnvFileValue,
+  readStoredPassword,
   resolveEnvKeyNames,
 } from "./env-file.ts";
 
@@ -82,5 +83,14 @@ describe("readEnvFileValue", () => {
   test("reads first matching key", () => {
     expect(readEnvFileValue("PGPASSWORD=secret\nFOO=1\n", "PGPASSWORD")).toBe("secret");
     expect(readEnvFileValue(null, "PGPASSWORD")).toBeUndefined();
+  });
+});
+
+describe("readStoredPassword", () => {
+  test("treats an empty assignment the same as absent", () => {
+    expect(readStoredPassword("PGPASSWORD=secret\n", "PGPASSWORD")).toBe("secret");
+    expect(readStoredPassword("PGPASSWORD=\n", "PGPASSWORD")).toBeUndefined();
+    expect(readStoredPassword("PGPASSWORD\n", "PGPASSWORD")).toBeUndefined();
+    expect(readStoredPassword(null, "PGPASSWORD")).toBeUndefined();
   });
 });

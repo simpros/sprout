@@ -12,7 +12,7 @@ import {
   connectionEnvValues,
   mergeConnectionEnvFile,
   parseEnvRenames,
-  readEnvFileValue,
+  readStoredPassword,
   resolveEnvKeyNames,
 } from "../worktree-db/env-file.ts";
 import { parseWorktreeDbFlags } from "../worktree-db/flags.ts";
@@ -85,7 +85,7 @@ async function runProvision(
 
   const existing = await deps.readTextFile(envFile);
   // Reuse stored password so re-provision does not rotate live credentials.
-  const existingPassword = readEnvFileValue(existing, names.PGPASSWORD);
+  const existingPassword = readStoredPassword(existing, names.PGPASSWORD);
 
   let conn: WorktreeConnection;
   try {

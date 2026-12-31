@@ -16,6 +16,7 @@ import {
   postDeployToken,
   type TestApp,
 } from "../http/test-helpers.ts";
+import { previews } from "../infrastructure/db/schema.ts";
 import type { TelemetryDeployHook } from "./contract.ts";
 import { createTelemetryReporter } from "./reporter.ts";
 import { startTelemetryReceiver, tempTelemetryDir, waitForTelemetry } from "./test-receiver.ts";
@@ -611,9 +612,14 @@ describe("http spans", () => {
         exporter.reset();
 
         const originalSelect = testApp.db.select.bind(testApp.db);
-        testApp.db.select = ((...args: unknown[]) => {
-          if (args.length === 0) throw new Error("boom");
-          return (originalSelect as (...a: unknown[]) => unknown)(...args);
+        testApp.db.select = ((...args: Parameters<typeof testApp.db.select>) => {
+          const query = originalSelect(...args);
+          const originalFrom = query.from.bind(query);
+          query.from = ((table: unknown) => {
+            if (table === previews) throw new Error("boom");
+            return originalFrom(table as never);
+          }) as typeof query.from;
+          return query;
         }) as typeof testApp.db.select;
         let thrown: Response;
         try {

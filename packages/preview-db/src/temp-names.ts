@@ -1,3 +1,4 @@
+import { isPreviewDbName } from "./preview-names.ts";
 import {
   isWorktreeObjectName,
   normalizeWorktreeKey,
@@ -8,8 +9,6 @@ const TEMP_OBJECT_PREFIX = "sprout_tmp_";
 
 const TEMP_OBJECT_RE = /^sprout_tmp_[a-z0-9_]+$/;
 
-const PREVIEW_OBJECT_RE = /^sprout_.+_pr[0-9]+$/;
-
 export function normalizeTempKey(raw: string): string | null {
   return normalizeWorktreeKey(raw);
 }
@@ -19,13 +18,11 @@ export function tempObjectName(tempKey: string): string {
 }
 
 export function isPreviewObjectName(name: string): boolean {
-  return PREVIEW_OBJECT_RE.test(name);
+  return isPreviewDbName(name);
 }
 
 export function isTempObjectName(name: string): boolean {
-  return (
-    name.startsWith(TEMP_OBJECT_PREFIX) && TEMP_OBJECT_RE.test(name) && !isPreviewObjectName(name)
-  );
+  return name.startsWith(TEMP_OBJECT_PREFIX) && TEMP_OBJECT_RE.test(name);
 }
 
 export function managedKeyFromObjectName(objectName: string): string {

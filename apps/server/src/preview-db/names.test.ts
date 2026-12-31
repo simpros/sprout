@@ -27,7 +27,17 @@ describe("previewDbName / parsePreviewDatabaseName", () => {
     expect(parsePreviewDatabaseName("sprout_widgets_pr0")).toBeNull();
     expect(parsePreviewDatabaseName("sprout_Widgets_pr42")).toBeNull();
     expect(parsePreviewDatabaseName("prev_widgets_pr42")).toBeNull();
+    expect(parsePreviewDatabaseName("sprout_tmp_pr1")).toBeNull();
+    expect(parsePreviewDatabaseName("sprout_wt_pr1")).toBeNull();
     expect(isPreviewDbName("sprout_widgets_pr0")).toBe(false);
+    expect(isPreviewDbName("sprout_tmp_pr1")).toBe(false);
+    expect(isPreviewDbName("sprout_wt_pr1")).toBe(false);
+  });
+
+  test("reserves tmp and wt slugs from preview identities", () => {
+    expect(validatePreviewIdentity("tmp", 1, "dual")).toBe("invalid_slug");
+    expect(validatePreviewIdentity("wt", 1, "single")).toBe("invalid_slug");
+    expect(validatePreviewIdentity("widgets", 1, "dual")).toBeNull();
   });
 
   test("assertPreviewDbName refuses unsafe names", () => {
