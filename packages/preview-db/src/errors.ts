@@ -1,97 +1,42 @@
 type WorktreeInputErrorCode = "invalid_admin_url" | "invalid_worktree_key" | "invalid_temp_key";
 
-const QUERY_PASSWORD_PARAM =
-  /([?&;#,])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|&(?![^&\s=]+=)|[^&])*)/gi;
-// Keyword DSNs have no `&` separator; an unquoted password runs until the next
-// `key=` token (or end of input), so spaces inside it are redacted too.
-// Only real libpq conninfo keywords terminate an unquoted keyword password;
-// otherwise spaces and `word=` sequences inside a malformed passphrase would
-// leak the remainder of the password.
-const KEYWORD_DSN_NAMES = [
-  "host",
-  "hostaddr",
-  "port",
-  "dbname",
-  "user",
-  "password",
-  "passfile",
-  "channel_binding",
-  "connect_timeout",
-  "client_encoding",
-  "options",
-  "application_name",
-  "fallback_application_name",
-  "keepalives",
-  "keepalives_idle",
-  "keepalives_interval",
-  "keepalives_count",
-  "tcp_user_timeout",
-  "sslmode",
-  "requiressl",
-  "sslcompression",
-  "sslcert",
-  "sslkey",
-  "sslrootcert",
-  "sslcrl",
-  "sslcrldir",
-  "sslsni",
-  "requirepeer",
-  "ssl_min_protocol_version",
-  "ssl_max_protocol_version",
-  "gssencmode",
-  "krbsrvname",
-  "gsslib",
-  "service",
-  "target_session_attrs",
-  "load_balance_hosts",
-  "replication",
-].join("|");
-const KEYWORD_PASSWORD_PARAM = new RegExp(
-  `(^|[\\s;,#])(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:\\\\[\\s\\S]|(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
-  "gi",
-);
-const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//;
+const REDACTED_URL = "<redacted>";
+const SCHEME_PREFIX = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//;
+const HOSTNAME = /^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+)$/;
+const USERNAME = /^[A-Za-z0-9._~%+-]*$/;
 
-function redactUserinfo(out: string, start: number, at: number): string {
-  const userinfo = out.slice(start, at);
-  const colon = userinfo.indexOf(":");
-  if (colon === -1) return out;
-  return `${out.slice(0, start)}${userinfo.slice(0, colon)}:***${out.slice(at)}`;
+function rebuildAdminUrl(url: URL): string | null {
+  if (url.hostname !== "" && !HOSTNAME.test(url.hostname)) return null;
+  if (!USERNAME.test(url.username)) return null;
+  const userinfo =
+    url.username || url.password ? `${url.username}${url.password ? ":***" : ""}@` : "";
+  return `${url.protocol}//${userinfo}${url.hostname}${url.port ? `:${url.port}` : ""}`;
 }
 
-/** Keep scheme, user, host, port and path; replace password material with `***`. */
+/** Rebuild only validated URL components; malformed input yields a fixed placeholder. */
 export function redactAdminUrl(raw: string): string {
-  const out = raw
-    .replace(QUERY_PASSWORD_PARAM, "$1$2***")
-    .replace(KEYWORD_PASSWORD_PARAM, "$1$2***");
-  const schemeMatch = URI_SCHEME.exec(out);
-  if (schemeMatch) {
-    const authorityStart = schemeMatch[0].length;
-    // Unencoded `/`, `?`, `#` or `@` can appear inside a malformed URI password,
-    // so find the final `@` before trying to delimit the authority.
-    const at = out.lastIndexOf("@");
-    if (at === -1) {
-      // No `@`: malformed `scheme://user:password` has no host boundary, so
-      // everything after the first colon may be password material (including
-      // URI delimiters and all-digit passwords).
-      const rest = out.slice(authorityStart);
-      const colon = rest.indexOf(":");
-      if (colon === -1) return out;
-      return `${out.slice(0, authorityStart)}${rest.slice(0, colon)}:***`;
+  if (SCHEME_PREFIX.test(raw)) {
+    try {
+      return rebuildAdminUrl(new URL(raw)) ?? REDACTED_URL;
+    } catch {
+      return REDACTED_URL;
     }
-    if (at >= authorityStart) return redactUserinfo(out, authorityStart, at);
   }
-  // Malformed DSNs may omit a leading `scheme://`; still scrub `user:password@`
-  // userinfo from the start. A space may be part of the password, so start from
-  // the beginning rather than treating the last whitespace before `@` as the
-  // credential boundary.
-  const at = out.lastIndexOf("@");
-  if (at === -1) {
-    const colon = out.indexOf(":");
-    if (colon === -1) return out;
-    return `${out.slice(0, colon)}:***`;
+  const candidates: URL[] = [];
+  if (raw.includes("@")) {
+    try {
+      candidates.push(new URL(`postgres://${raw}`));
+    } catch {}
   }
-  return redactUserinfo(out, 0, at);
+  try {
+    candidates.push(new URL(raw));
+  } catch {}
+  for (const url of candidates) {
+    if (!url.hostname || !HOSTNAME.test(url.hostname)) continue;
+    const rebuilt = rebuildAdminUrl(url);
+    if (rebuilt) return rebuilt;
+  }
+  return REDACTED_URL;
 }
 
 class WorktreeInputError extends Error {
@@ -118,7 +63,7 @@ export function throwWorktreeInputError(
   const safeValue = code === "invalid_admin_url" ? redactAdminUrl(value) : value;
   const safeMessage =
     code === "invalid_admin_url" && value !== safeValue
-      ? message.replaceAll(value, safeValue)
+      ? message.split(value).join(safeValue)
       : message;
   throw new WorktreeInputError(code, safeValue, safeMessage);
 }
