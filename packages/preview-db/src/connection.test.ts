@@ -51,6 +51,9 @@ describe("parseAdminUrl", () => {
       `user:my ${SECRET}@host:abc/db`,
       `postgres:admin:my ${SECRET}@host:abc/db`,
       `postgres://admin:${SECRET}`,
+      `admin:p://${SECRET}@host:abc/db`,
+      `user:${SECRET}@postgres://host:abc/db`,
+      `host=h password=${SECRET}\\ host=${SECRET}2`,
     ];
     for (const badUrl of badUrls) {
       const err = thrownAdminError(badUrl);
@@ -70,6 +73,15 @@ describe("parseAdminUrl", () => {
     expect(spaced.message).not.toContain("secret");
     expect((spaced as Error & { value: string }).value).not.toContain("super");
     expect((spaced as Error & { value: string }).value).not.toContain("secret");
+    expect(thrownAdminError(`admin:p://${SECRET}@host:abc/db`).message).toBe(
+      "invalid adminUrl (missing host): admin:***@host:abc/db",
+    );
+    expect(thrownAdminError(`user:${SECRET}@postgres://host:abc/db`).message).toBe(
+      "invalid adminUrl (missing host): user:***@postgres://host:abc/db",
+    );
+    expect(thrownAdminError(`host=h password=${SECRET}\\ host=${SECRET}2`).message).toBe(
+      "invalid adminUrl: host=h password=***",
+    );
   });
 
   test("keeps user, host and port visible while hiding the password", () => {

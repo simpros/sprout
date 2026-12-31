@@ -47,9 +47,10 @@ const KEYWORD_DSN_NAMES = [
   "replication",
 ].join("|");
 const KEYWORD_PASSWORD_PARAM = new RegExp(
-  `(^|\\s)(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
+  `(^|\\s)(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:\\\\[\\s\\S]|(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
   "gi",
 );
+const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//;
 
 function redactUserinfo(out: string, start: number, at: number): string {
   const userinfo = out.slice(start, at);
@@ -63,13 +64,13 @@ export function redactAdminUrl(raw: string): string {
   const out = raw
     .replace(QUERY_PASSWORD_PARAM, "$1$2***")
     .replace(KEYWORD_PASSWORD_PARAM, "$1$2***");
-  const scheme = out.indexOf("://");
-  if (scheme !== -1) {
-    const authorityStart = scheme + 3;
+  const schemeMatch = URI_SCHEME.exec(out);
+  if (schemeMatch) {
+    const authorityStart = schemeMatch[0].length;
     // Unencoded `/`, `?`, `#` or `@` can appear inside a malformed URI password,
     // so find the final `@` before trying to delimit the authority.
     const at = out.lastIndexOf("@");
-    if (at < authorityStart) {
+    if (at === -1) {
       // No `@`: malformed `scheme://user:password` has no host boundary. Redact
       // the authority segment after its first colon unless it is a numeric port.
       const rest = out.slice(authorityStart);
@@ -81,11 +82,12 @@ export function redactAdminUrl(raw: string): string {
       if (/^\d+$/.test(authority.slice(colon + 1))) return out;
       return `${out.slice(0, authorityStart)}${authority.slice(0, colon)}:***${out.slice(authorityEnd)}`;
     }
-    return redactUserinfo(out, authorityStart, at);
+    if (at >= authorityStart) return redactUserinfo(out, authorityStart, at);
   }
-  // Malformed DSNs may omit `scheme://`; still scrub `user:password@` userinfo.
-  // A space may be part of the password, so start from the beginning rather
-  // than treating the last whitespace before `@` as the credential boundary.
+  // Malformed DSNs may omit a leading `scheme://`; still scrub `user:password@`
+  // userinfo from the start. A space may be part of the password, so start from
+  // the beginning rather than treating the last whitespace before `@` as the
+  // credential boundary.
   const at = out.lastIndexOf("@");
   if (at === -1) return out;
   return redactUserinfo(out, 0, at);
