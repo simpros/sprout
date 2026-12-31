@@ -1,7 +1,7 @@
 type WorktreeInputErrorCode = "invalid_admin_url" | "invalid_worktree_key" | "invalid_temp_key";
 
 const QUERY_PASSWORD_PARAM =
-  /([?&])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|[^\s&])*)/gi;
+  /([?&])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|[^&])*)/gi;
 // Keyword DSNs have no `&` separator; an unquoted password runs until the next
 // `key=` token (or end of input), so spaces inside it are redacted too.
 const KEYWORD_PASSWORD_PARAM =
@@ -22,10 +22,10 @@ export function redactAdminUrl(raw: string): string {
   const scheme = out.indexOf("://");
   if (scheme !== -1) {
     const authorityStart = scheme + 3;
-    // Unencoded `/`, `?` or `#` can appear inside a malformed URI password, so
-    // find the `@` before trying to delimit the authority.
-    const at = out.indexOf("@", authorityStart);
-    if (at === -1) return out;
+    // Unencoded `/`, `?`, `#` or `@` can appear inside a malformed URI password,
+    // so find the final `@` before trying to delimit the authority.
+    const at = out.lastIndexOf("@");
+    if (at < authorityStart) return out;
     return redactUserinfo(out, authorityStart, at);
   }
   // Malformed DSNs may omit `scheme://`; still scrub `user:password@` userinfo.

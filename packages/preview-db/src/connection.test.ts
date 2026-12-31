@@ -38,6 +38,10 @@ describe("parseAdminUrl", () => {
       `postgres://admin:s3/${SECRET}@host:abc/db`,
       `postgres://admin:s3?${SECRET}@host:abc/db`,
       `postgres://admin:s3#${SECRET}@host:abc/db`,
+      `postgres://admin:pass@${SECRET}@host:abc/db`,
+      `postgres://admin:${SECRET}@word@host:abc/db`,
+      `postgres://admin:p@ss@${SECRET}@host:abc/db`,
+      `postgres://host:abc/db?password=super ${SECRET}`,
       `postgres:///admin:${SECRET}@host/db`,
       `host=x user=postgres password=${SECRET}`,
       `host=x user=postgres password='super ${SECRET}'`,
@@ -105,5 +109,22 @@ describe("parseAdminUrl", () => {
     expect(redactAdminUrl("postgres://admin:***@db:5432/p?password=***&foo=bar")).toBe(
       "postgres://admin:***@db:5432/p?password=***&foo=bar",
     );
+    expect(redactAdminUrl("postgres://admin:pass@word@host:abc/db")).toBe(
+      "postgres://admin:***@host:abc/db",
+    );
+    expect(redactAdminUrl("postgres://admin:p@ssword@host:abc/db")).toBe(
+      "postgres://admin:***@host:abc/db",
+    );
+    expect(redactAdminUrl("postgres://admin:p@ss@word@host:abc/db")).toBe(
+      "postgres://admin:***@host:abc/db",
+    );
+    expect(redactAdminUrl("postgres://host:abc/db?password=super secret")).toBe(
+      "postgres://host:abc/db?password=***",
+    );
+    const malformedQuery = thrownAdminError("postgres://host:abc/db?password=super secret");
+    expect(malformedQuery.message).not.toContain("super");
+    expect(malformedQuery.message).not.toContain("secret");
+    expect((malformedQuery as Error & { value: string }).value).not.toContain("super");
+    expect((malformedQuery as Error & { value: string }).value).not.toContain("secret");
   });
 });

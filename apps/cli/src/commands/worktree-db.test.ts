@@ -200,6 +200,9 @@ describe("sprout worktree-db", () => {
       `postgres://admin:s3/${secret}@host:abc/db`,
       `postgres://admin:s3?${secret}@host:abc/db`,
       `postgres://admin:s3#${secret}@host:abc/db`,
+      `postgres://admin:pass@${secret}@host:abc/db`,
+      `postgres://admin:${secret}@word@host:abc/db`,
+      `postgres://host:abc/db?password=super ${secret}`,
       `postgres:///admin:${secret}@host/db`,
       `host=x user=postgres password = super ${secret}`,
     ]) {
