@@ -1,11 +1,9 @@
-import { redactAdminUrl, throwWorktreeInputError } from "./errors.ts";
+import { parseSafeAdminUrl, redactAdminUrl, throwWorktreeInputError } from "./errors.ts";
 
 export function parseAdminUrl(adminUrl: string): { host: string; port: number } {
   const redacted = redactAdminUrl(adminUrl);
-  let parsed: URL;
-  try {
-    parsed = new URL(adminUrl);
-  } catch {
+  const parsed = parseSafeAdminUrl(adminUrl);
+  if (!parsed) {
     throwWorktreeInputError("invalid_admin_url", redacted, `invalid adminUrl: ${redacted}`);
   }
   const host = parsed.hostname;

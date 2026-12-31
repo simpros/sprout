@@ -92,6 +92,38 @@ describe("parseAdminUrl", () => {
     }
   });
 
+  test("rejects keyword DSNs containing @ in passwords", () => {
+    for (const badUrl of [
+      `host=x user=postgres password=super@${SECRET}`,
+      `host=x user=postgres password=p@ssword`,
+      `Host=x;Password=super@${SECRET}`,
+      `host=x,password=super@${SECRET}`,
+      `PGPASSWORD=super@${SECRET}`,
+      `postgres://host=x user=postgres password=super@${SECRET}`,
+    ]) {
+      expect(redactAdminUrl(badUrl)).toBe("<redacted>");
+      const err = thrownAdminError(badUrl);
+      expect(err.code).toBe("invalid_admin_url");
+      expect(err.value).toBe("<redacted>");
+      expect(err.message).toBe("invalid adminUrl: <redacted>");
+    }
+  });
+
+  test("rejects malformed URI credentials with unencoded delimiters before @", () => {
+    for (const badUrl of [
+      "user:p@ss/word@host:abc/db",
+      "postgres://admin:p@ss?word@host:abc/db",
+      `postgres://admin:p@ss/word@host:${SECRET}`,
+      `postgres://admin:p@ss#word@host:${SECRET}`,
+    ]) {
+      expect(redactAdminUrl(badUrl)).toBe("<redacted>");
+      const err = thrownAdminError(badUrl);
+      expect(err.code).toBe("invalid_admin_url");
+      expect(err.value).toBe("<redacted>");
+      expect(err.message).toBe("invalid adminUrl: <redacted>");
+    }
+  });
+
   test("fail-closed malformed inputs return the fixed placeholder", () => {
     for (const badUrl of [
       `host=x user=postgres password=${SECRET}`,
