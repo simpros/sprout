@@ -9,7 +9,6 @@ import {
   parsePreviewStatus,
   presentListedPreview,
 } from "../../libs/preview/snapshot.ts";
-import { validatePrId } from "../../libs/preview-db/names.ts";
 import { planOrphans } from "../../libs/sweep/reconcile.ts";
 
 export type { ListedPreview } from "../../libs/preview/snapshot.ts";
@@ -91,11 +90,6 @@ export async function drop(
   deps: LifecycleDeps,
   body: { canonical_repo_id: string; pr_id: number; yes?: boolean },
 ): Promise<DropOutcome> {
-  const prErr = validatePrId(body.pr_id);
-  if (prErr) {
-    return { ok: false, status: 422, error: prErr };
-  }
-
   const [row] = await deps.db
     .select()
     .from(previews)

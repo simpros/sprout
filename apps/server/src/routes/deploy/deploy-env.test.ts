@@ -91,7 +91,13 @@ describe("POST /v1/deploy connection env remap", () => {
     const { deployToken } = await setup();
     const unknown = await postDeploy(deployToken, deployBody({ env: { REDIS_URL: "REDIS_URL" } }));
     expect(unknown.settleStatus).toBe(422);
-    expect(unknown.body).toMatchObject({ code: "unknown_env_key" });
+    expect(unknown.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/env/REDIS_URL",
+    });
 
     const wrongProvider = await postDeploy(
       deployToken,
@@ -119,8 +125,11 @@ describe("POST /v1/deploy connection env remap", () => {
     const invalidDb = await postDeploy(deployToken, deployBody({ db: { provider: "mysql" } }));
     expect(invalidDb.settleStatus).toBe(422);
     expect(invalidDb.body).toMatchObject({
-      code: "invalid_db",
-      detail: 'db.provider must be postgres, sqlite or none (got "mysql")',
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/db/provider",
     });
 
     const collision = await postDeploy(
@@ -134,7 +143,13 @@ describe("POST /v1/deploy connection env remap", () => {
 
     const invalid = await postDeploy(deployToken, deployBody({ env: { PGHOST: "bad-name" } }));
     expect(invalid.settleStatus).toBe(422);
-    expect(invalid.body).toMatchObject({ code: "invalid_env_target" });
+    expect(invalid.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/env/PGHOST",
+    });
 
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
@@ -201,7 +216,13 @@ describe("POST /v1/deploy app_env", () => {
     const { deployToken } = await setup();
     const invalid = await postDeploy(deployToken, deployBody({ app_env: ["=novalue", "OK=1"] }));
     expect(invalid.settleStatus).toBe(422);
-    expect(invalid.body).toMatchObject({ code: "invalid_app_env" });
+    expect(invalid.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/app_env/0",
+    });
 
     const tooMany = await postDeploy(
       deployToken,
@@ -210,7 +231,13 @@ describe("POST /v1/deploy app_env", () => {
       }),
     );
     expect(tooMany.settleStatus).toBe(422);
-    expect(tooMany.body).toMatchObject({ code: "too_many_app_env" });
+    expect(tooMany.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/app_env",
+    });
 
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
@@ -297,8 +324,11 @@ describe("POST /v1/deploy db.roles", () => {
     const invalid = await postDeploy(deployToken, deployBody({ db: { roles: "triple" } }));
     expect(invalid.settleStatus).toBe(422);
     expect(invalid.body).toMatchObject({
-      code: "invalid_db",
-      detail: 'db.roles must be single or dual (got "triple")',
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/db/roles",
     });
     expect(fakePreviewDb!.created).toEqual([]);
   });

@@ -3,7 +3,6 @@ import type { AuthContext } from "../plugins/auth.ts";
 import { gateReadablePreviewRow } from "./preview/async-deploy.ts";
 import { getPreviewRow, type LifecycleDeps, type PreviewRow } from "./preview/lifecycle.ts";
 import type { Result } from "./preview/result.ts";
-import { validatePrId } from "./preview-db/names.ts";
 
 export function resolveRepo(auth: AuthContext, requested: string): Result<string> {
   if (auth.scope === "deploy" && auth.canonicalRepoId !== requested) {
@@ -23,10 +22,6 @@ export function requirePreviewTarget(
   }
   const repo = resolveRepo(auth, repoId);
   if (!repo.ok) return repo;
-  const prErr = validatePrId(prId);
-  if (prErr) {
-    return { ok: false, status: 422, error: prErr };
-  }
   return { ok: true, value: { repo: repo.value, prId } };
 }
 
@@ -34,9 +29,9 @@ export async function requireReadablePreviewRow(
   deps: Pick<LifecycleDeps, "db">,
   auth: AuthContext | null,
   repoId: string,
-  prRaw: string | number,
+  prId: number,
 ): Promise<Result<PreviewRow>> {
-  const target = requirePreviewTarget(auth, repoId, Number(prRaw));
+  const target = requirePreviewTarget(auth, repoId, prId);
   if (!target.ok) return target;
   const row = await getPreviewRow(deps.db, target.value.repo, target.value.prId);
   return gateReadablePreviewRow(row);

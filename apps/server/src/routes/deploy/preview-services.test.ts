@@ -113,7 +113,13 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toMatchObject({ code: "invalid_service_name" });
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/services/0/name",
+    });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -132,7 +138,13 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toMatchObject({ code: "invalid_service_hostname" });
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/services/0/hostname",
+    });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -172,8 +184,36 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body.code).toBe("invalid_service_path");
-    expect(res.body.detail).toContain("preview.services[0].path");
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/services/0/path",
+    });
+    expect(fakePreviewDb!.created).toEqual([]);
+    expect(fakeDocker!.creates).toEqual([]);
+    expect(await testApp!.db.select().from(previews)).toEqual([]);
+  });
+
+  test("rejects trailing-slash service paths before SQL", async () => {
+    const { deployToken } = await setup();
+    for (const path of ["/api/", "//", "/a//"]) {
+      const res = await postDeploy(
+        deployToken,
+        deployBody({
+          services: [{ name: "api", image: "img:1", path }],
+        }),
+      );
+      expect(res.settleStatus).toBe(422);
+      expect(res.body).toMatchObject({
+        type: "validation",
+        code: "validation",
+        status: 422,
+        on: "body",
+        property: "/services/0/path",
+      });
+    }
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
     expect(await testApp!.db.select().from(previews)).toEqual([]);
@@ -225,6 +265,56 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
+    expect(fakePreviewDb!.created).toEqual([]);
+  });
+
+  test("rejects malformed service env, labels, and oversized service lists via schema", async () => {
+    const { deployToken } = await setup();
+    const badEnv = await postDeploy(
+      deployToken,
+      deployBody({ services: [{ name: "api", image: "img:1", env: { "bad-name": "x" } }] }),
+    );
+    expect(badEnv.settleStatus).toBe(422);
+    expect(badEnv.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      property: "/services/0/env/bad-name",
+    });
+
+    const paddedEnv = await postDeploy(
+      deployToken,
+      deployBody({ services: [{ name: "api", image: "img:1", env: { " FOO ": "x" } }] }),
+    );
+    expect(paddedEnv.settleStatus).toBe(422);
+    expect(paddedEnv.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      property: "/services/0/env/ FOO ",
+    });
+
+    const badLabels = await postDeploy(
+      deployToken,
+      deployBody({ services: [{ name: "api", image: "img:1", labels: { "bad key": "x" } }] }),
+    );
+    expect(badLabels.settleStatus).toBe(422);
+    expect(badLabels.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      property: "/services/0/labels/bad key",
+    });
+
+    const tooMany = await postDeploy(
+      deployToken,
+      deployBody({
+        services: Array.from({ length: 9 }, (_, i) => ({ name: `s${i}`, image: "img:1" })),
+      }),
+    );
+    expect(tooMany.settleStatus).toBe(422);
+    expect(tooMany.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      property: "/services",
+    });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 

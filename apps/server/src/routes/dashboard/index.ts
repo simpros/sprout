@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { Elysia, HTTPError, NotFound, problem } from "elysia";
+import { Elysia, HTTPError, NotFound, problem, t } from "elysia";
 import type { DashboardConfig } from "../../env.ts";
 import type { StateDb } from "../../libs/db/client.ts";
 import * as dashboardService from "./service.ts";
@@ -37,16 +37,16 @@ function parseBasicCredentials(header: string | null): {
 }
 
 function isDashboardAuthorized(
-  request: Request,
+  authorization: string | null,
   dashboard: Pick<DashboardConfig, "user" | "password">,
 ): boolean {
-  const creds = parseBasicCredentials(request.headers.get("authorization"));
+  const creds = parseBasicCredentials(authorization);
   if (!creds) return false;
   return safeEqual(creds.user, dashboard.user) && safeEqual(creds.password, dashboard.password);
 }
 
-function requestHostname(request: Request): string {
-  const header = request.headers.get("host") ?? "";
+function requestHostname(hostHeader: string | undefined, request: Request): string {
+  const header = hostHeader ?? "";
   const raw =
     header !== ""
       ? header
@@ -60,10 +60,19 @@ function requestHostname(request: Request): string {
   return raw.split(",")[0]?.split(":")[0]?.trim().toLowerCase() ?? "";
 }
 
-function dashboardHostAllowed(request: Request, host: string | undefined): boolean {
+function dashboardHostAllowed(
+  hostHeader: string | undefined,
+  request: Request,
+  host: string | undefined,
+): boolean {
   if (!host) return true;
-  return requestHostname(request) === host.toLowerCase();
+  return requestHostname(hostHeader, request) === host.toLowerCase();
 }
+
+const DashboardHeaders = t.Object({
+  authorization: t.Optional(t.String()),
+  host: t.Optional(t.String()),
+});
 
 class DashboardUnauthorized extends HTTPError.id("unauthorized", 401) {
   override readonly headers = { "www-authenticate": 'Basic realm="sprout-dashboard"' };
@@ -71,28 +80,32 @@ class DashboardUnauthorized extends HTTPError.id("unauthorized", 401) {
 
 export function dashboardRoutes(deps: DashboardDeps) {
   const { db, dashboard } = deps;
-  return new Elysia().get("/dashboard", async ({ request }) => {
-    if (!dashboardHostAllowed(request, dashboard.host)) {
-      return new NotFound();
-    }
-    if (!isDashboardAuthorized(request, dashboard)) {
-      return new DashboardUnauthorized();
-    }
-    let rows: dashboardService.DashboardRow[];
-    try {
-      rows = await dashboardService.listDashboardRows(db, {
-        mailboxUrl: deps.mailboxUrl,
-        extraGitlabHosts: deps.extraGitlabHosts,
+  return new Elysia().get(
+    "/dashboard",
+    { headers: DashboardHeaders },
+    async ({ request, headers }) => {
+      if (!dashboardHostAllowed(headers.host, request, dashboard.host)) {
+        return new NotFound();
+      }
+      if (!isDashboardAuthorized(headers.authorization ?? null, dashboard)) {
+        return new DashboardUnauthorized();
+      }
+      let rows: dashboardService.DashboardRow[];
+      try {
+        rows = await dashboardService.listDashboardRows(db, {
+          mailboxUrl: deps.mailboxUrl,
+          extraGitlabHosts: deps.extraGitlabHosts,
+        });
+      } catch {
+        return problem(500, { type: "dashboard_failed", code: "dashboard_failed" });
+      }
+      return new Response(dashboardService.renderDashboard(rows), {
+        status: 200,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+        },
       });
-    } catch {
-      return problem(500, { type: "dashboard_failed", code: "dashboard_failed" });
-    }
-    return new Response(dashboardService.renderDashboard(rows), {
-      status: 200,
-      headers: {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "no-store",
-      },
-    });
-  });
+    },
+  );
 }

@@ -5,8 +5,8 @@ import {
   generateBasicPassword,
   generatePreviewAuthSecret,
   hashBasicPassword,
+  linkExpiryAtMs,
   mintPreviewLinkToken,
-  parseLinkExpiry,
   previewAuthMiddleware,
   shareableLink,
   verifyPreviewLinkToken,
@@ -138,28 +138,22 @@ describe("preview link tokens", () => {
   });
 });
 
-describe("parseLinkExpiry", () => {
+describe("linkExpiryAtMs", () => {
   test("defaults to 7d and parses durations", () => {
     const now = 1_700_000_000_000;
-    const fallback = parseLinkExpiry(undefined, now);
-    expect(fallback.ok).toBe(true);
-    if (fallback.ok) {
-      expect(fallback.expiresAtMs).toBe(now + 7 * 86_400_000);
-    }
-    const hours = parseLinkExpiry("12h", now);
-    expect(hours.ok).toBe(true);
-    if (hours.ok) expect(hours.expiresAtMs).toBe(now + 12 * 3_600_000);
+    expect(linkExpiryAtMs(undefined, now)).toBe(now + 7 * 86_400_000);
+    expect(linkExpiryAtMs("12h", now)).toBe(now + 12 * 3_600_000);
   });
 
   test("the past stays in the past for revocation tests", () => {
     const now = 1_700_000_000_000;
-    const past = parseLinkExpiry("2000-01-01T00:00:00Z", now);
-    expect(past.ok).toBe(true);
-    if (past.ok) expect(past.expiresAtMs).toBeLessThan(now);
+    expect(linkExpiryAtMs("2000-01-01T00:00:00Z", now)).toBeLessThan(now);
   });
 
-  test("rejects garbage", () => {
-    expect(parseLinkExpiry("soon").ok).toBe(false);
+  test("unrepresentable expiries resolve to NaN", () => {
+    const now = 1_700_000_000_000;
+    expect(Number.isNaN(linkExpiryAtMs("2016-12-31T23:59:60Z", now))).toBe(true);
+    expect(Number.isNaN(linkExpiryAtMs("999999999999999999999999d", now))).toBe(true);
   });
 });
 

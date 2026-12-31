@@ -3,10 +3,10 @@ import { previews } from "../../libs/db/schema.ts";
 import {
   generateBasicPassword,
   generatePreviewAuthSecret,
+  linkExpiryAtMs,
   mintPreviewLinkToken,
   PREVIEW_AUTH_COOKIE,
   PREVIEW_AUTH_PATH,
-  parseLinkExpiry,
   safeEqualSecret,
   shareableLink,
   verifyPreviewLinkToken,
@@ -164,7 +164,7 @@ export async function getPreviewAccess(
   deps: AccessDeps,
   input: {
     auth: AuthContext | null;
-    query: { canonical_repo_id: string; pr_id: string; expires?: string };
+    query: { canonical_repo_id: string; pr_id: number; expires?: string };
   },
 ): Promise<Result<PreviewAccessBody>> {
   const result = await requireReadablePreviewRow(
@@ -203,13 +203,13 @@ export async function getPreviewAccess(
         error: "preview_auth_not_configured",
       };
     }
-    const expiry = parseLinkExpiry(input.query.expires);
-    if (!expiry.ok) {
+    const expiresAtMs = linkExpiryAtMs(input.query.expires);
+    if (!Number.isFinite(expiresAtMs) || Number.isNaN(new Date(expiresAtMs).getTime())) {
       return {
         ok: false,
         status: 422,
         error: "invalid_expires",
-        detail: expiry.error,
+        detail: "--expires must be like 30m, 12h, 7d, or an ISO date",
       };
     }
     const token = mintPreviewLinkToken({
@@ -217,7 +217,7 @@ export async function getPreviewAccess(
       repo: row.canonicalRepoId,
       prId: row.prId,
       version: row.authSecret,
-      expiresAtMs: expiry.expiresAtMs,
+      expiresAtMs,
     });
     return {
       ok: true,
@@ -225,7 +225,7 @@ export async function getPreviewAccess(
         ok: true,
         auth: "link",
         url: shareableLink(row.hostname, token),
-        expires_at: new Date(expiry.expiresAtMs).toISOString(),
+        expires_at: new Date(expiresAtMs).toISOString(),
         hostname: row.hostname,
       },
     };

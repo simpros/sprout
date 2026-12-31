@@ -39,33 +39,6 @@ describe("resolveServicesRequest", () => {
     });
   });
 
-  test("rejects out-of-range and non-integer ports", () => {
-    for (const port of [0, 65536, 3.5, NaN]) {
-      expect(
-        resolveServicesRequest({
-          services: [{ name: "api", image: "img:1", port }],
-        }),
-      ).toEqual({ ok: false, error: "invalid_service_port" });
-    }
-  });
-
-  test("rejects malformed service env", () => {
-    const badEnvs: unknown[] = ["PORT=1", { "bad-name": "x" }, { PORT: 8080 }];
-    for (const env of badEnvs) {
-      expect(
-        resolveServicesRequest({
-          services: [
-            {
-              name: "api",
-              image: "img:1",
-              env: env as Record<string, string>,
-            },
-          ],
-        }),
-      ).toEqual({ ok: false, error: "invalid_service_env" });
-    }
-  });
-
   test("empty env map is omitted", () => {
     expect(
       resolveServicesRequest({
@@ -97,33 +70,6 @@ describe("resolveServicesRequest", () => {
           labels: { "com.example.backup": "true" },
         },
       ],
-    });
-  });
-
-  test("rejects malformed service labels with the manifest path", () => {
-    expect(
-      resolveServicesRequest({
-        services: [{ name: "api", image: "img:1", labels: { "bad key": "x" } }],
-      }),
-    ).toEqual({
-      ok: false,
-      error: "invalid_service_labels",
-      detail: "preview.services[0].labels.bad key is invalid",
-    });
-    expect(
-      resolveServicesRequest({
-        services: [
-          {
-            name: "api",
-            image: "img:1",
-            labels: { "com.example.backup": "" },
-          },
-        ],
-      }),
-    ).toEqual({
-      ok: false,
-      error: "invalid_service_labels",
-      detail: "preview.services[0].labels.com.example.backup is required",
     });
   });
 
@@ -159,18 +105,6 @@ describe("resolveServicesRequest", () => {
     });
   });
 
-  test("rejects an injecting service path with manifest detail", () => {
-    expect(
-      resolveServicesRequest({
-        services: [{ name: "api", image: "img:1", path: "/x`) || PathPrefix(`/`" }],
-      }),
-    ).toEqual({
-      ok: false,
-      error: "invalid_service_path",
-      detail: "preview.services[0].path contains a disallowed backtick",
-    });
-  });
-
   test("empty service labels map is omitted", () => {
     expect(
       resolveServicesRequest({
@@ -180,6 +114,17 @@ describe("resolveServicesRequest", () => {
       ok: true,
       value: [{ name: "api", image: "img:1" }],
     });
+  });
+
+  test("rejects duplicate service names", () => {
+    expect(
+      resolveServicesRequest({
+        services: [
+          { name: "api", image: "img:1" },
+          { name: "api", image: "img:2" },
+        ],
+      }),
+    ).toEqual({ ok: false, error: "duplicate_service_name" });
   });
 });
 
@@ -202,20 +147,10 @@ describe("resolvePreviewLabelsRequest", () => {
     });
   });
 
-  test("rejects malformed preview labels with the manifest path", () => {
-    expect(resolvePreviewLabelsRequest({ labels: { "bad key": "x" } })).toEqual({
-      ok: false,
-      error: "invalid_labels",
-      detail: "preview.labels.bad key is invalid",
-    });
-    expect(
-      resolvePreviewLabelsRequest({
-        labels: { "com.example.backup": 1 as unknown as string },
-      }),
-    ).toEqual({
-      ok: false,
-      error: "invalid_labels",
-      detail: "preview.labels.com.example.backup must be a string",
+  test("empty preview labels map is omitted", () => {
+    expect(resolvePreviewLabelsRequest({ labels: {} })).toEqual({
+      ok: true,
+      value: undefined,
     });
   });
 });

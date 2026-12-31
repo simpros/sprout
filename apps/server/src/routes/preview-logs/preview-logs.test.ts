@@ -50,7 +50,7 @@ describe("GET /v1/previews/:id/logs", () => {
         headers: bearer(token),
       }),
     );
-    return { status: res.status, body: await res.json() };
+    return { status: res.status, body: await res.json(), headers: res.headers };
   }
 
   test("returns live app logs and empty seed after a successful deploy", async () => {
@@ -176,6 +176,38 @@ describe("GET /v1/previews/:id/logs", () => {
     });
     expect(res.status).toBe(200);
     expect(res.body.tail).toBe(MAX_LOG_TAIL);
+  });
+
+  test("returns 422 validation problem documents for malformed id and tail", async () => {
+    const { deployToken } = await setup();
+    await postDeployAndSettle(testApp, deployToken, deployBody());
+
+    const badTail = await getLogs(deployToken, 42, { tail: "abc" });
+    expect(badTail.status).toBe(422);
+    expect(badTail.headers.get("content-type")).toBe("application/problem+json");
+    expect(badTail.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "query",
+      property: "/tail",
+    });
+
+    const rawBadId = await testApp.app.handle(
+      new Request(
+        "http://localhost/v1/previews/not-a-number/logs?canonical_repo_id=https%3A%2F%2Fgithub.com%2Forg%2Frepo",
+        { headers: bearer(deployToken) },
+      ),
+    );
+    expect(rawBadId.status).toBe(422);
+    expect(rawBadId.headers.get("content-type")).toBe("application/problem+json");
+    expect(await rawBadId.json()).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "params",
+      property: "/id",
+    });
   });
 
   test("unauthenticated request is 401", async () => {

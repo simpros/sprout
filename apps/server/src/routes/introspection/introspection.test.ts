@@ -241,7 +241,7 @@ async function postDrop(body: Record<string, unknown>) {
       body: JSON.stringify(body),
     }),
   );
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: await res.json(), headers: res.headers };
 }
 
 describe("POST /v1/drop", () => {
@@ -278,6 +278,20 @@ describe("POST /v1/drop", () => {
     expect(fakePreviewDb!.dropped).toEqual([]);
     expect(fakeDocker().removed.length).toBe(removedBefore);
     expect(fakeDocker().running.has("sprout-myapp-pr-42")).toBe(true);
+  });
+
+  test("rejects malformed pr_id with a validation problem document", async () => {
+    await setup();
+    const res = await postDrop({ canonical_repo_id: REPO, pr_id: 0 });
+    expect(res.status).toBe(422);
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/pr_id",
+    });
   });
 
   test("with yes removes database, container, and sqlite row", async () => {

@@ -526,7 +526,13 @@ describe("POST /v1/deploy seed image", () => {
       }),
     );
     expect(tooManyEnv.settleStatus).toBe(422);
-    expect(tooManyEnv.body).toMatchObject({ code: "too_many_seed_env" });
+    expect(tooManyEnv.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/seed_env",
+    });
 
     const tooManyArg = await postDeploy(
       deployToken,
@@ -537,7 +543,13 @@ describe("POST /v1/deploy seed image", () => {
       }),
     );
     expect(tooManyArg.settleStatus).toBe(422);
-    expect(tooManyArg.body).toMatchObject({ code: "too_many_seed_arg" });
+    expect(tooManyArg.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/seed_arg",
+    });
   });
 
   test("seed non-zero exit marks failed, keeps app, logs seed:failed", async () => {

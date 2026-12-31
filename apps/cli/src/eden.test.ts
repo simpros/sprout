@@ -44,6 +44,29 @@ describe("readEden failure messages", () => {
     expect(result.body).toMatchObject({ code: "invalid_expires", reason: "expired" });
   });
 
+  test("renders Elysia ValidationError problem detail", () => {
+    const result = readEden({
+      data: null,
+      error: {
+        value: {
+          type: "validation",
+          code: "validation",
+          title: "Validation Error",
+          status: 422,
+          on: "body",
+          property: "/pr_id",
+          detail: "must be integer",
+        },
+      },
+      status: 422,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.status).toBe(422);
+    expect(result.message).toBe("422 validation: must be integer");
+    expect(result.body).toMatchObject({ type: "validation", property: "/pr_id" });
+  });
+
   test("falls back to title without code", () => {
     const result = readEden({
       data: null,
