@@ -1,7 +1,5 @@
 import { t, type UnwrapModels } from "elysia";
-
-const EXPIRES_PATTERN =
-  "^\\s*(?:-?\\d{1,8}[smhd]|\\d{4}-\\d{2}-\\d{2}(?:[Tt]\\d{2}:\\d{2}:[0-5]\\d(?:\\.\\d+)?(?:[Zz]|[+-]\\d{2}:\\d{2}))?)\\s*$";
+import { positiveIntSchema, repoIdSchema } from "../../libs/schemas.ts";
 
 const DURATION_RE = /^(-?\d+)([smhd])$/;
 const DATE_TIME_RE =
@@ -33,6 +31,8 @@ function validExpires(value: string): boolean {
   const trimmed = value.trim();
   const duration = DURATION_RE.exec(trimmed);
   if (duration) {
+    const digits = duration[1]!.startsWith("-") ? duration[1]!.slice(1) : duration[1]!;
+    if (digits.length > 8) return false;
     const amount = Number(duration[1]);
     const unit = duration[2] as keyof typeof UNIT_MS;
     if (!Number.isSafeInteger(amount)) return false;
@@ -59,11 +59,11 @@ function validExpires(value: string): boolean {
 
 export const PreviewsAccessGet = {
   Query: t.Object({
-    canonical_repo_id: t.String({ minLength: 1 }),
-    pr_id: t.Integer({ minimum: 1 }),
+    canonical_repo_id: repoIdSchema,
+    pr_id: positiveIntSchema,
     expires: t.Optional(
       t.Refine(
-        t.String({ pattern: EXPIRES_PATTERN }),
+        t.String(),
         validExpires,
         () => "--expires must be like 30m, 12h, 7d, or an ISO date",
       ),
@@ -75,8 +75,8 @@ export type PreviewsAccessGet = UnwrapModels<typeof PreviewsAccessGet>;
 
 export const PreviewsAccessRevokePost = {
   Body: t.Object({
-    canonical_repo_id: t.String({ minLength: 1 }),
-    pr_id: t.Integer({ minimum: 1 }),
+    canonical_repo_id: repoIdSchema,
+    pr_id: positiveIntSchema,
   }),
 } as const;
 

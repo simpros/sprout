@@ -137,6 +137,7 @@ describe("POST /v1/deploy", () => {
       "https://pr-42.example.com",
       "pr-42.example.com/preview",
       "-pr-42.example.com",
+      "PR-42.example.com",
     ]) {
       const res = await postDeploy(deployToken, deployBody({ hostname }));
       expect(res.settleStatus).toBe(422);
@@ -149,6 +150,22 @@ describe("POST /v1/deploy", () => {
       });
     }
     expect(fakePreviewDb!.created).toEqual([]);
+  });
+
+  test("rejects a {pr_id} hostname template at the gateway boundary", async () => {
+    const { deployToken } = await setup();
+    const res = await postDeploy(
+      deployToken,
+      deployBody({ hostname: "pr-{pr_id}.myapp.preview.example.com" }),
+    );
+    expect(res.settleStatus).toBe(422);
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/hostname",
+    });
   });
 
   test("trims hostname before validate and persist", async () => {

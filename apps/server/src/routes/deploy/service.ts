@@ -5,28 +5,28 @@ import type {
   GovernanceConfig,
   GovernanceManifest,
   MailSpec,
-  PreviewAuthMode,
   PreviewAuthSpec,
-  PreviewEnvKey,
   PreviewEnvMap,
   PreviewLabels,
   PreviewServiceSpec,
-  PreviewVolumeIssue,
 } from "@sprout/preview-env";
 import {
-  DEFAULT_HEALTH,
   dbRolesIssueMessage,
-  envProviderMismatch,
   governanceIssueMessage,
-  type HealthSpec,
   mailIntent,
   normalizeDbSpec,
-  parseDurationMs,
+  parseDbSpec,
+  parseMailSpec,
+  parsePreviewAuthSpec,
+  parsePreviewEnvForProvider,
+  parsePreviewGovernanceField,
+  parsePreviewVolumes,
   previewAuthMode,
   previewEnvIssueMessage,
   previewVolumeIssueMessage,
   requiresDatabase,
   resolveDbRoles,
+  resolveHealthSpec,
   seedRequiresDatabaseMessage,
 } from "@sprout/preview-env";
 import { eq } from "drizzle-orm";
@@ -62,28 +62,13 @@ export type DeploySpecs = {
 };
 
 function normalizeDbRequest(db: DeployModel.DeployPost["Body"]["db"]): DbSpec {
-  const defaults = normalizeDbSpec(undefined);
-  if (db === undefined) return defaults;
-  const provider = (db.provider?.trim() ?? defaults.provider) as DbProvider;
-  const rawPath = db.path?.trim();
-  const path =
-    rawPath === undefined
-      ? defaults.path
-      : rawPath.length > 1
-        ? rawPath.replace(/\/+$/, "")
-        : rawPath;
-  const file = db.file?.trim() ?? defaults.file;
-  const roles = db.roles?.trim() as DbRolesMode | undefined;
-  return { provider, path, file, ...(roles !== undefined ? { roles } : {}) };
+  const parsed = parseDbSpec(db);
+  return normalizeDbSpec(parsed.ok ? parsed.value : undefined);
 }
 
 function normalizeMailRequest(mail: DeployModel.DeployPost["Body"]["mail"]): MailSpec | undefined {
-  if (mail === undefined) return undefined;
-  if (typeof mail === "string") return { mode: mail.trim() as "enabled" | "none" };
-  const obj = mail as { mode?: string; from?: string };
-  const mode = (obj.mode?.trim() ?? "enabled") as "enabled" | "none";
-  const from = obj.from?.trim();
-  return { mode, ...(from !== undefined ? { from } : {}) };
+  const parsed = parseMailSpec(mail);
+  return parsed.ok ? parsed.value : undefined;
 }
 
 function normalizePreviewEnvRequest(
@@ -92,34 +77,25 @@ function normalizePreviewEnvRequest(
 ):
   | { ok: true; value: PreviewEnvMap | undefined }
   | { ok: false; status: number; error: string; detail?: string } {
-  if (env === undefined) return { ok: true, value: undefined };
-  const entries = Object.entries(env);
-  if (entries.length === 0) return { ok: true, value: undefined };
-  const out: Partial<Record<PreviewEnvKey, string>> = {};
-  const seenTargets = new Map<string, string>();
-  for (const [key, raw] of entries) {
-    const target = raw.trim();
-    const prior = seenTargets.get(target);
-    if (prior !== undefined) {
-      return { ok: false, status: 422, error: "env_target_collision" };
-    }
-    seenTargets.set(target, key);
-    out[key as PreviewEnvKey] = target;
+  const parsed = parsePreviewEnvForProvider(env, provider);
+  if (parsed.ok) return { ok: true, value: parsed.value };
+  if (parsed.issue.code === "env_target_collision") {
+    return { ok: false, status: 422, error: "env_target_collision" };
   }
-  const value = out as PreviewEnvMap;
-  const mismatch = envProviderMismatch(value, provider);
-  if (mismatch) {
+  if (parsed.issue.code === "env_requires_provider") {
     return {
       ok: false,
       status: 422,
       error: "invalid_env_for_provider",
-      detail: previewEnvIssueMessage("preview.env", {
-        code: "env_requires_provider",
-        ...mismatch,
-      }),
+      detail: previewEnvIssueMessage("preview.env", parsed.issue),
     };
   }
-  return { ok: true, value };
+  return {
+    ok: false,
+    status: 422,
+    error: "invalid_env",
+    detail: previewEnvIssueMessage("preview.env", parsed.issue),
+  };
 }
 
 /**
@@ -278,10 +254,8 @@ export function resolveServicesRequest(
 function normalizeAuthRequest(
   auth: DeployModel.DeployPost["Body"]["auth"],
 ): PreviewAuthSpec | undefined {
-  if (auth === undefined) return undefined;
-  const mode = (typeof auth === "string" ? auth : (auth.mode ?? "none")).trim();
-  if (mode === "none") return undefined;
-  return { mode: mode as PreviewAuthMode };
+  const parsed = parsePreviewAuthSpec(auth);
+  return parsed.ok ? parsed.value : undefined;
 }
 
 export function resolvePreviewAuthRequest(
@@ -312,62 +286,25 @@ export function resolvePreviewLabelsRequest(
   return { ok: true, value: { ...body.labels } };
 }
 
-function normalizeVolumePath(path: string): string {
-  return path.replace(/\/+$/, "") || "/";
-}
-
-function isSameOrNestedVolume(a: string, b: string): boolean {
-  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
-}
-
 export function resolvePreviewVolumesRequest(
   body: Pick<DeployModel.DeployPost["Body"], "volumes">,
   spec: DbSpec,
 ): { ok: true; value: string[] } | { ok: false; error: string; detail?: string } {
-  const raw = body.volumes ?? [];
-  if (raw.length === 0) return { ok: true, value: [] };
-  const out: string[] = [];
-  const dbPath = spec.provider === "sqlite" ? normalizeVolumePath(spec.path) : undefined;
-  const fail = (issue: PreviewVolumeIssue) => ({
-    ok: false as const,
-    error: "invalid_volumes",
-    detail: previewVolumeIssueMessage("preview.volumes", issue),
-  });
-  for (let index = 0; index < raw.length; index++) {
-    const entry = raw[index]!;
-    const normalized = normalizeVolumePath(entry.trim());
-    for (const prior of out) {
-      if (normalized === prior) {
-        return fail({ code: "volume_duplicate", index, path: entry });
-      }
-      if (isSameOrNestedVolume(normalized, prior)) {
-        return fail({ code: "volume_overlaps", index, path: entry, other: prior });
-      }
-    }
-    if (dbPath !== undefined && isSameOrNestedVolume(normalized, dbPath)) {
-      return fail({ code: "volume_collides_db_path", index, path: entry });
-    }
-    out.push(normalized);
+  const parsed = parsePreviewVolumes(body.volumes, spec);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: "invalid_volumes",
+      detail: previewVolumeIssueMessage("preview.volumes", parsed.issue),
+    };
   }
-  return { ok: true, value: out };
-}
-
-type ResolvedGovernanceField =
-  { ok: true; value?: { ms: number | null } } | { ok: false; raw: string };
-
-function resolveGovernanceField(raw: string | undefined): ResolvedGovernanceField {
-  if (raw === undefined) return { ok: true };
-  const trimmed = raw.trim();
-  if (trimmed.toLowerCase() === "off") return { ok: true, value: { ms: null } };
-  const ms = parseDurationMs(trimmed);
-  if (ms === null) return { ok: false, raw };
-  return { ok: true, value: { ms } };
+  return { ok: true, value: parsed.value };
 }
 
 export function resolveGovernanceRequest(
   body: Pick<DeployModel.DeployPost["Body"], "ttl" | "idle_teardown">,
 ): { ok: true; value: GovernanceManifest } | { ok: false; error: string; detail?: string } {
-  const ttl = resolveGovernanceField(body.ttl);
+  const ttl = parsePreviewGovernanceField(body.ttl);
   if (!ttl.ok) {
     return {
       ok: false,
@@ -375,7 +312,7 @@ export function resolveGovernanceRequest(
       detail: governanceIssueMessage("preview.ttl", ttl.raw),
     };
   }
-  const idle = resolveGovernanceField(body.idle_teardown);
+  const idle = parsePreviewGovernanceField(body.idle_teardown);
   if (!idle.ok) {
     return {
       ok: false,
@@ -435,27 +372,6 @@ function failure(status: number, error: string, detail?: string): DeployOutcome 
 
 function fromResult(result: { status: number; error: string; detail?: string }): DeployOutcome {
   return failure(result.status, result.error, result.detail);
-}
-
-function resolveHealthRequest(
-  health: DeployModel.DeployPost["Body"]["health"],
-):
-  | { ok: true; value: HealthSpec }
-  | { ok: false; issue: { code: "invalid_health_interval" | "invalid_health_timeout" } } {
-  if (!health) return { ok: true, value: { ...DEFAULT_HEALTH } };
-  const intervalMs = parseDurationMs(health.interval.trim());
-  if (intervalMs === null) return { ok: false, issue: { code: "invalid_health_interval" } };
-  const timeoutMs = parseDurationMs(health.timeout.trim());
-  if (timeoutMs === null) return { ok: false, issue: { code: "invalid_health_timeout" } };
-  return {
-    ok: true,
-    value: {
-      path: health.path.trim(),
-      intervalMs,
-      timeoutMs,
-      expectStatus: health.expect,
-    },
-  };
 }
 
 export async function deployPreview(
@@ -562,7 +478,7 @@ export async function deployPreview(
   if (!collisions.ok) {
     return failure(422, collisions.error, collisions.detail);
   }
-  const health = resolveHealthRequest(body.health);
+  const health = resolveHealthSpec(body.health);
   if (!health.ok) {
     return failure(422, health.issue.code);
   }

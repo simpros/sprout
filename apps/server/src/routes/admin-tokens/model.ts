@@ -1,9 +1,10 @@
 import { t, type UnwrapModels } from "elysia";
+import { repoIdSchema, slugSchema } from "../../libs/schemas.ts";
 
 export const Post = {
   Body: t.Object({
-    canonical_repo_id: t.String({ minLength: 1 }),
-    slug: t.String({ pattern: "^[a-z][a-z0-9]*$" }),
+    canonical_repo_id: repoIdSchema,
+    slug: slugSchema,
   }),
 } as const;
 

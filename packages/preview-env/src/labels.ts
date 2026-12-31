@@ -1,7 +1,7 @@
 export type PreviewLabels = Record<string, string>;
 
 /** Fail malformed keys at parse: Docker applies labels verbatim, so a typo'd key would silently do nothing. */
-const LABEL_KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+export const LABEL_KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 
 type LabelMapIssue =
   | { code: "not_a_mapping" }
