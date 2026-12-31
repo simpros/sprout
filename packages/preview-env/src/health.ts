@@ -14,7 +14,7 @@ export const DEFAULT_HEALTH: HealthSpec = {
   expectStatus: 200,
 };
 
-export type HealthRequest = {
+type HealthRequest = {
   path: string;
   interval: string;
   timeout: string;

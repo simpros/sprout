@@ -163,7 +163,7 @@ Repo-relative paths for the contract above:
   `apps/cli/src/app-env.test.ts`, `apps/cli/src/app-env-values.test.ts`
 - CLI env layering (yaml + blob + files + flags):
   `apps/cli/src/commands/deploy-env.test.ts` (CLI side),
-  `apps/server/src/http/deploy-env.test.ts` (gateway side)
+  `apps/server/src/routes/deploy/deploy-env.test.ts` (gateway side)
 - `sprout ci preview` (builds, seed content-hash + reuse gate, `--reseed`,
   service flags, seed env/args, tail, dotenv, health gate):
   `apps/cli/src/commands/ci-preview.test.ts`,
@@ -188,7 +188,7 @@ Repo-relative paths for the contract above:
 - Mail env assembly (canonical keys, remap, reservation, `mail: none`,
   `mail_not_configured`): `apps/server/src/app-deployment/mail-env.test.ts`,
   `apps/server/src/preview/runtime.mail.test.ts`,
-  `apps/server/src/http/deploy-mail.test.ts`
+  `apps/server/src/routes/deploy/deploy-mail.test.ts`
 - Mailbox / From presentation (MR note lines, settled deploy output):
   `apps/cli/src/commands/forge-note.test.ts`
 - Send-and-read-back through Mailpit's API: `e2e/mail.test.ts`

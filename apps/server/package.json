@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
-    "./api-type": "./src/http/api-type.ts"
+    "./api-type": "./src/api-type.ts"
   },
   "scripts": {
     "dev": "bun run --watch src/index.ts",

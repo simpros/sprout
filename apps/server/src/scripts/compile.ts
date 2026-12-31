@@ -1,4 +1,4 @@
-import { sproutVersion } from "../telemetry/payload.ts";
+import { sproutVersion } from "../libs/telemetry/payload.ts";
 
 const result = await Bun.build({
   entrypoints: ["src/index.ts"],

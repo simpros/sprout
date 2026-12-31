@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createTestDb, type TestDb } from "../../test-helpers.ts";
+import { bootstrapAdminToken } from "./bootstrap-admin.ts";
+import { ensureAdminToken } from "./store.ts";
+
+describe("bootstrapAdminToken", () => {
+  let testDb: TestDb | undefined;
+
+  afterEach(async () => {
+    if (testDb) await testDb.cleanup();
+    testDb = undefined;
+  });
+
+  async function withTokenPath(): Promise<string> {
+    const dir = await mkdtemp(join(tmpdir(), "sprout-bootstrap-admin-"));
+    return join(dir, "admin-token");
+  }
+
+  test("pins configured token and writes the file", async () => {
+    testDb = await createTestDb();
+    const path = await withTokenPath();
+    await bootstrapAdminToken(testDb.db, "pinned-admin", path);
+    expect((await readFile(path, "utf8")).trim()).toBe("pinned-admin");
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+  });
+
+  test("generates once, persists, and warns", async () => {
+    testDb = await createTestDb();
+    const path = await withTokenPath();
+    const warnings: unknown[][] = [];
+    const original = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args);
+    };
+    try {
+      await bootstrapAdminToken(testDb.db, undefined, path);
+    } finally {
+      console.warn = original;
+    }
+    const raw = (await readFile(path, "utf8")).trim();
+    expect(raw.startsWith("sprout_")).toBe(true);
+    expect(warnings.length).toBe(1);
+    expect(String(warnings[0]?.[1])).toBe(raw);
+
+    await bootstrapAdminToken(testDb.db, undefined, path);
+    expect((await readFile(path, "utf8")).trim()).toBe(raw);
+  });
+
+  test("fails when existing admin has no readable token file", async () => {
+    testDb = await createTestDb();
+    const path = await withTokenPath();
+    await ensureAdminToken(testDb.db);
+    await expect(bootstrapAdminToken(testDb.db, undefined, path)).rejects.toThrow(
+      `Admin token exists in the control-plane DB but ${path} is missing, empty, or does not match an active admin token`,
+    );
+  });
+
+  test("fails when token file does not match an active admin", async () => {
+    testDb = await createTestDb();
+    const path = await withTokenPath();
+    await bootstrapAdminToken(testDb.db, "pinned-admin", path);
+    await Bun.write(path, "not-the-token\n");
+    await expect(bootstrapAdminToken(testDb.db, undefined, path)).rejects.toThrow(
+      `Admin token exists in the control-plane DB but ${path} is missing, empty, or does not match an active admin token`,
+    );
+  });
+
+  test("rewrites file every boot when pinned", async () => {
+    testDb = await createTestDb();
+    const path = await withTokenPath();
+    await bootstrapAdminToken(testDb.db, "pinned-admin", path);
+    await Bun.write(path, "stale\n");
+    await bootstrapAdminToken(testDb.db, "pinned-admin", path);
+    expect((await readFile(path, "utf8")).trim()).toBe("pinned-admin");
+  });
+});

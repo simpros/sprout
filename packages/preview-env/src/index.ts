@@ -68,7 +68,6 @@ export {
 export {
   DEFAULT_HEALTH,
   type HealthIssue,
-  type HealthRequest,
   type HealthSpec,
   healthIssueMessage,
   resolveHealthSpec,

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { INSTALL_EVENT_KEYS } from "../apps/server/src/telemetry/payload.ts";
+import { INSTALL_EVENT_KEYS } from "../apps/server/src/libs/telemetry/payload.ts";
 
 const enabled = process.env.SPROUT_E2E_MANAGED === "1";
 const e2eDir = dirname(fileURLToPath(import.meta.url));
