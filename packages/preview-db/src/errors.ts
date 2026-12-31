@@ -1,7 +1,7 @@
 type WorktreeInputErrorCode = "invalid_admin_url" | "invalid_worktree_key" | "invalid_temp_key";
 
 const QUERY_PASSWORD_PARAM =
-  /([?&])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|[^&])*)/gi;
+  /([?&;])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|[^&])*)/gi;
 // Keyword DSNs have no `&` separator; an unquoted password runs until the next
 // `key=` token (or end of input), so spaces inside it are redacted too.
 // Only real libpq conninfo keywords terminate an unquoted keyword password;
@@ -47,7 +47,7 @@ const KEYWORD_DSN_NAMES = [
   "replication",
 ].join("|");
 const KEYWORD_PASSWORD_PARAM = new RegExp(
-  `(^|\\s)(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:\\\\[\\s\\S]|(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
+  `(^|[\\s;])(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:\\\\[\\s\\S]|(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
   "gi",
 );
 const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//;
@@ -71,16 +71,13 @@ export function redactAdminUrl(raw: string): string {
     // so find the final `@` before trying to delimit the authority.
     const at = out.lastIndexOf("@");
     if (at === -1) {
-      // No `@`: malformed `scheme://user:password` has no host boundary. Redact
-      // the authority segment after its first colon unless it is a numeric port.
+      // No `@`: malformed `scheme://user:password` has no host boundary, so
+      // everything after the first colon may be password material (including
+      // URI delimiters and all-digit passwords).
       const rest = out.slice(authorityStart);
-      const delimiter = /[/?#]/.exec(rest);
-      const authorityEnd = delimiter ? authorityStart + delimiter.index : out.length;
-      const authority = out.slice(authorityStart, authorityEnd);
-      const colon = authority.indexOf(":");
+      const colon = rest.indexOf(":");
       if (colon === -1) return out;
-      if (/^\d+$/.test(authority.slice(colon + 1))) return out;
-      return `${out.slice(0, authorityStart)}${authority.slice(0, colon)}:***${out.slice(authorityEnd)}`;
+      return `${out.slice(0, authorityStart)}${rest.slice(0, colon)}:***`;
     }
     if (at >= authorityStart) return redactUserinfo(out, authorityStart, at);
   }
@@ -89,7 +86,11 @@ export function redactAdminUrl(raw: string): string {
   // the beginning rather than treating the last whitespace before `@` as the
   // credential boundary.
   const at = out.lastIndexOf("@");
-  if (at === -1) return out;
+  if (at === -1) {
+    const colon = out.indexOf(":");
+    if (colon === -1) return out;
+    return `${out.slice(0, colon)}:***`;
+  }
   return redactUserinfo(out, 0, at);
 }
 

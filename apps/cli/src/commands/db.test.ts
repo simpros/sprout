@@ -251,6 +251,12 @@ describe("sprout db", () => {
       `user:my ${secret}@host:abc/db`,
       `postgres:admin:my ${secret}@host:abc/db`,
       `postgres://admin:${secret}`,
+      `postgres://admin:pa55/${secret}`,
+      `postgres://admin:s3?${secret}`,
+      `postgres://admin:s3#${secret}`,
+      `postgres:admin:${secret}`,
+      `Host=x;Password=${secret}`,
+      `postgres://host:abc/db?foo=1;password=${secret}`,
     ];
     for (const adminUrl of badUrls) {
       const io = { stdout: [] as string[], stderr: [] as string[] };
@@ -265,6 +271,15 @@ describe("sprout db", () => {
       expect(io.stderr[0]).toContain("invalid --admin-url");
       expect(io.stderr[0]).toContain("***");
     }
+    const numericIo = { stdout: [] as string[], stderr: [] as string[] };
+    const numericCode = await runDb(
+      ["create", "--name", "ok", "--admin-url", "postgres://admin:123456"],
+      makeDeps(process.cwd(), numericIo),
+      makeDbDeps({ provision: provisionTempDb }),
+    );
+    expect(numericCode).toBe(1);
+    expect(numericIo.stderr[0]).not.toContain("123456");
+    expect(numericIo.stderr[0]).toContain("***");
   });
 
   test("missing admin DSN fails with guidance", async () => {

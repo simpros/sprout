@@ -51,6 +51,12 @@ describe("parseAdminUrl", () => {
       `user:my ${SECRET}@host:abc/db`,
       `postgres:admin:my ${SECRET}@host:abc/db`,
       `postgres://admin:${SECRET}`,
+      `postgres://admin:pa55/${SECRET}`,
+      `postgres://admin:s3?${SECRET}`,
+      `postgres://admin:s3#${SECRET}`,
+      `postgres:admin:${SECRET}`,
+      `Host=x;Password=${SECRET}`,
+      `postgres://host:abc/db?foo=1;password=${SECRET}`,
       `admin:p://${SECRET}@host:abc/db`,
       `user:${SECRET}@postgres://host:abc/db`,
       `host=h password=${SECRET}\\ host=${SECRET}2`,
@@ -141,8 +147,25 @@ describe("parseAdminUrl", () => {
       "postgres://admin:***@host:abc/db",
     );
     expect(redactAdminUrl("postgres://host:abc/db?password=super secret")).toBe(
-      "postgres://host:***/db?password=***",
+      "postgres://host:***",
     );
+    expect(redactAdminUrl("postgres://admin:pa55/word")).toBe("postgres://admin:***");
+    expect(redactAdminUrl("postgres://admin:s3?cret")).toBe("postgres://admin:***");
+    expect(redactAdminUrl("postgres://admin:s3#cret")).toBe("postgres://admin:***");
+    expect(redactAdminUrl("postgres://admin:123456")).toBe("postgres://admin:***");
+    expect(redactAdminUrl("postgres:admin:secret")).toBe("postgres:***");
+    expect(redactAdminUrl("Host=x;Password=secret")).toBe("Host=x;Password=***");
+    expect(redactAdminUrl("postgres://admin:pw@host/db?foo=1;password=secret")).toBe(
+      "postgres://admin:***@host/db?foo=1;password=***",
+    );
+    expect(redactAdminUrl("postgres://host:abc/db?foo=1;password=secret")).toBe(
+      "postgres://host:***",
+    );
+    const numeric = thrownAdminError("postgres://admin:123456");
+    expect(numeric.message).not.toContain("123456");
+    expect(numeric.message).toContain("***");
+    expect((numeric as Error & { value: string }).value).not.toContain("123456");
+    expect((numeric as Error & { value: string }).value).toContain("***");
     const malformedQuery = thrownAdminError("postgres://host:abc/db?password=super secret");
     expect(malformedQuery.message).not.toContain("super");
     expect(malformedQuery.message).not.toContain("secret");
