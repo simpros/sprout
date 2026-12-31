@@ -113,7 +113,7 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({ error: "invalid_service_name" });
+    expect(res.body).toMatchObject({ code: "invalid_service_name" });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -132,7 +132,7 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({ error: "invalid_service_hostname" });
+    expect(res.body).toMatchObject({ code: "invalid_service_hostname" });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -172,7 +172,7 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body.error).toBe("invalid_service_path");
+    expect(res.body.code).toBe("invalid_service_path");
     expect(res.body.detail).toContain("preview.services[0].path");
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
@@ -550,8 +550,8 @@ describe("POST /v1/deploy services", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "reserved_preview_label",
+    expect(res.body).toMatchObject({
+      code: "reserved_preview_label",
       detail: "preview.services[0].labels.traefik.enable collides with a gateway label",
     });
     expect(fakePreviewDb!.created).toEqual([]);

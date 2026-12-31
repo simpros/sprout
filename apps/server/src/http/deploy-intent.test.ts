@@ -125,7 +125,7 @@ describe("POST /v1/deploy intent serialization", () => {
     );
     expect(conflict.status).toBe(409);
     expect(conflict.body).toMatchObject({
-      error: "preview_deploy_in_progress",
+      code: "preview_deploy_in_progress",
     });
     expect(String(conflict.body.detail)).toContain("plan.provider");
 

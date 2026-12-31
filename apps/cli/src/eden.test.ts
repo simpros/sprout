@@ -2,16 +2,57 @@ import { describe, expect, test } from "bun:test";
 import { readEden } from "./eden.ts";
 
 describe("readEden failure messages", () => {
-  test("includes HTTP status and error code from JSON body", () => {
+  test("includes HTTP status and problem code from JSON body", () => {
     const result = readEden({
       data: null,
-      error: { value: { error: "health_timeout" } },
+      error: {
+        value: {
+          type: "health_timeout",
+          code: "health_timeout",
+          title: "Internal Server Error",
+          status: 500,
+        },
+      },
       status: 500,
     });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.status).toBe(500);
     expect(result.message).toBe("500 health_timeout");
+  });
+
+  test("includes problem detail and keeps extension members on the body", () => {
+    const result = readEden({
+      data: null,
+      error: {
+        value: {
+          type: "invalid_expires",
+          code: "invalid_expires",
+          title: "Unprocessable Content",
+          status: 422,
+          detail: "--expires must be like 30m, 12h, 7d, or an ISO date",
+          reason: "expired",
+        },
+      },
+      status: 422,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.message).toBe(
+      "422 invalid_expires: --expires must be like 30m, 12h, 7d, or an ISO date",
+    );
+    expect(result.body).toMatchObject({ code: "invalid_expires", reason: "expired" });
+  });
+
+  test("falls back to title without code", () => {
+    const result = readEden({
+      data: null,
+      error: { value: { title: "Service Unavailable" } },
+      status: 503,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.message).toBe("503 Service Unavailable");
   });
 
   test("includes HTTP status and raw body when error shape is missing", () => {

@@ -132,7 +132,7 @@ describe("sprout ci teardown", () => {
 
   test("surfaces the gateway error code on failure", async () => {
     const baseUrl = startGateway(async () =>
-      Response.json({ error: "preview_db_drop_failed" }, { status: 500 }),
+      Response.json({ code: "preview_db_drop_failed" }, { status: 500 }),
     );
     const code = await runCli(
       ["ci", "teardown"],
@@ -489,7 +489,14 @@ db:
 
   test("surfaces gateway deploy errors with the error code", async () => {
     const baseUrl = startGateway(async () =>
-      Response.json({ error: "seed_image_required_for_reseed" }, { status: 422 }),
+      Response.json(
+        {
+          type: "seed_image_required_for_reseed",
+          code: "seed_image_required_for_reseed",
+          status: 422,
+        },
+        { status: 422 },
+      ),
     );
     const code = await runCli(
       ["ci", "reseed", "-s", "seed:1"],
@@ -634,7 +641,7 @@ describe("sprout ci logs", () => {
 
   test("surfaces the gateway error code on failure", async () => {
     const baseUrl = startGateway(async () =>
-      Response.json({ error: "preview_not_found" }, { status: 404 }),
+      Response.json({ code: "preview_not_found" }, { status: 404 }),
     );
     const code = await runCli(
       ["ci", "logs"],

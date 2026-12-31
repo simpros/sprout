@@ -50,7 +50,7 @@ preview:
               hostname: "pr-17.myapp.preview.example.com",
             });
           }
-          return Response.json({ error: "not_found" }, { status: 404 });
+          return Response.json({ code: "not_found" }, { status: 404 });
         },
       });
       const baseUrl = `http://127.0.0.1:${server.port}`;
@@ -132,7 +132,7 @@ preview:
                 hostname: "pr-17.myapp.preview.example.com",
               });
             }
-            return Response.json({ error: "not_found" }, { status: 404 });
+            return Response.json({ code: "not_found" }, { status: 404 });
           },
         });
         const baseUrl = `http://127.0.0.1:${server.port}`;
@@ -205,7 +205,7 @@ preview:
               hostname: "pr-17.example.com",
             });
           }
-          return Response.json({ error: "not_found" }, { status: 404 });
+          return Response.json({ code: "not_found" }, { status: 404 });
         },
       });
       const baseUrl = `http://127.0.0.1:${server.port}`;
@@ -259,7 +259,7 @@ preview:
           if (url.pathname === "/v1/teardown") {
             return Response.json({ ok: true, status: "removed" });
           }
-          return Response.json({ error: "not_found" }, { status: 404 });
+          return Response.json({ code: "not_found" }, { status: 404 });
         },
       });
       const baseUrl = `http://127.0.0.1:${server.port}`;

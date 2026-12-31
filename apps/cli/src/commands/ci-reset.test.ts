@@ -146,7 +146,7 @@ function resetGateway(opts?: { deployStatus?: string }) {
         hostname: "pr-17.myapp.preview.example.com",
       });
     }
-    return Response.json({ error: "not_found" }, { status: 404 });
+    return Response.json({ type: "not_found", code: "not_found", status: 404 }, { status: 404 });
   });
 }
 
@@ -237,7 +237,7 @@ describe("sprout ci reset", () => {
           body: await req.json(),
           authorization: req.headers.get("authorization"),
         });
-        return Response.json({ error: "preview_db_drop_failed" }, { status: 500 });
+        return Response.json({ code: "preview_db_drop_failed" }, { status: 500 });
       }
       captured.push({
         method: req.method,

@@ -39,7 +39,7 @@ import {
   validateHostname,
 } from "@sprout/preview-env";
 import { eq } from "drizzle-orm";
-import { t } from "elysia";
+import { problem, status, t } from "elysia";
 import { resolveLabelCollisions } from "../app-deployment/label-collisions.ts";
 import { wildcardSuffix } from "../app-deployment/labels.ts";
 import { previewAccessForKeys } from "../app-deployment/preview-auth.ts";
@@ -54,7 +54,7 @@ import { repos } from "../infrastructure/db/schema.ts";
 import { checkDeployAdmission } from "../preview/admission.ts";
 import { acceptAsyncDeploy, runAsyncDeploy } from "../preview/async-deploy.ts";
 import { parseBringUpPlan } from "../preview/bring-up.ts";
-import { type LifecycleDeps, type PreviewSnapshot, teardownPreview } from "../preview/lifecycle.ts";
+import { type LifecycleDeps, teardownPreview } from "../preview/lifecycle.ts";
 import { type PreviewMaterializationCtx, resolvePreviewPlan } from "../preview/runtime.ts";
 import { presentPreviewSnapshot } from "../preview/snapshot.ts";
 import { validatePreviewIdentity, validateServiceName } from "../preview-db/names.ts";
@@ -541,17 +541,6 @@ export function resolveWildcardHostnameGate(input: {
   return { ok: true };
 }
 
-/** Single 422 mapper for the request resolvers below. */
-function unprocessable(
-  set: { status?: number | string },
-  result: { error: string; detail?: string },
-): { error: string; detail?: string } {
-  set.status = 422;
-  return result.detail != null
-    ? { error: result.error, detail: result.detail }
-    : { error: result.error };
-}
-
 export function deploy(
   deps: LifecycleDeps & {
     materialization: PreviewMaterializationCtx;
@@ -559,37 +548,22 @@ export function deploy(
     governance: GovernanceConfig;
   },
 ) {
-  return async ({
-    body,
-    auth,
-    set,
-  }: {
-    body: DeployBody;
-    auth: AuthContext | null;
-    set: { status?: number | string };
-  }): Promise<(PreviewSnapshot & { superseded?: true }) | { error: string; detail?: string }> => {
+  return async ({ body, auth }: { body: DeployBody; auth: AuthContext | null }) => {
     const target = requirePreviewTarget(auth, body.canonical_repo_id, body.pr_id);
-    if (!target.ok) return mapResult(target, set);
+    if (!target.ok) return mapResult(target);
     const deploySpecs = resolveDeploySpecs(body, deps.materialization, target.value.repo);
-    if (!deploySpecs.ok) {
-      set.status = deploySpecs.status;
-      return deploySpecs.detail
-        ? { error: deploySpecs.error, detail: deploySpecs.detail }
-        : { error: deploySpecs.error };
-    }
+    if (!deploySpecs.ok) return mapResult(deploySpecs);
     const identityErr = validatePreviewIdentity(
       body.slug,
       target.value.prId,
       deploySpecs.value.roles,
     );
     if (identityErr) {
-      set.status = 422;
-      return { error: identityErr };
+      return problem(422, { type: identityErr, code: identityErr });
     }
     const hostname = body.hostname.trim();
     if (!validateHostname(hostname).ok) {
-      set.status = 422;
-      return { error: "invalid_hostname" };
+      return problem(422, { type: "invalid_hostname", code: "invalid_hostname" });
     }
     const [registered] = await deps.db
       .select({ slug: repos.slug })
@@ -598,31 +572,38 @@ export function deploy(
       .limit(1);
     if (registered) {
       if (registered.slug !== body.slug) {
-        set.status = 422;
-        return {
-          error: "slug_not_owned",
+        return problem(422, {
+          type: "slug_not_owned",
+          code: "slug_not_owned",
           detail: `repo is registered with slug "${registered.slug}"`,
-        };
+        });
       }
     } else if (auth?.scope === "deploy") {
-      set.status = 500;
-      return {
-        error: "repo_not_registered",
+      return problem(500, {
+        type: "repo_not_registered",
+        code: "repo_not_registered",
         detail: "deploy token has no registered repo slug",
-      };
+      });
     }
     const seed = resolveSeedRequest(body, deploySpecs.value.spec.provider);
     if (!seed.ok) {
-      return unprocessable(set, seed);
+      return problem(422, {
+        type: seed.error,
+        code: seed.error,
+        ...(seed.detail !== undefined ? { detail: seed.detail } : {}),
+      });
     }
     const appEnv = resolveAppEnvRequest(body);
     if (!appEnv.ok) {
-      set.status = 422;
-      return { error: appEnv.error };
+      return problem(422, { type: appEnv.error, code: appEnv.error });
     }
     const services = resolveServicesRequest(body);
     if (!services.ok) {
-      return unprocessable(set, services);
+      return problem(422, {
+        type: services.error,
+        code: services.error,
+        ...(services.detail !== undefined ? { detail: services.detail } : {}),
+      });
     }
     const wildcardGate = resolveWildcardHostnameGate({
       hostname,
@@ -630,30 +611,41 @@ export function deploy(
       wildcard: deps.materialization.traefikTls?.wildcard === true,
     });
     if (!wildcardGate.ok) {
-      return unprocessable(set, wildcardGate);
+      return problem(422, {
+        type: wildcardGate.error,
+        code: wildcardGate.error,
+        detail: wildcardGate.detail,
+      });
     }
     const labels = resolvePreviewLabelsRequest(body);
     if (!labels.ok) {
-      return unprocessable(set, labels);
+      return problem(422, {
+        type: labels.error,
+        code: labels.error,
+        ...(labels.detail !== undefined ? { detail: labels.detail } : {}),
+      });
     }
     const access = resolvePreviewAuthRequest(
       body,
       deps.materialization.previewAuth,
       target.value.repo,
     );
-    if (!access.ok) {
-      set.status = access.status;
-      return access.detail
-        ? { error: access.error, detail: access.detail }
-        : { error: access.error };
-    }
+    if (!access.ok) return mapResult(access);
     const volumes = resolvePreviewVolumesRequest(body, deploySpecs.value.spec);
     if (!volumes.ok) {
-      return unprocessable(set, volumes);
+      return problem(422, {
+        type: volumes.error,
+        code: volumes.error,
+        ...(volumes.detail !== undefined ? { detail: volumes.detail } : {}),
+      });
     }
     const governance = resolveGovernanceRequest(body);
     if (!governance.ok) {
-      return unprocessable(set, governance);
+      return problem(422, {
+        type: governance.error,
+        code: governance.error,
+        ...(governance.detail !== undefined ? { detail: governance.detail } : {}),
+      });
     }
     const admission = await checkDeployAdmission(
       deps.db,
@@ -661,7 +653,7 @@ export function deploy(
       deps.governance,
       governance.value,
     );
-    if (!admission.ok) return mapResult(admission, set);
+    if (!admission.ok) return mapResult(admission);
     const governanceMs = admission.value;
     const plan = resolvePreviewPlan(deps.materialization, {
       spec: deploySpecs.value.spec,
@@ -689,13 +681,15 @@ export function deploy(
       }),
     });
     if (!collisions.ok) {
-      set.status = 422;
-      return { error: collisions.error, detail: collisions.detail };
+      return problem(422, {
+        type: collisions.error,
+        code: collisions.error,
+        detail: collisions.detail,
+      });
     }
     const health = resolveHealthSpec(body.health);
     if (!health.ok) {
-      set.status = 422;
-      return { error: health.issue.code };
+      return problem(422, { type: health.issue.code, code: health.issue.code });
     }
 
     const input = {
@@ -728,9 +722,8 @@ export function deploy(
     // Mailbox presentation applies once at the edge; lifecycle snapshots
     // carry only stored mail_from.
     const accepted = await acceptAsyncDeploy(deps, input);
-    if (!accepted.ok) return mapResult(accepted, set);
+    if (!accepted.ok) return mapResult(accepted);
 
-    set.status = 202;
     if (accepted.value.launch) {
       // The claimed row carries the stored plan, so the background deploy
       // reports it without a second row read.
@@ -743,52 +736,35 @@ export function deploy(
       deps.legacyTtlMs,
     );
     if (accepted.value.superseded) {
-      return { ...snapshot, superseded: true };
+      return status(202, { ...snapshot, superseded: true });
     }
-    return snapshot;
+    return status(202, snapshot);
   };
 }
 
 export function getPreview(deps: LifecycleDeps, mailboxUrl: string | undefined) {
-  return async ({
-    query,
-    auth,
-    set,
-  }: {
-    query: PreviewQuery;
-    auth: AuthContext | null;
-    set: { status?: number | string };
-  }) => {
+  return async ({ query, auth }: { query: PreviewQuery; auth: AuthContext | null }) => {
     const result = await requireReadablePreviewRow(
       deps,
       auth,
       query.canonical_repo_id,
       query.pr_id,
     );
-    if (!result.ok) return mapResult(result, set);
+    if (!result.ok) return mapResult(result);
     return presentPreviewSnapshot(result.value, mailboxUrl, deps.legacyTtlMs);
   };
 }
 
 export function teardown(deps: LifecycleDeps) {
-  return async ({
-    body,
-    auth,
-    set,
-  }: {
-    body: TeardownBody;
-    auth: AuthContext | null;
-    set: { status?: number | string };
-  }) => {
+  return async ({ body, auth }: { body: TeardownBody; auth: AuthContext | null }) => {
     const target = requirePreviewTarget(auth, body.canonical_repo_id, body.pr_id);
-    if (!target.ok) return mapResult(target, set);
+    if (!target.ok) return mapResult(target);
 
     return mapResult(
       await teardownPreview(deps, {
         repo: target.value.repo,
         prId: target.value.prId,
       }),
-      set,
     );
   };
 }

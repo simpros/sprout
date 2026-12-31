@@ -274,7 +274,9 @@ describe("sprout deploy async poll", () => {
     const baseUrl = startGateway(async () =>
       Response.json(
         {
-          error: "preview_deploy_in_progress",
+          type: "preview_deploy_in_progress",
+          code: "preview_deploy_in_progress",
+          status: 409,
           detail: "plan.provider changed from postgres to sqlite while a deploy is in progress",
         },
         { status: 409 },

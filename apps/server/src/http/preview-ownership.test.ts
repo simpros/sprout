@@ -98,8 +98,8 @@ describe("slug ownership", () => {
       deployBody({ slug: "other", hostname: "pr-42.other.preview.example.com" }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "slug_not_owned",
+    expect(res.body).toMatchObject({
+      code: "slug_not_owned",
       detail: 'repo is registered with slug "myapp"',
     });
     expect(String(res.body.detail)).not.toContain(OTHER_REPO);
@@ -112,7 +112,7 @@ describe("slug ownership", () => {
     await testApp!.db.delete(repos).where(eq(repos.canonicalId, REPO));
     const res = await postDeploy(deployToken, deployBody());
     expect(res.settleStatus).toBe(500);
-    expect(res.body).toMatchObject({ error: "repo_not_registered" });
+    expect(res.body).toMatchObject({ code: "repo_not_registered" });
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
   });
@@ -124,7 +124,7 @@ describe("slug ownership", () => {
       slug: "myapp",
     });
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({ error: "slug_taken" });
+    expect(res.body).toMatchObject({ code: "slug_taken" });
   });
 
   test("same repo changing slug keeps the existing slug_conflict response", async () => {
@@ -134,7 +134,7 @@ describe("slug ownership", () => {
       slug: "other",
     });
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({ error: "slug conflict" });
+    expect(res.body).toMatchObject({ code: "slug conflict" });
   });
 });
 
@@ -155,7 +155,7 @@ describe("hostname ownership", () => {
       }),
     );
     expect(takeover.settleStatus).toBe(409);
-    expect(takeover.body).toEqual({ error: "hostname_taken" });
+    expect(takeover.body).toMatchObject({ code: "hostname_taken" });
     expect(fakeDocker!.creates).toHaveLength(1);
     expect(fakePreviewDb!.created).toEqual(["sprout_myapp_pr42"]);
     const rows = await testApp!.db
@@ -184,7 +184,7 @@ describe("hostname ownership", () => {
     expect((await postDeploy(deployToken, deployBody())).settleStatus).toBe(200);
     const takeover = await postDeploy(deployToken, deployBody({ pr_id: 43, hostname: HOSTNAME }));
     expect(takeover.settleStatus).toBe(409);
-    expect(takeover.body).toEqual({ error: "hostname_taken" });
+    expect(takeover.body).toMatchObject({ code: "hostname_taken" });
     expect(fakeDocker!.creates).toHaveLength(1);
   });
 
@@ -210,7 +210,7 @@ describe("hostname ownership", () => {
       deployBody({ hostname: "pr-7.other.preview.example.com" }),
     );
     expect(move.settleStatus).toBe(409);
-    expect(move.body).toEqual({ error: "hostname_taken" });
+    expect(move.body).toMatchObject({ code: "hostname_taken" });
 
     const [row] = await testApp!.db
       .select()
@@ -312,15 +312,22 @@ describe("hostname ownership", () => {
 
     const ungated = await forwardAuth({ host: HOSTNAME });
     expect(ungated.status).toBe(401);
-    expect(ungated.body).toEqual({ error: "preview_auth_required", reason: "missing" });
+    expect(ungated.headers.get("content-type")).toBe("application/problem+json");
+    expect(ungated.body).toEqual({
+      type: "preview_auth_required",
+      code: "preview_auth_required",
+      title: "Unauthorized",
+      status: 401,
+      reason: "missing",
+    });
 
     const oldAttempt = await forwardAuth({
       host: HOSTNAME,
       uri: `/__sprout/auth?t=${oldToken}`,
     });
     expect(oldAttempt.status).toBe(401);
-    expect(oldAttempt.body).toEqual({
-      error: "preview_auth_required",
+    expect(oldAttempt.body).toMatchObject({
+      code: "preview_auth_required",
       reason: "wrong_preview",
     });
 
@@ -364,7 +371,7 @@ describe("hostname ownership", () => {
       }),
     );
     expect(takeover.settleStatus).toBe(409);
-    expect(takeover.body).toEqual({ error: "hostname_taken" });
+    expect(takeover.body).toMatchObject({ code: "hostname_taken" });
 
     const consume = await forwardAuth({
       host: HOSTNAME,

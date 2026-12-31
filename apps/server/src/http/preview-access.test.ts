@@ -108,8 +108,8 @@ describe("preview.auth deploy gate", () => {
     const { deployToken } = await setup(false);
     const res = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
     expect(res.settleStatus).toBe(500);
-    expect(res.body).toEqual({
-      error: "preview_auth_not_configured",
+    expect(res.body).toMatchObject({
+      code: "preview_auth_not_configured",
       detail: expect.stringContaining("SPROUT_PREVIEW_AUTH_SECRET"),
     });
   });
@@ -118,8 +118,8 @@ describe("preview.auth deploy gate", () => {
     const { deployToken } = await setup(true);
     const res = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "oidc" }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "invalid_auth",
+    expect(res.body).toMatchObject({
+      code: "invalid_auth",
       detail: 'preview.auth must be none, basic, or link (got "oidc")',
     });
   });
@@ -270,8 +270,8 @@ describe("preview.auth link", () => {
     expect(typeof access.body.expires_at).toBe("string");
     const bad = await getAccess(deployToken, { expires: "soon" });
     expect(bad.status).toBe(422);
-    expect(bad.body).toEqual({
-      error: "invalid_expires",
+    expect(bad.body).toMatchObject({
+      code: "invalid_expires",
       detail: "--expires must be like 30m, 12h, 7d, or an ISO date",
     });
   });
@@ -291,8 +291,8 @@ describe("preview.auth edges", () => {
       }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      error: "reserved_preview_label",
+    expect(res.body).toMatchObject({
+      code: "reserved_preview_label",
       detail:
         "preview.labels.traefik.http.middlewares.sprout-myapp-pr-42-auth.basicauth.users collides with a gateway label",
     });
@@ -334,6 +334,6 @@ describe("preview.auth edges", () => {
     expect(Object.keys(labels).some((key) => key.includes("-auth.basicauth"))).toBe(false);
     const revoked = await postRevoke(deployToken);
     expect(revoked.status).toBe(422);
-    expect(revoked.body).toEqual({ error: "access_not_gated" });
+    expect(revoked.body).toMatchObject({ code: "access_not_gated" });
   });
 });

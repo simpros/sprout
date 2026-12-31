@@ -325,7 +325,7 @@ describe("sprout ci preview", () => {
           seed: "",
         });
       }
-      return Response.json({ error: "not_found" }, { status: 404 });
+      return Response.json({ type: "not_found", code: "not_found", status: 404 }, { status: 404 });
     });
     let now = 0;
     const cwd = await withWorkspace(MINIMAL_YAML);
@@ -403,7 +403,7 @@ describe("sprout ci preview", () => {
       if (url.pathname === "/v1/preview") {
         return Response.json({ ok: true, status: "failed" });
       }
-      return Response.json({ error: "preview_not_found" }, { status: 404 });
+      return Response.json({ code: "preview_not_found" }, { status: 404 });
     });
     const cwd = await withWorkspace(MINIMAL_YAML);
     const code = await runCli(

@@ -58,10 +58,11 @@ value grammar, merge order) are the contract. Seeding order lives in
 
 `slug` is immutable per repository. The deploy token binds a canonical repo to
 its slug: creating a token for an already registered repo with a different slug
-fails with `slug conflict`, and a second repo claiming an existing slug fails
-with `slug_taken`. A deploy whose `slug` differs from the repo's registered slug
-is rejected before any preview row or container is touched with
-`422 slug_not_owned` (the detail names the registered slug).
+fails with the `slug conflict` problem code, and a second repo claiming an
+existing slug fails with `slug_taken`. A deploy whose `slug` differs from the
+repo's registered slug is rejected before any preview row or container is
+touched with a `422` problem document whose `code` is `slug_not_owned` (the
+`detail` names the registered slug).
 
 ### Connection env: names, roles, reservation, port
 

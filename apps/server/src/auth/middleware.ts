@@ -1,32 +1,24 @@
-import { Elysia } from "elysia";
+import { Elysia, HTTPError } from "elysia";
 import type { StateDb } from "../infrastructure/db/client.ts";
 import { type AuthContext, findActive } from "./store.ts";
 import { parseBearer } from "./tokens.ts";
 
 export type { AuthContext };
 
-function unauthorized(set: { status?: number | string }) {
-  set.status = 401;
-  return { error: "unauthorized" };
-}
-
-function forbidden(set: { status?: number | string }) {
-  set.status = 403;
-  return { error: "forbidden" };
-}
+export class UnauthorizedError extends HTTPError.id("unauthorized", 401) {}
+export class ForbiddenError extends HTTPError.id("forbidden", 403) {}
 
 type AuthGuardContext = {
   auth: AuthContext | null;
-  set: { status?: number | string };
 };
 
-export function requireAuth({ auth, set }: AuthGuardContext) {
-  if (!auth) return unauthorized(set);
+export function requireAuth({ auth }: AuthGuardContext) {
+  if (!auth) return new UnauthorizedError();
 }
 
-export function requireAdmin({ auth, set }: AuthGuardContext) {
-  if (!auth) return unauthorized(set);
-  if (auth.scope !== "admin") return forbidden(set);
+export function requireAdmin({ auth }: AuthGuardContext) {
+  if (!auth) return new UnauthorizedError();
+  if (auth.scope !== "admin") return new ForbiddenError();
 }
 
 export function authPlugin(db: StateDb) {

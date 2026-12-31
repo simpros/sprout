@@ -76,7 +76,7 @@ describe("POST /v1/deploy seed image", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ seed_image: SEED_IMAGE }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({ error: "health_required_for_seed" });
+    expect(res.body).toMatchObject({ code: "health_required_for_seed" });
     expect(fakePreviewDb!.created).toEqual([]);
     expect(fakeDocker!.creates).toEqual([]);
   });
@@ -339,7 +339,7 @@ describe("POST /v1/deploy seed image", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ reseed: true, health: healthBlock() }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({ error: "seed_image_required_for_reseed" });
+    expect(res.body).toMatchObject({ code: "seed_image_required_for_reseed" });
   });
 
   test("failed reseed keeps app, clears seeded_at, resume works", async () => {
@@ -526,7 +526,7 @@ describe("POST /v1/deploy seed image", () => {
       }),
     );
     expect(tooManyEnv.settleStatus).toBe(422);
-    expect(tooManyEnv.body).toEqual({ error: "too_many_seed_env" });
+    expect(tooManyEnv.body).toMatchObject({ code: "too_many_seed_env" });
 
     const tooManyArg = await postDeploy(
       deployToken,
@@ -537,7 +537,7 @@ describe("POST /v1/deploy seed image", () => {
       }),
     );
     expect(tooManyArg.settleStatus).toBe(422);
-    expect(tooManyArg.body).toEqual({ error: "too_many_seed_arg" });
+    expect(tooManyArg.body).toMatchObject({ code: "too_many_seed_arg" });
   });
 
   test("seed non-zero exit marks failed, keeps app, logs seed:failed", async () => {

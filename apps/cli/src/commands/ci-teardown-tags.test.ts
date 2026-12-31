@@ -203,7 +203,7 @@ describe("ci teardown image tags", () => {
     server = Bun.serve({
       port: 0,
       fetch() {
-        return Response.json({ error: "boom" }, { status: 500 });
+        return Response.json({ type: "boom", code: "boom", status: 500 }, { status: 500 });
       },
     });
     const code = await runCli(
