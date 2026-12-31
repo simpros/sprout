@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GATEWAY_ENV_DOC_KEYS } from "./config.ts";
+import { GATEWAY_ENV_DOC_KEYS } from "./env.ts";
 
 function envExampleKeys(contents: string): Set<string> {
   const keys = new Set<string>();

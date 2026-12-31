@@ -4,7 +4,7 @@
 - Periodic work uses `Bun.cron`, never `setTimeout`/`setInterval`.
 - Keep modules small and focused.
 - Fail fast at the boundary that owns the value: boot for gateway-scope config, the deploy route for per-repo provider config (a sqlite-only gateway boots with no Postgres env).
-- DB schema lives in `apps/server/src/infrastructure/db/`; migrations in `apps/server/drizzle/`.
+- DB schema lives in `apps/server/src/libs/db/`; migrations in `apps/server/drizzle/`.
 
 ## Comments
 

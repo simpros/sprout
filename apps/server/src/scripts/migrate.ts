@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { SQL } from "bun";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
-import { connectState, createDrizzle } from "../infrastructure/db/client.ts";
+import { connectState, createDrizzle, resolveStateDbPath } from "../libs/db/client.ts";
 
 function resolveMigrationsFolder(): string {
   const override = process.env.MIGRATIONS_DIR?.trim();
@@ -87,7 +87,7 @@ export async function runMigrations(sql?: SQL): Promise<void> {
     return;
   }
 
-  const { sql: client, db } = connectState();
+  const { sql: client, db } = connectState(resolveStateDbPath(process.env));
   try {
     await assertNoOwnershipDuplicates(client);
     await migrate.sqlite(db, { migrationsFolder });

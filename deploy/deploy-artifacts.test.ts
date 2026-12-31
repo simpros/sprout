@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveGatewayUrl } from "../apps/cli/src/context.ts";
-import { POSTGRES_REQUIRED_ENV, REQUIRED_ENV } from "../apps/server/src/config.ts";
+import { POSTGRES_REQUIRED_ENV, REQUIRED_ENV } from "../apps/server/src/env.ts";
 // Derived, not listed: docs pages move between files, so a hand list of
 // docs paths would shed this guard on the next content move.
 import { docsPages } from "../docs/site/assemble.ts";
