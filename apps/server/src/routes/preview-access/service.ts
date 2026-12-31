@@ -204,6 +204,14 @@ export async function getPreviewAccess(
       };
     }
     const expiresAtMs = linkExpiryAtMs(input.query.expires);
+    if (!Number.isFinite(expiresAtMs) || Number.isNaN(new Date(expiresAtMs).getTime())) {
+      return {
+        ok: false,
+        status: 422,
+        error: "invalid_expires",
+        detail: "--expires must be like 30m, 12h, 7d, or an ISO date",
+      };
+    }
     const token = mintPreviewLinkToken({
       gatewaySecret: deps.previewAuth.secret,
       repo: row.canonicalRepoId,

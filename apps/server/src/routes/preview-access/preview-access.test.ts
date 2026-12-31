@@ -285,6 +285,38 @@ describe("preview.auth link", () => {
     });
   });
 
+  test("unrepresentable expiries fail validation instead of throwing", async () => {
+    const { deployToken } = await setup(true);
+    await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
+    for (const expires of [
+      "2016-12-31T23:59:60Z",
+      "999999999999999999999999d",
+      `${"9".repeat(400)}d`,
+      "99999999d",
+    ]) {
+      const res = await getAccess(deployToken, { expires });
+      expect(res.status).toBe(422);
+      expect(res.headers.get("content-type")).toBe("application/problem+json");
+      expect(res.body).toMatchObject({
+        type: "validation",
+        code: "validation",
+        status: 422,
+        on: "query",
+        property: "/expires",
+      });
+    }
+  });
+
+  test("surrounding whitespace on expiries is tolerated", async () => {
+    const { deployToken } = await setup(true);
+    await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
+    for (const expires of [" 12h ", " 2000-01-01T00:00:00Z ", " 2000-01-01 "]) {
+      const res = await getAccess(deployToken, { expires });
+      expect(res.status).toBe(200);
+      expect(typeof res.body.expires_at).toBe("string");
+    }
+  });
+
   test("rejects malformed access query and revoke body with validation problem documents", async () => {
     const { deployToken } = await setup(true);
     await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));

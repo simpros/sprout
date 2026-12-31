@@ -133,6 +133,13 @@ export function safeEqualSecret(a: string, b: string): boolean {
 }
 
 const EXPIRY_RE = /^(-?\d+)(s|m|h|d)$/;
+const MAX_DATE_MS = 8_640_000_000_000_000;
+
+function isRepresentableTimestamp(ms: number): boolean {
+  return (
+    Number.isFinite(ms) && Math.abs(ms) <= MAX_DATE_MS && !Number.isNaN(new Date(ms).getTime())
+  );
+}
 
 /** Resolve schema-validated `--expires` values (`30m`, `12h`, `7d`, ISO dates). */
 export function linkExpiryAtMs(raw: string | undefined, nowMs?: number): number {
@@ -141,12 +148,15 @@ export function linkExpiryAtMs(raw: string | undefined, nowMs?: number): number 
   const match = EXPIRY_RE.exec(value);
   if (match) {
     const amount = Number(match[1]);
+    if (!Number.isSafeInteger(amount)) return Number.NaN;
     const unit = match[2] as "s" | "m" | "h" | "d";
     const factor =
       unit === "s" ? 1000 : unit === "m" ? 60_000 : unit === "h" ? 3_600_000 : 86_400_000;
-    return now + amount * factor;
+    const expiresAtMs = now + amount * factor;
+    return isRepresentableTimestamp(expiresAtMs) ? expiresAtMs : Number.NaN;
   }
-  return Date.parse(value);
+  const parsed = Date.parse(value);
+  return isRepresentableTimestamp(parsed) ? parsed : Number.NaN;
 }
 
 export function shareableLink(hostname: string, token: string): string {

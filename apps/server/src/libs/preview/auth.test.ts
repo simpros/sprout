@@ -149,6 +149,12 @@ describe("linkExpiryAtMs", () => {
     const now = 1_700_000_000_000;
     expect(linkExpiryAtMs("2000-01-01T00:00:00Z", now)).toBeLessThan(now);
   });
+
+  test("unrepresentable expiries resolve to NaN", () => {
+    const now = 1_700_000_000_000;
+    expect(Number.isNaN(linkExpiryAtMs("2016-12-31T23:59:60Z", now))).toBe(true);
+    expect(Number.isNaN(linkExpiryAtMs("999999999999999999999999d", now))).toBe(true);
+  });
 });
 
 describe("preview auth state", () => {
