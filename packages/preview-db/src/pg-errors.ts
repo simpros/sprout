@@ -21,6 +21,20 @@ export function isDuplicateRole(err: unknown): boolean {
   });
 }
 
+export function isMissingDatabase(err: unknown): boolean {
+  return pgErrorMatches(err, {
+    codes: ["3D000"],
+    messageRe: /database .* does not exist/i,
+  });
+}
+
+export function isMissingRole(err: unknown): boolean {
+  return pgErrorMatches(err, {
+    codes: ["42704"],
+    messageRe: /role .* does not exist/i,
+  });
+}
+
 export function isInsufficientPrivilege(err: unknown): boolean {
   return pgErrorMatches(err, {
     codes: ["42501"],

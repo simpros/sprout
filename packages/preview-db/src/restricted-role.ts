@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { SQL } from "bun";
-import { assertSafeRole, ensureLoginRole } from "./ensure-role.ts";
+import { assertSafeRole, dropRole, ensureLoginRole } from "./ensure-role.ts";
 
 /** Postgres truncates unquoted identifiers past 63 chars, risking collisions. */
 export const PG_IDENT_MAX = 63;
@@ -53,8 +53,7 @@ export async function dropRestrictedRole(sql: SQL, dbName: string): Promise<void
   assertSafeRole(dbName);
   const role = companionRoleName(dbName);
   if (role === null) return;
-  assertSafeRole(role);
-  await sql.unsafe(`DROP ROLE IF EXISTS ${role}`);
+  await dropRole(sql, role);
 }
 
 function databaseUrlFor(adminUrl: string, dbName: string): string {

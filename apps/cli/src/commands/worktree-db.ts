@@ -3,7 +3,6 @@ import { dirname, join } from "node:path";
 import {
   type DropWorktreeDbResult,
   dropWorktreeDb,
-  isWorktreeInputError,
   provisionWorktreeDb,
   type WorktreeConnection,
 } from "@sprout/preview-db";
@@ -17,6 +16,7 @@ import {
   resolveEnvKeyNames,
 } from "../worktree-db/env-file.ts";
 import { parseWorktreeDbFlags } from "../worktree-db/flags.ts";
+import { mapLibraryError } from "../worktree-db/map-library-error.ts";
 
 export type WorktreeDbDeps = {
   provision: typeof provisionWorktreeDb;
@@ -36,16 +36,6 @@ const defaultWorktreeDeps: WorktreeDbDeps = {
   drop: dropWorktreeDb,
   writeTextFile: writeTextFileAtomic,
 };
-
-function mapLibraryError(err: unknown): string {
-  if (isWorktreeInputError(err)) {
-    if (err.code === "invalid_admin_url") {
-      return `invalid --admin-url: ${err.value}`;
-    }
-    return `invalid --slug (empty after normalize): ${err.value}`;
-  }
-  return err instanceof Error ? err.message : String(err);
-}
 
 export async function runWorktreeDb(
   tokens: string[],

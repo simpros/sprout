@@ -25,8 +25,6 @@ export {
   type ManagedDatabase,
   parseTtlDuration,
   provisionTempDb,
-  selectExpiredTempDatabases,
-  toManagedDatabase,
 } from "./temp-db.ts";
 export {
   type DropWorktreeDbResult,

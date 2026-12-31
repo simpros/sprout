@@ -1,9 +1,4 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
-const rootPkg = JSON.parse(
-  readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8"),
-) as { version: string };
+import { sproutVersion } from "../telemetry/payload.ts";
 
 const result = await Bun.build({
   entrypoints: ["src/index.ts"],
@@ -16,7 +11,7 @@ const result = await Bun.build({
   },
   compile: { aot: true, outfile: "dist/sprout-server" },
   define: {
-    __SPROUT_VERSION__: JSON.stringify(rootPkg.version),
+    __SPROUT_VERSION__: JSON.stringify(sproutVersion()),
   },
 });
 

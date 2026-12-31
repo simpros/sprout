@@ -9,10 +9,7 @@ function resolveMigrationsFolder(): string {
   if (override) return override;
   const candidates = [
     path.join(import.meta.dir, "../../drizzle"),
-    path.join(import.meta.dir, "../drizzle"),
     path.join(path.dirname(process.execPath), "../drizzle"),
-    path.join(process.cwd(), "apps/server/drizzle"),
-    path.join(process.cwd(), "drizzle"),
   ];
   const found = candidates.find((candidate) => existsSync(candidate));
   if (!found) {

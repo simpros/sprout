@@ -307,7 +307,13 @@ function collectFile(
   ts.forEachChild(source, visit);
 }
 
+let cachedDead: { dead: string[]; total: number } | undefined;
+
 function collectDead(): { dead: string[]; total: number } {
+  return (cachedDead ??= scanDead());
+}
+
+function scanDead(): { dead: string[]; total: number } {
   const files = trackedTsFiles();
   const tracked = new Set(files);
   const pkgs = packageTable();

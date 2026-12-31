@@ -1,13 +1,14 @@
 import { SQL } from "bun";
-import { dropDatabase, ensureDatabase } from "./catalog.ts";
+import { dropDatabase, dropOwnedDatabase, ensureDatabase } from "./catalog.ts";
 import { connectionUrl, parseAdminUrl, randomPassword } from "./connection.ts";
-import { ensureLoginRole } from "./ensure-role.ts";
+import { dropRole, ensureLoginRole } from "./ensure-role.ts";
 import { throwWorktreeInputError } from "./errors.ts";
 import {
   assertManagedObjectName,
   generateTempKey,
   isPreviewObjectName,
   isTempObjectName,
+  managedKeyFromObjectName,
   normalizeTempKey,
   tempObjectName,
 } from "./temp-names.ts";
@@ -18,6 +19,13 @@ export const DEFAULT_TTL_SECONDS = 24 * 60 * 60;
 const MAX_TTL_SECONDS = 365 * 24 * 60 * 60;
 
 const EXPIRES_SETTING = "sprout.expires_at";
+
+const EXPIRES_RAW_COLUMN = `(SELECT split_part(c, '=', 2)
+  FROM pg_db_role_setting s, unnest(s.setconfig) c
+  WHERE s.setdatabase = d.oid
+    AND s.setrole = 0
+    AND c LIKE '${EXPIRES_SETTING}=%'
+  LIMIT 1) AS expires_raw`;
 
 type TtlParseResult = { ok: true; seconds: number } | { ok: false; error: string };
 
@@ -87,11 +95,8 @@ function resolveDropTarget(raw: string): ResolvedDropTarget {
     assertManagedObjectName(trimmed);
     if (isWorktreeObjectName(trimmed)) {
       assertWorktreeObjectName(trimmed);
-      const name = trimmed.slice("sprout_wt_".length).replaceAll("_", "-");
-      return { name, objectName: trimmed };
     }
-    const name = trimmed.slice("sprout_tmp_".length).replaceAll("_", "-");
-    return { name, objectName: trimmed };
+    return { name: managedKeyFromObjectName(trimmed), objectName: trimmed };
   }
   const name = normalizeTempKey(trimmed);
   if (!name) {
@@ -123,9 +128,10 @@ type ProvisionTempDbOptions = {
 };
 
 async function setExpiry(sql: SQL, objectName: string, expiresAt: number): Promise<void> {
+  const format = `ALTER DATABASE %I SET ${EXPIRES_SETTING} = %L`;
   const rows = await sql<{ stmt: string }[]>`
     SELECT format(
-      'ALTER DATABASE %I SET sprout.expires_at = %L',
+      ${format},
       ${objectName}::text,
       ${String(expiresAt)}::text
     ) AS stmt
@@ -148,22 +154,45 @@ export async function provisionTempDb(options: ProvisionTempDbOptions): Promise<
 
   const sql = new SQL(options.adminUrl);
   try {
-    const existingDb = await sql`
-      SELECT 1 AS ok FROM pg_database WHERE datname = ${objectName} LIMIT 1
-    `;
-    const existingRole = await sql`
-      SELECT 1 AS ok FROM pg_roles WHERE rolname = ${objectName} LIMIT 1
-    `;
-    await ensureLoginRole(sql, objectName, password);
-    await ensureDatabase(sql, { name: objectName, owner: objectName });
+    let roleCreated = false;
+    let dbCreated = false;
     try {
+      roleCreated = (await ensureLoginRole(sql, objectName, password)) === "created";
+      dbCreated =
+        (await ensureDatabase(sql, { name: objectName, owner: objectName })) === "created";
       await setExpiry(sql, objectName, expiresAt);
     } catch (err) {
-      if (existingDb.length === 0) {
-        await dropDatabase(sql, objectName).catch(() => {});
-        if (existingRole.length === 0) {
-          await sql.unsafe(`DROP ROLE IF EXISTS ${objectName}`).catch(() => {});
+      const cleanupErrors: unknown[] = [];
+      if (dbCreated && roleCreated) {
+        try {
+          await dropOwnedDatabase(sql, objectName);
+        } catch (cleanupErr) {
+          cleanupErrors.push(cleanupErr);
         }
+      } else {
+        if (dbCreated) {
+          try {
+            await dropDatabase(sql, objectName);
+          } catch (cleanupErr) {
+            cleanupErrors.push(cleanupErr);
+          }
+        }
+        if (roleCreated) {
+          try {
+            await dropRole(sql, objectName);
+          } catch (cleanupErr) {
+            cleanupErrors.push(cleanupErr);
+          }
+        }
+      }
+      if (cleanupErrors.length > 0) {
+        const original = err instanceof Error ? err.message : String(err);
+        const cleanup = cleanupErrors
+          .map((cleanupErr) =>
+            cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr),
+          )
+          .join("; ");
+        throw new Error(`${original}; rollback cleanup failed: ${cleanup}`, { cause: err });
       }
       throw err;
     }
@@ -195,19 +224,10 @@ export async function dropTempDb(options: DropTempDbOptions): Promise<DropTempDb
   const { name, objectName } = resolveDropTarget(options.name);
   const sql = new SQL(options.adminUrl);
   try {
-    const existing = await sql<{ ok: number }[]>`
-      SELECT 1 AS ok FROM pg_database WHERE datname = ${objectName} LIMIT 1
-    `;
-    const existingRole = await sql<{ ok: number }[]>`
-      SELECT 1 AS ok FROM pg_roles WHERE rolname = ${objectName} LIMIT 1
-    `;
-    if (existing.length === 0 && existingRole.length === 0) {
+    const dropped = await dropOwnedDatabase(sql, objectName);
+    if (!dropped.database && !dropped.role) {
       throw new Error(`database not found: ${options.name}`);
     }
-    if (existing.length > 0) {
-      await dropDatabase(sql, objectName);
-    }
-    await sql.unsafe(`DROP ROLE IF EXISTS ${objectName}`);
     return { name, objectName };
   } finally {
     await sql.close();
@@ -237,8 +257,7 @@ export function toManagedDatabase(
   nowSeconds: number,
 ): ManagedDatabase | null {
   if (!isManagedListedName(objectName)) return null;
-  const prefix = objectName.startsWith("sprout_tmp_") ? "sprout_tmp_" : "sprout_wt_";
-  const name = objectName.slice(prefix.length).replaceAll("_", "-");
+  const name = managedKeyFromObjectName(objectName);
   const expiresAt = parseExpires(expiresRaw);
   return {
     name,
@@ -248,16 +267,8 @@ export function toManagedDatabase(
   };
 }
 
-export function selectExpiredTempDatabases(
-  databases: ManagedDatabase[],
-  nowSeconds: number,
-): ManagedDatabase[] {
-  return databases.filter(
-    (db) =>
-      isTempObjectName(db.object_name) &&
-      db.expires_at !== undefined &&
-      db.expires_at <= nowSeconds,
-  );
+export function selectExpiredTempDatabases(databases: ManagedDatabase[]): ManagedDatabase[] {
+  return databases.filter((db) => isTempObjectName(db.object_name) && db.expired);
 }
 
 type QueryManagedOptions = {
@@ -265,20 +276,12 @@ type QueryManagedOptions = {
   now?: () => number;
 };
 
-async function queryManagedDatabases(
-  options: QueryManagedOptions,
-): Promise<{ databases: ManagedDatabase[]; nowSeconds: number }> {
+async function queryManagedDatabases(options: QueryManagedOptions): Promise<ManagedDatabase[]> {
   const nowSeconds = Math.floor((options.now ?? Date.now)() / 1000);
   const sql = new SQL(options.adminUrl);
   try {
     const rows = await sql<{ datname: string; expires_raw: string | null }[]>`
-      SELECT d.datname,
-             (SELECT split_part(c, '=', 2)
-              FROM pg_db_role_setting s, unnest(s.setconfig) c
-              WHERE s.setdatabase = d.oid
-                AND s.setrole = 0
-                AND c LIKE ${`${EXPIRES_SETTING}=%`}
-              LIMIT 1) AS expires_raw
+      SELECT d.datname, ${sql.unsafe(EXPIRES_RAW_COLUMN)}
       FROM pg_database d
       WHERE d.datistemplate = false
         AND (d.datname LIKE 'sprout_tmp_%' OR d.datname LIKE 'sprout_wt_%')
@@ -289,15 +292,14 @@ async function queryManagedDatabases(
       const entry = toManagedDatabase(row.datname, row.expires_raw ?? null, nowSeconds);
       if (entry) databases.push(entry);
     }
-    return { databases, nowSeconds };
+    return databases;
   } finally {
     await sql.close();
   }
 }
 
 export async function listManagedDbs(options: QueryManagedOptions): Promise<ManagedDatabase[]> {
-  const { databases } = await queryManagedDatabases(options);
-  return databases;
+  return queryManagedDatabases(options);
 }
 
 type GcTempDbsOptions = {
@@ -324,12 +326,7 @@ async function readDatabaseExpiry(
   objectName: string,
 ): Promise<{ exists: boolean; expiresAt?: number }> {
   const rows = await sql<{ expires_raw: string | null }[]>`
-    SELECT (SELECT split_part(c, '=', 2)
-            FROM pg_db_role_setting s, unnest(s.setconfig) c
-            WHERE s.setdatabase = d.oid
-              AND s.setrole = 0
-              AND c LIKE ${`${EXPIRES_SETTING}=%`}
-            LIMIT 1) AS expires_raw
+    SELECT ${sql.unsafe(EXPIRES_RAW_COLUMN)}
     FROM pg_database d
     WHERE d.datname = ${objectName}
     LIMIT 1
@@ -340,8 +337,8 @@ async function readDatabaseExpiry(
 }
 
 export async function gcTempDbs(options: GcTempDbsOptions): Promise<GcTempDbsResult> {
-  const { databases, nowSeconds } = await queryManagedDatabases(options);
-  const selected = selectExpiredTempDatabases(databases, nowSeconds);
+  const databases = await queryManagedDatabases(options);
+  const selected = selectExpiredTempDatabases(databases);
   if (options.dryRun) {
     return { dryRun: true, databases: selected, failed: [] };
   }
@@ -358,9 +355,9 @@ export async function gcTempDbs(options: GcTempDbsOptions): Promise<GcTempDbsRes
         if (current.expiresAt === undefined || current.expiresAt > currentNow) {
           continue;
         }
-        await dropDatabase(sql, db.object_name);
-        databaseDropped = true;
-        await sql.unsafe(`DROP ROLE IF EXISTS ${db.object_name}`);
+        await dropOwnedDatabase(sql, db.object_name, () => {
+          databaseDropped = true;
+        });
         dropped.push(db);
       } catch (err) {
         failed.push({

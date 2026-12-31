@@ -32,18 +32,21 @@ jobs:
         run: |
           docker compose -f deploy/coolify/gateway.compose.yml config -q
           POSTGRES_PASSWORD=ci-dummy SPROUT_PREVIEW_POSTGRES_URL=postgres://ci:ci-dummy@localhost:5432/postgres SPROUT_PG_PASSWORD=ci-dummy docker compose -f docker-compose.yml config -q
-      # A main push re-runs acceptance only when it touches harness inputs; its
-      # PR already ran the suite. Unknown or unreachable bases fail open.
+      # Acceptance runs only when the change touches harness inputs; unknown or
+      # unreachable bases fail open.
       - name: Acceptance inputs changed
         id: changes
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           run=true
-          if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
-            && git fetch --no-tags --depth=1 origin "$BEFORE" \
-            && changed=$(git diff --no-renames --name-only "$BEFORE" HEAD); then
+          base="$BEFORE"
+          if [ "$EVENT" = pull_request ]; then base="$PR_BASE"; fi
+          if [ -n "$base" ] && [ "$base" != 0000000000000000000000000000000000000000 ] \
+            && git fetch --no-tags --depth=1 origin "$base" \
+            && changed=$(git diff --no-renames --name-only "$base" HEAD); then
             if ! printf '%s\n' "$changed" | grep -qE '^(apps/|packages/|e2e/|examples/|deploy/|patches/|Dockerfile|\.dockerignore$|docker-compose[^/]*\.yml$|bun\.lock$|package\.json$|\.npmrc$|tsconfig[^/]*\.json$|bunfig\.toml$|turbo\.json$|\.github/workflows/e2e\.yml$)'; then
               run=false
             fi
