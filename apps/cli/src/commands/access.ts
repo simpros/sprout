@@ -61,7 +61,7 @@ export async function fetchPreviewAccess(
   const response = await client.v1.previews.access.get({
     query: {
       canonical_repo_id: opts.repo,
-      pr_id: String(opts.prId),
+      pr_id: opts.prId,
       ...(opts.expires !== undefined ? { expires: opts.expires } : {}),
     },
   });

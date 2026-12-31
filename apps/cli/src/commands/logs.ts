@@ -38,7 +38,7 @@ export async function fetchPreviewLogs(
   const response = await client.v1.previews({ id: String(opts.prId) }).logs.get({
     query: {
       canonical_repo_id: opts.repo,
-      ...(opts.tail !== undefined ? { tail: String(opts.tail) } : {}),
+      ...(opts.tail !== undefined ? { tail: opts.tail } : {}),
     },
   });
   const result = readEden<LogsResponse>(response);

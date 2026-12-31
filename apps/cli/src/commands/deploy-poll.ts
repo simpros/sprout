@@ -25,7 +25,7 @@ export async function pollPreviewReady(poller: PreviewPoller): Promise<Result<De
     const statusResponse = await poller.client.v1.preview.get({
       query: {
         canonical_repo_id: poller.repo,
-        pr_id: String(poller.prId),
+        pr_id: poller.prId,
       },
     });
     const statusResult = readEden<DeploySnapshotFields>(statusResponse);

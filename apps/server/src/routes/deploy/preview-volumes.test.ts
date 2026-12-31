@@ -153,14 +153,23 @@ describe("POST /v1/deploy preview.volumes", () => {
     expect([...fakeDocker!.volumes]).toEqual([DATA_VOLUME]);
   });
 
-  test("malformed entries fail with invalid_volumes naming preview.volumes", async () => {
+  test("malformed entries fail validation or invalid_volumes with preview.volumes naming", async () => {
     const { deployToken } = await setup();
-    for (const volumes of [["relative/path"], ["/data", "/data/"], ["/a/../b"]]) {
+    for (const volumes of [["relative/path"], ["/a/../b"], ["/"]]) {
       const res = await postDeploy(deployToken, deployBody({ volumes }));
       expect(res.settleStatus).toBe(422);
-      expect(res.body).toMatchObject({ code: "invalid_volumes" });
-      expect(String((res.body as { detail?: string }).detail ?? "")).toContain("preview.volumes");
+      expect(res.body).toMatchObject({
+        type: "validation",
+        code: "validation",
+        property: "/volumes/0",
+      });
     }
+    const duplicate = await postDeploy(deployToken, deployBody({ volumes: ["/data", "/data/"] }));
+    expect(duplicate.settleStatus).toBe(422);
+    expect(duplicate.body).toMatchObject({ code: "invalid_volumes" });
+    expect(String((duplicate.body as { detail?: string }).detail ?? "")).toContain(
+      "preview.volumes",
+    );
     const collision = await postDeploy(
       deployToken,
       deployBody({

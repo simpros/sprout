@@ -13,9 +13,13 @@ export function adminTokensRoutes(db: StateDb) {
       if (!result.ok) return problem(409, { type: result.code, code: result.code });
       return status(201, result.token);
     })
-    .delete("/tokens/:id", async ({ params }) => {
-      const found = await adminTokensService.revokeToken(db, params.id);
-      if (!found) return problem(404, { type: "not found", code: "not found" });
-      return { ok: true };
-    });
+    .delete(
+      "/tokens/:id",
+      { params: AdminTokensModel.TokenByIdDelete.Params },
+      async ({ params }) => {
+        const found = await adminTokensService.revokeToken(db, params.id);
+        if (!found) return problem(404, { type: "not found", code: "not found" });
+        return { ok: true };
+      },
+    );
 }

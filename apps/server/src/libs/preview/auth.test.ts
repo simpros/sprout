@@ -6,7 +6,7 @@ import {
   generatePreviewAuthSecret,
   hashBasicPassword,
   mintPreviewLinkToken,
-  parseLinkExpiry,
+  linkExpiryAtMs,
   previewAuthMiddleware,
   shareableLink,
   verifyPreviewLinkToken,
@@ -138,28 +138,16 @@ describe("preview link tokens", () => {
   });
 });
 
-describe("parseLinkExpiry", () => {
+describe("linkExpiryAtMs", () => {
   test("defaults to 7d and parses durations", () => {
     const now = 1_700_000_000_000;
-    const fallback = parseLinkExpiry(undefined, now);
-    expect(fallback.ok).toBe(true);
-    if (fallback.ok) {
-      expect(fallback.expiresAtMs).toBe(now + 7 * 86_400_000);
-    }
-    const hours = parseLinkExpiry("12h", now);
-    expect(hours.ok).toBe(true);
-    if (hours.ok) expect(hours.expiresAtMs).toBe(now + 12 * 3_600_000);
+    expect(linkExpiryAtMs(undefined, now)).toBe(now + 7 * 86_400_000);
+    expect(linkExpiryAtMs("12h", now)).toBe(now + 12 * 3_600_000);
   });
 
   test("the past stays in the past for revocation tests", () => {
     const now = 1_700_000_000_000;
-    const past = parseLinkExpiry("2000-01-01T00:00:00Z", now);
-    expect(past.ok).toBe(true);
-    if (past.ok) expect(past.expiresAtMs).toBeLessThan(now);
-  });
-
-  test("rejects garbage", () => {
-    expect(parseLinkExpiry("soon").ok).toBe(false);
+    expect(linkExpiryAtMs("2000-01-01T00:00:00Z", now)).toBeLessThan(now);
   });
 });
 

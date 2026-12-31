@@ -119,8 +119,12 @@ describe("preview.auth deploy gate", () => {
     const res = await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "oidc" }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toMatchObject({
-      code: "invalid_auth",
-      detail: 'preview.auth must be none, basic, or link (got "oidc")',
+      type: "validation",
+      code: "validation",
+      title: "Validation Error",
+      status: 422,
+      on: "body",
+      property: "/auth",
     });
   });
 
@@ -270,9 +274,47 @@ describe("preview.auth link", () => {
     expect(typeof access.body.expires_at).toBe("string");
     const bad = await getAccess(deployToken, { expires: "soon" });
     expect(bad.status).toBe(422);
+    expect(bad.headers.get("content-type")).toBe("application/problem+json");
     expect(bad.body).toMatchObject({
-      code: "invalid_expires",
-      detail: "--expires must be like 30m, 12h, 7d, or an ISO date",
+      type: "validation",
+      code: "validation",
+      title: "Validation Error",
+      status: 422,
+      on: "query",
+      property: "/expires",
+    });
+  });
+
+  test("rejects malformed access query and revoke body with validation problem documents", async () => {
+    const { deployToken } = await setup(true);
+    await postDeployAndSettle(testApp!, deployToken, deployBody({ auth: "link" }));
+
+    const badQuery = await getAccess(deployToken, { pr_id: "abc" });
+    expect(badQuery.status).toBe(422);
+    expect(badQuery.headers.get("content-type")).toBe("application/problem+json");
+    expect(badQuery.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "query",
+      property: "/pr_id",
+    });
+
+    const badBody = await testApp!.app.handle(
+      new Request("http://localhost/v1/previews/access/revoke", {
+        method: "POST",
+        headers: { ...bearer(deployToken), "content-type": "application/json" },
+        body: JSON.stringify({ canonical_repo_id: REPO, pr_id: 0 }),
+      }),
+    );
+    expect(badBody.status).toBe(422);
+    expect(badBody.headers.get("content-type")).toBe("application/problem+json");
+    expect(await badBody.json()).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/pr_id",
     });
   });
 });

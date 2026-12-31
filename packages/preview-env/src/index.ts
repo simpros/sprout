@@ -2,6 +2,8 @@ import type { DbProvider } from "./db.ts";
 import type { PreviewEnvIssue, PreviewEnvMap, PreviewEnvProviderIssue } from "./env-keys.ts";
 import { envProviderMismatch, parsePreviewEnvMap } from "./env-keys.ts";
 
+export { envProviderMismatch } from "./env-keys.ts";
+
 export {
   authSpecIssueMessage,
   type PreviewAuthMode,
@@ -75,7 +77,6 @@ export {
 export {
   type HostnameIssue,
   resolveHostnameValue,
-  validateHostname,
   validateHostnameValue,
 } from "./hostname.ts";
 
@@ -116,6 +117,7 @@ export {
   servicePathIssueMessage,
 } from "./services.ts";
 export {
+  type PreviewVolumeIssue,
   parsePreviewVolumes,
   previewVolumeIssueMessage,
 } from "./volumes.ts";

@@ -1,41 +1,33 @@
-import type { GovernanceConfig } from "@sprout/preview-env";
+import type {
+  DbProvider,
+  DbRolesMode,
+  DbSpec,
+  GovernanceConfig,
+  GovernanceManifest,
+  MailSpec,
+  PreviewAuthMode,
+  PreviewAuthSpec,
+  PreviewEnvKey,
+  PreviewEnvMap,
+  PreviewLabels,
+  PreviewServiceSpec,
+  PreviewVolumeIssue,
+} from "@sprout/preview-env";
 import {
-  authSpecIssueMessage,
-  type DbRolesMode,
-  type DbSpec,
+  DEFAULT_HEALTH,
   dbRolesIssueMessage,
-  dbSpecIssueMessage,
-  type GovernanceManifest,
+  envProviderMismatch,
   governanceIssueMessage,
-  isServicePort,
-  labelIssueMessage,
-  MAX_SERVICES,
-  type MailSpec,
+  type HealthSpec,
   mailIntent,
-  mailSpecIssueMessage,
   normalizeDbSpec,
-  type PreviewAuthSpec,
-  type PreviewEnvMap,
-  type PreviewLabels,
-  type PreviewServiceSpec,
-  parseDbSpec,
-  parseLabelMap,
-  parseMailSpec,
-  parsePreviewAuthSpec,
-  parsePreviewEnvForProvider,
-  parsePreviewGovernanceField,
-  parsePreviewVolumes,
-  parseServiceEnvMap,
-  parseServicePath,
+  parseDurationMs,
   previewAuthMode,
   previewEnvIssueMessage,
   previewVolumeIssueMessage,
   requiresDatabase,
   resolveDbRoles,
-  resolveHealthSpec,
   seedRequiresDatabaseMessage,
-  servicePathIssueMessage,
-  validateHostname,
 } from "@sprout/preview-env";
 import { eq } from "drizzle-orm";
 import {
@@ -56,15 +48,11 @@ import type { Result } from "../../libs/preview/result.ts";
 import { type PreviewMaterializationCtx, resolvePreviewPlan } from "../../libs/preview/runtime.ts";
 import { presentPreviewSnapshot } from "../../libs/preview/snapshot.ts";
 import type { PreviewSnapshot, TeardownSnapshot } from "../../libs/preview/types.ts";
-import { validatePreviewIdentity, validateServiceName } from "../../libs/preview-db/names.ts";
+import { validatePreviewIdentity } from "../../libs/preview-db/names.ts";
 import { requirePreviewTarget, requireReadablePreviewRow } from "../../libs/result-map.ts";
 import type { TelemetryDeployHook } from "../../libs/telemetry/contract.ts";
 import type { AuthContext } from "../../plugins/auth.ts";
 import type * as DeployModel from "./model.ts";
-
-const MAX_SEED_ENV = 16;
-const MAX_SEED_ARG = 16;
-const MAX_APP_ENV = 32;
 
 export type DeploySpecs = {
   spec: DbSpec;
@@ -73,9 +61,70 @@ export type DeploySpecs = {
   roles: DbRolesMode;
 };
 
+function normalizeDbRequest(db: DeployModel.DeployPost["Body"]["db"]): DbSpec {
+  const defaults = normalizeDbSpec(undefined);
+  if (db === undefined) return defaults;
+  const provider = (db.provider?.trim() ?? defaults.provider) as DbProvider;
+  const rawPath = db.path?.trim();
+  const path =
+    rawPath === undefined
+      ? defaults.path
+      : rawPath.length > 1
+        ? rawPath.replace(/\/+$/, "")
+        : rawPath;
+  const file = db.file?.trim() ?? defaults.file;
+  const roles = db.roles?.trim() as DbRolesMode | undefined;
+  return { provider, path, file, ...(roles !== undefined ? { roles } : {}) };
+}
+
+function normalizeMailRequest(mail: DeployModel.DeployPost["Body"]["mail"]): MailSpec | undefined {
+  if (mail === undefined) return undefined;
+  if (typeof mail === "string") return { mode: mail.trim() as "enabled" | "none" };
+  const obj = mail as { mode?: string; from?: string };
+  const mode = (obj.mode?.trim() ?? "enabled") as "enabled" | "none";
+  const from = obj.from?.trim();
+  return { mode, ...(from !== undefined ? { from } : {}) };
+}
+
+function normalizePreviewEnvRequest(
+  env: DeployModel.DeployPost["Body"]["env"],
+  provider: DbProvider,
+):
+  | { ok: true; value: PreviewEnvMap | undefined }
+  | { ok: false; status: number; error: string; detail?: string } {
+  if (env === undefined) return { ok: true, value: undefined };
+  const entries = Object.entries(env);
+  if (entries.length === 0) return { ok: true, value: undefined };
+  const out: Partial<Record<PreviewEnvKey, string>> = {};
+  const seenTargets = new Map<string, string>();
+  for (const [key, raw] of entries) {
+    const target = raw.trim();
+    const prior = seenTargets.get(target);
+    if (prior !== undefined) {
+      return { ok: false, status: 422, error: "env_target_collision" };
+    }
+    seenTargets.set(target, key);
+    out[key as PreviewEnvKey] = target;
+  }
+  const value = out as PreviewEnvMap;
+  const mismatch = envProviderMismatch(value, provider);
+  if (mismatch) {
+    return {
+      ok: false,
+      status: 422,
+      error: "invalid_env_for_provider",
+      detail: previewEnvIssueMessage("preview.env", {
+        code: "env_requires_provider",
+        ...mismatch,
+      }),
+    };
+  }
+  return { ok: true, value };
+}
+
 /**
- * One validation pipeline for db + env: parse the db block, enforce the
- * postgres gate, then parse and provider-scope the env map. A single call
+ * One validation pipeline for db + env: normalize the db block, enforce the
+ * postgres gate, then normalize and provider-scope the env map. A single call
  * site maps the result to a status, so the wire codes stay in one place.
  *
  * Postgres presence lives only on the materialization context; the gate
@@ -88,16 +137,7 @@ function resolveDeploySpecs(
 ):
   | { ok: true; value: DeploySpecs }
   | { ok: false; status: number; error: string; detail?: string } {
-  const parsed = parseDbSpec(body.db);
-  if (!parsed.ok) {
-    return {
-      ok: false,
-      status: 422,
-      error: "invalid_db",
-      detail: dbSpecIssueMessage(parsed.issue),
-    };
-  }
-  const spec = normalizeDbSpec(parsed.value);
+  const spec = normalizeDbRequest(body.db);
   if (spec.provider === "postgres" && !materialization.postgres) {
     return {
       ok: false,
@@ -106,16 +146,7 @@ function resolveDeploySpecs(
       detail: postgresNotConfiguredDetail(undefined, repo),
     };
   }
-  const mailParsed = parseMailSpec(body.mail);
-  if (!mailParsed.ok) {
-    return {
-      ok: false,
-      status: 422,
-      error: "invalid_mail",
-      detail: mailSpecIssueMessage(mailParsed.issue),
-    };
-  }
-  const mail = mailParsed.value;
+  const mail = normalizeMailRequest(body.mail);
   // Mail intent is tri-state: omitted means opportunistic (inject when the
   // gateway configures mail, silently skip when not); explicit enabled
   // means required (fail when unconfigured); none means off. This gate is
@@ -129,21 +160,8 @@ function resolveDeploySpecs(
       detail: mailNotConfiguredDetail(repo),
     };
   }
-  const connectionEnv = parsePreviewEnvForProvider(body.env, spec.provider);
-  if (!connectionEnv.ok) {
-    if (connectionEnv.issue.code === "env_requires_provider") {
-      return {
-        ok: false,
-        status: 422,
-        error: "invalid_env_for_provider",
-        detail: previewEnvIssueMessage("preview.env", connectionEnv.issue),
-      };
-    }
-    if (connectionEnv.issue.code === "empty_env_target") {
-      return { ok: false, status: 422, error: "invalid_env_target" };
-    }
-    return { ok: false, status: 422, error: connectionEnv.issue.code };
-  }
+  const connectionEnv = normalizePreviewEnvRequest(body.env, spec.provider);
+  if (!connectionEnv.ok) return connectionEnv;
   const roles = resolveDbRoles(spec, connectionEnv.value);
   if (!roles.ok) {
     if (roles.issue.code === "db_roles_requires_provider") {
@@ -170,21 +188,6 @@ function resolveDeploySpecs(
       roles: roles.value,
     },
   };
-}
-
-function validateKvEnvEntries(
-  entries: string[],
-  opts: { max: number; tooMany: string; invalid: string },
-): { ok: true } | { ok: false; error: string } {
-  if (entries.length > opts.max) {
-    return { ok: false, error: opts.tooMany };
-  }
-  for (const entry of entries) {
-    if (entry.indexOf("=") <= 0) {
-      return { ok: false, error: opts.invalid };
-    }
-  }
-  return { ok: true };
 }
 
 function resolveSeedRequest(
@@ -222,15 +225,6 @@ function resolveSeedRequest(
   if (!body.health) {
     return { ok: false, error: "health_required_for_seed" };
   }
-  if (seedArg.length > MAX_SEED_ARG) {
-    return { ok: false, error: "too_many_seed_arg" };
-  }
-  const envCheck = validateKvEnvEntries(seedEnv, {
-    max: MAX_SEED_ENV,
-    tooMany: "too_many_seed_env",
-    invalid: "invalid_seed_env",
-  });
-  if (!envCheck.ok) return envCheck;
   return {
     ok: true,
     value: {
@@ -244,14 +238,7 @@ function resolveSeedRequest(
 function resolveAppEnvRequest(
   body: Pick<DeployModel.DeployPost["Body"], "app_env">,
 ): { ok: true; value: string[] } | { ok: false; error: string } {
-  const appEnv = body.app_env ?? [];
-  const check = validateKvEnvEntries(appEnv, {
-    max: MAX_APP_ENV,
-    tooMany: "too_many_app_env",
-    invalid: "invalid_app_env",
-  });
-  if (!check.ok) return check;
-  return { ok: true, value: appEnv };
+  return { ok: true, value: body.app_env ?? [] };
 }
 
 export function resolveServicesRequest(
@@ -262,70 +249,39 @@ export function resolveServicesRequest(
   if (body.services === undefined) {
     return { ok: true, value: undefined };
   }
-  const raw = body.services;
-  if (raw.length > MAX_SERVICES) {
-    return { ok: false, error: "too_many_services" };
-  }
   const seen = new Set<string>();
   const out: PreviewServiceSpec[] = [];
-  for (const [index, entry] of raw.entries()) {
+  for (const entry of body.services) {
     const name = entry.name.trim();
     const image = entry.image.trim();
-    if (!name || !image) {
-      return { ok: false, error: "invalid_service" };
-    }
-    if (validateServiceName(name)) {
-      return { ok: false, error: "invalid_service_name" };
-    }
     if (seen.has(name)) {
       return { ok: false, error: "duplicate_service_name" };
     }
     seen.add(name);
-    const hostname = entry.hostname?.trim();
-    const rawPath = entry.path?.trim();
-    let path: string | undefined;
-    if (rawPath != null && rawPath !== "") {
-      const parsedPath = parseServicePath(rawPath);
-      if (!parsedPath.ok) {
-        return {
-          ok: false,
-          error: "invalid_service_path",
-          detail: servicePathIssueMessage(`preview.services[${index}].path`, parsedPath.issue),
-        };
-      }
-      path = parsedPath.value;
-    }
     const spec: PreviewServiceSpec = { name, image };
-    if (hostname) {
-      if (!validateHostname(hostname).ok) {
-        return { ok: false, error: "invalid_service_hostname" };
-      }
-      spec.hostname = hostname;
-    }
+    const hostname = entry.hostname?.trim();
+    if (hostname) spec.hostname = hostname;
+    const path = entry.path?.trim();
     if (path) spec.path = path;
-    if (entry.port !== undefined) {
-      if (!isServicePort(entry.port)) {
-        return { ok: false, error: "invalid_service_port" };
-      }
-      spec.port = entry.port;
+    if (entry.port !== undefined) spec.port = entry.port;
+    if (entry.env !== undefined && Object.keys(entry.env).length > 0) {
+      spec.env = { ...entry.env };
     }
-    const parsedEnv = parseServiceEnvMap(entry.env);
-    if (!parsedEnv.ok) {
-      return { ok: false, error: "invalid_service_env" };
+    if (entry.labels !== undefined && Object.keys(entry.labels).length > 0) {
+      spec.labels = { ...entry.labels };
     }
-    if (parsedEnv.value !== undefined) spec.env = parsedEnv.value;
-    const parsedLabels = parseLabelMap(entry.labels);
-    if (!parsedLabels.ok) {
-      return {
-        ok: false,
-        error: "invalid_service_labels",
-        detail: labelIssueMessage(`preview.services[${index}].labels`, parsedLabels.issue),
-      };
-    }
-    if (parsedLabels.value !== undefined) spec.labels = parsedLabels.value;
     out.push(spec);
   }
   return { ok: true, value: out };
+}
+
+function normalizeAuthRequest(
+  auth: DeployModel.DeployPost["Body"]["auth"],
+): PreviewAuthSpec | undefined {
+  if (auth === undefined) return undefined;
+  const mode = (typeof auth === "string" ? auth : (auth.mode ?? "none")).trim();
+  if (mode === "none") return undefined;
+  return { mode: mode as PreviewAuthMode };
 }
 
 export function resolvePreviewAuthRequest(
@@ -335,16 +291,8 @@ export function resolvePreviewAuthRequest(
 ):
   | { ok: true; value: PreviewAuthSpec | undefined }
   | { ok: false; status: number; error: string; detail?: string } {
-  const parsed = parsePreviewAuthSpec(body.auth);
-  if (!parsed.ok) {
-    return {
-      ok: false,
-      status: 422,
-      error: "invalid_auth",
-      detail: authSpecIssueMessage(parsed.issue),
-    };
-  }
-  if (previewAuthMode(parsed.value) === "link" && !gatewayPreviewAuth) {
+  const parsed = normalizeAuthRequest(body.auth);
+  if (previewAuthMode(parsed) === "link" && !gatewayPreviewAuth) {
     return {
       ok: false,
       status: 500,
@@ -352,43 +300,74 @@ export function resolvePreviewAuthRequest(
       detail: previewAuthNotConfiguredDetail(repo),
     };
   }
-  return { ok: true, value: parsed.value };
+  return { ok: true, value: parsed };
 }
 
 export function resolvePreviewLabelsRequest(
   body: Pick<DeployModel.DeployPost["Body"], "labels">,
 ): { ok: true; value: PreviewLabels | undefined } | { ok: false; error: string; detail?: string } {
-  if (body.labels === undefined) {
+  if (body.labels === undefined || Object.keys(body.labels).length === 0) {
     return { ok: true, value: undefined };
   }
-  const parsed = parseLabelMap(body.labels);
-  if (!parsed.ok) {
-    return {
-      ok: false,
-      error: "invalid_labels",
-      detail: labelIssueMessage("preview.labels", parsed.issue),
-    };
-  }
-  return { ok: true, value: parsed.value };
+  return { ok: true, value: { ...body.labels } };
+}
+
+function normalizeVolumePath(path: string): string {
+  return path.replace(/\/+$/, "") || "/";
+}
+
+function isSameOrNestedVolume(a: string, b: string): boolean {
+  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
 }
 
 export function resolvePreviewVolumesRequest(
   body: Pick<DeployModel.DeployPost["Body"], "volumes">,
   spec: DbSpec,
 ): { ok: true; value: string[] } | { ok: false; error: string; detail?: string } {
-  const parsed = parsePreviewVolumes(body.volumes, spec);
-  if (parsed.ok) return parsed;
-  return {
-    ok: false,
+  const raw = body.volumes ?? [];
+  if (raw.length === 0) return { ok: true, value: [] };
+  const out: string[] = [];
+  const dbPath = spec.provider === "sqlite" ? normalizeVolumePath(spec.path) : undefined;
+  const fail = (issue: PreviewVolumeIssue) => ({
+    ok: false as const,
     error: "invalid_volumes",
-    detail: previewVolumeIssueMessage("preview.volumes", parsed.issue),
-  };
+    detail: previewVolumeIssueMessage("preview.volumes", issue),
+  });
+  for (let index = 0; index < raw.length; index++) {
+    const entry = raw[index]!;
+    const normalized = normalizeVolumePath(entry.trim());
+    for (const prior of out) {
+      if (normalized === prior) {
+        return fail({ code: "volume_duplicate", index, path: entry });
+      }
+      if (isSameOrNestedVolume(normalized, prior)) {
+        return fail({ code: "volume_overlaps", index, path: entry, other: prior });
+      }
+    }
+    if (dbPath !== undefined && isSameOrNestedVolume(normalized, dbPath)) {
+      return fail({ code: "volume_collides_db_path", index, path: entry });
+    }
+    out.push(normalized);
+  }
+  return { ok: true, value: out };
+}
+
+type ResolvedGovernanceField =
+  { ok: true; value?: { ms: number | null } } | { ok: false; raw: string };
+
+function resolveGovernanceField(raw: string | undefined): ResolvedGovernanceField {
+  if (raw === undefined) return { ok: true };
+  const trimmed = raw.trim();
+  if (trimmed.toLowerCase() === "off") return { ok: true, value: { ms: null } };
+  const ms = parseDurationMs(trimmed);
+  if (ms === null) return { ok: false, raw };
+  return { ok: true, value: { ms } };
 }
 
 export function resolveGovernanceRequest(
   body: Pick<DeployModel.DeployPost["Body"], "ttl" | "idle_teardown">,
 ): { ok: true; value: GovernanceManifest } | { ok: false; error: string; detail?: string } {
-  const ttl = parsePreviewGovernanceField(body.ttl);
+  const ttl = resolveGovernanceField(body.ttl);
   if (!ttl.ok) {
     return {
       ok: false,
@@ -396,7 +375,7 @@ export function resolveGovernanceRequest(
       detail: governanceIssueMessage("preview.ttl", ttl.raw),
     };
   }
-  const idle = parsePreviewGovernanceField(body.idle_teardown);
+  const idle = resolveGovernanceField(body.idle_teardown);
   if (!idle.ok) {
     return {
       ok: false,
@@ -458,6 +437,27 @@ function fromResult(result: { status: number; error: string; detail?: string }):
   return failure(result.status, result.error, result.detail);
 }
 
+function resolveHealthRequest(
+  health: DeployModel.DeployPost["Body"]["health"],
+):
+  | { ok: true; value: HealthSpec }
+  | { ok: false; issue: { code: "invalid_health_interval" | "invalid_health_timeout" } } {
+  if (!health) return { ok: true, value: { ...DEFAULT_HEALTH } };
+  const intervalMs = parseDurationMs(health.interval.trim());
+  if (intervalMs === null) return { ok: false, issue: { code: "invalid_health_interval" } };
+  const timeoutMs = parseDurationMs(health.timeout.trim());
+  if (timeoutMs === null) return { ok: false, issue: { code: "invalid_health_timeout" } };
+  return {
+    ok: true,
+    value: {
+      path: health.path.trim(),
+      intervalMs,
+      timeoutMs,
+      expectStatus: health.expect,
+    },
+  };
+}
+
 export async function deployPreview(
   deps: DeployDeps,
   input: { auth: AuthContext | null; body: DeployModel.DeployPost["Body"] },
@@ -476,9 +476,6 @@ export async function deployPreview(
     return failure(422, identityErr);
   }
   const hostname = body.hostname.trim();
-  if (!validateHostname(hostname).ok) {
-    return failure(422, "invalid_hostname");
-  }
   const [registered] = await deps.db
     .select({ slug: repos.slug })
     .from(repos)
@@ -565,7 +562,7 @@ export async function deployPreview(
   if (!collisions.ok) {
     return failure(422, collisions.error, collisions.detail);
   }
-  const health = resolveHealthSpec(body.health);
+  const health = resolveHealthRequest(body.health);
   if (!health.ok) {
     return failure(422, health.issue.code);
   }

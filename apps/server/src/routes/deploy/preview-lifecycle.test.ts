@@ -78,7 +78,7 @@ async function postTeardown(token: string, body: Record<string, unknown>) {
       body: JSON.stringify(body),
     }),
   );
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: await res.json(), headers: res.headers };
 }
 
 describe("POST /v1/deploy", () => {
@@ -86,7 +86,13 @@ describe("POST /v1/deploy", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ slug: "bad_slug!" }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toMatchObject({ code: "invalid_slug" });
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/slug",
+    });
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
@@ -94,13 +100,35 @@ describe("POST /v1/deploy", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ pr_id: 0 }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toEqual({
-      type: "invalid_pr_id",
-      code: "invalid_pr_id",
-      title: "Unprocessable Content",
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      title: "Validation Error",
       status: 422,
+      on: "body",
+      property: "/pr_id",
     });
     expect(fakePreviewDb!.created).toEqual([]);
+  });
+
+  test("schema validation failures answer application/problem+json", async () => {
+    const { deployToken } = await setup();
+    const res = await testApp!.app.handle(
+      new Request("http://localhost/v1/deploy", {
+        method: "POST",
+        headers: { ...bearer(deployToken), "content-type": "application/json" },
+        body: JSON.stringify(deployBody({ pr_id: 0 })),
+      }),
+    );
+    expect(res.status).toBe(422);
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    expect(await res.json()).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/pr_id",
+    });
   });
 
   test("rejects invalid hostname before SQL", async () => {
@@ -112,7 +140,13 @@ describe("POST /v1/deploy", () => {
     ]) {
       const res = await postDeploy(deployToken, deployBody({ hostname }));
       expect(res.settleStatus).toBe(422);
-      expect(res.body).toMatchObject({ code: "invalid_hostname" });
+      expect(res.body).toMatchObject({
+        type: "validation",
+        code: "validation",
+        status: 422,
+        on: "body",
+        property: "/hostname",
+      });
     }
     expect(fakePreviewDb!.created).toEqual([]);
   });
@@ -240,8 +274,11 @@ describe("POST /v1/deploy", () => {
     const res = await postDeploy(deployToken, deployBody({ labels: { "bad key": "x" } }));
     expect(res.settleStatus).toBe(422);
     expect(res.body).toMatchObject({
-      code: "invalid_labels",
-      detail: "preview.labels.bad key is invalid",
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/labels/bad key",
     });
     expect(fakePreviewDb!.created).toEqual([]);
   });
@@ -889,6 +926,29 @@ describe("POST /v1/teardown", () => {
     expect(parseUnambiguousUtcMs(row!.updatedAt)).not.toBeNull();
   });
 
+  test("GET /v1/preview rejects malformed query values with validation problem documents", async () => {
+    const { deployToken } = await setup();
+    for (const query of [
+      { canonical_repo_id: REPO, pr_id: "abc" },
+      { canonical_repo_id: REPO, pr_id: "0" },
+      { canonical_repo_id: "", pr_id: "42" },
+    ]) {
+      const res = await testApp!.app.handle(
+        new Request(`http://localhost/v1/preview?${new URLSearchParams(query)}`, {
+          headers: bearer(deployToken),
+        }),
+      );
+      expect(res.status).toBe(422);
+      expect(res.headers.get("content-type")).toBe("application/problem+json");
+      expect(await res.json()).toMatchObject({
+        type: "validation",
+        code: "validation",
+        status: 422,
+        on: "query",
+      });
+    }
+  });
+
   test("accepts body with only repo and pr_id", async () => {
     const { deployToken } = await setup();
     await postDeploy(deployToken, deployBody());
@@ -922,7 +982,14 @@ describe("POST /v1/teardown", () => {
     const { deployToken } = await setup();
     const res = await postTeardown(deployToken, teardownBody({ pr_id: 0 }));
     expect(res.status).toBe(422);
-    expect(res.body).toMatchObject({ code: "invalid_pr_id" });
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/pr_id",
+    });
     expect(fakePreviewDb!.dropped).toEqual([]);
   });
 

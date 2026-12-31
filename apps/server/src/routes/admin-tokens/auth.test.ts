@@ -179,6 +179,42 @@ describe("bearer auth", () => {
     expect(useRes.status).toBe(401);
   });
 
+  test("rejects malformed token id and slug with validation problem documents", async () => {
+    testApp = await createTestApp();
+    const badId = await testApp.app.handle(
+      new Request("http://localhost/v1/admin/tokens/not-a-token-hash", {
+        method: "DELETE",
+        headers: bearer(testApp.adminToken),
+      }),
+    );
+    expect(badId.status).toBe(422);
+    expect(badId.headers.get("content-type")).toBe("application/problem+json");
+    expect(await badId.json()).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "params",
+      property: "/id",
+    });
+
+    const badSlug = await testApp.app.handle(
+      new Request("http://localhost/v1/admin/tokens", {
+        method: "POST",
+        headers: { ...bearer(testApp.adminToken), "content-type": "application/json" },
+        body: JSON.stringify({ canonical_repo_id: REPO, slug: "Bad_Slug" }),
+      }),
+    );
+    expect(badSlug.status).toBe(422);
+    expect(badSlug.headers.get("content-type")).toBe("application/problem+json");
+    expect(await badSlug.json()).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/slug",
+    });
+  });
+
   test("deploy token cannot call admin routes", async () => {
     testApp = await createTestApp();
     const { body } = await postDeployToken(testApp, {

@@ -16,24 +16,13 @@ export type PreviewLogsSnapshot = {
   seed: string;
 };
 
-function parseTail(raw: string | undefined): Result<number> {
-  if (raw === undefined || raw.trim() === "") {
-    return { ok: true, value: DEFAULT_LOG_TAIL };
-  }
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n < 1) {
-    return { ok: false, status: 422, error: "invalid_tail" };
-  }
-  return { ok: true, value: Math.min(n, MAX_LOG_TAIL) };
-}
-
 export async function getPreviewLogs(
   deps: LifecycleDeps,
   input: {
     auth: AuthContext | null;
-    id: string;
+    id: number;
     canonical_repo_id: string;
-    tail?: string;
+    tail?: number;
   },
 ): Promise<Result<PreviewLogsSnapshot>> {
   const preview = await requireReadablePreviewRow(
@@ -44,13 +33,12 @@ export async function getPreviewLogs(
   );
   if (!preview.ok) return preview;
 
-  const tail = parseTail(input.tail);
-  if (!tail.ok) return tail;
+  const tail = Math.min(input.tail ?? DEFAULT_LOG_TAIL, MAX_LOG_TAIL);
 
   const { app, seed } = await readPreviewLogs(deps, {
     slug: preview.value.slug,
     prId: preview.value.prId,
-    tail: tail.value,
+    tail,
     storedSeedLog: preview.value.seedLog,
   });
   return {
@@ -59,7 +47,7 @@ export async function getPreviewLogs(
       ok: true,
       canonical_repo_id: preview.value.canonicalRepoId,
       pr_id: preview.value.prId,
-      tail: tail.value,
+      tail,
       app,
       seed,
     },

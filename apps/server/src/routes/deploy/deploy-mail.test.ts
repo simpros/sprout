@@ -140,8 +140,14 @@ describe("POST /v1/deploy mail", () => {
     const { deployToken } = await setup();
     const res = await postDeploy(deployToken, deployBody({ mail: { from: "not-an-address" } }));
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toMatchObject({ code: "invalid_mail" });
-    expect(JSON.stringify(res.body)).toContain("mail.from");
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/mail",
+    });
+    expect(JSON.stringify(res.body)).toContain("mail");
   });
 
   test("mail none with from rejects as invalid_mail", async () => {
@@ -151,7 +157,13 @@ describe("POST /v1/deploy mail", () => {
       deployBody({ mail: { mode: "none", from: "noreply+{pr_id}@preview.invalid" } }),
     );
     expect(res.settleStatus).toBe(422);
-    expect(res.body).toMatchObject({ code: "invalid_mail" });
+    expect(res.body).toMatchObject({
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/mail",
+    });
   });
 
   test("mail.from override resolves per preview", async () => {
