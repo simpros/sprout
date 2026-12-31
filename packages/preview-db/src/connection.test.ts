@@ -57,6 +57,10 @@ describe("parseAdminUrl", () => {
       `postgres:admin:${SECRET}`,
       `Host=x;Password=${SECRET}`,
       `postgres://host:abc/db?foo=1;password=${SECRET}`,
+      `postgres://host:abc/db?password=foo&${SECRET}`,
+      `postgres://admin:${SECRET}@host:abc/db#password=${SECRET}`,
+      `postgres://admin:${SECRET}@host:abc/db?foo=1#password=${SECRET}`,
+      `host=x,password=${SECRET}`,
       `admin:p://${SECRET}@host:abc/db`,
       `user:${SECRET}@postgres://host:abc/db`,
       `host=h password=${SECRET}\\ host=${SECRET}2`,
@@ -161,6 +165,16 @@ describe("parseAdminUrl", () => {
     expect(redactAdminUrl("postgres://host:abc/db?foo=1;password=secret")).toBe(
       "postgres://host:***",
     );
+    expect(redactAdminUrl("postgres://admin:pw@host/db?password=foo&s3cr3t-admin-pw")).toBe(
+      "postgres://admin:***@host/db?password=***",
+    );
+    expect(redactAdminUrl("postgres://admin:pw@host:abc/db#password=secret")).toBe(
+      "postgres://admin:***@host:abc/db#password=***",
+    );
+    expect(redactAdminUrl("postgres://admin:pw@host:abc/db?foo=1#password=secret")).toBe(
+      "postgres://admin:***@host:abc/db?foo=1#password=***",
+    );
+    expect(redactAdminUrl("host=x,password=secret")).toBe("host=x,password=***");
     const numeric = thrownAdminError("postgres://admin:123456");
     expect(numeric.message).not.toContain("123456");
     expect(numeric.message).toContain("***");

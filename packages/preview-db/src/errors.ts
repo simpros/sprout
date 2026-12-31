@@ -1,7 +1,7 @@
 type WorktreeInputErrorCode = "invalid_admin_url" | "invalid_worktree_key" | "invalid_temp_key";
 
 const QUERY_PASSWORD_PARAM =
-  /([?&;])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|[^&])*)/gi;
+  /([?&;#,])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|&(?![^&\s=]+=)|[^&])*)/gi;
 // Keyword DSNs have no `&` separator; an unquoted password runs until the next
 // `key=` token (or end of input), so spaces inside it are redacted too.
 // Only real libpq conninfo keywords terminate an unquoted keyword password;
@@ -47,7 +47,7 @@ const KEYWORD_DSN_NAMES = [
   "replication",
 ].join("|");
 const KEYWORD_PASSWORD_PARAM = new RegExp(
-  `(^|[\\s;])(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:\\\\[\\s\\S]|(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
+  `(^|[\\s;,#])(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:\\\\[\\s\\S]|(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
   "gi",
 );
 const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//;
