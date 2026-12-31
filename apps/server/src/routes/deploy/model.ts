@@ -1,11 +1,10 @@
 import {
   ENV_TARGET_RE,
+  isDbProvider,
+  isServicePort,
   LABEL_KEY_RE,
   MAX_SERVICES,
   PREVIEW_ENV_KEYS,
-  SERVICE_NAME_RE,
-  isDbProvider,
-  isServicePort,
   parseDbSpec,
   parseDurationMs,
   parseMailSpec,
@@ -13,16 +12,14 @@ import {
   parsePreviewGovernanceField,
   parsePreviewVolumes,
   parseServicePath,
-  validateHostnameValue,
+  SERVICE_NAME_RE,
+  validateHostname,
 } from "@sprout/preview-env";
 import { t, type UnwrapModels } from "elysia";
 import { positiveIntSchema, repoIdSchema, slugSchema } from "../../libs/schemas.ts";
 
 const nonBlank = t.Refine(t.String(), (value) => value.trim() !== "");
-const hostname = t.Refine(
-  t.String(),
-  (value) => validateHostnameValue(value.trim(), "static_or_template").ok,
-);
+const hostname = t.Refine(t.String(), (value) => validateHostname(value.trim()).ok);
 const serviceName = t.Refine(t.String(), (value) => SERVICE_NAME_RE.test(value.trim()));
 const servicePath = t.Refine(t.String(), (value) => {
   const path = value.trim();

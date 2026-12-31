@@ -75,6 +75,13 @@ describe("mail.from template", () => {
     expect(validateMailFromTemplate("a+{pr_id}@b").ok).toBe(false);
   });
 
+  test("rejects empty domain labels and trailing domain dots", () => {
+    for (const from of ["a@{pr_id}..com", "a@.{pr_id}.com", "a@{pr_id}.com."]) {
+      expect(validateMailFromTemplate(from).ok).toBe(false);
+      expect(parseMailSpec({ from }).ok).toBe(false);
+    }
+  });
+
   test("omitted mail is opportunistic, enabled is required, none is off", () => {
     expect(mailIntent(undefined)).toBe("omitted");
     expect(mailIntent({ mode: "enabled" })).toBe("required");

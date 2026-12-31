@@ -75,6 +75,7 @@ export {
 export {
   type HostnameIssue,
   resolveHostnameValue,
+  validateHostname,
   validateHostnameValue,
 } from "./hostname.ts";
 

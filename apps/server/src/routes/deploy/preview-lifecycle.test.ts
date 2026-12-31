@@ -152,15 +152,19 @@ describe("POST /v1/deploy", () => {
     expect(fakePreviewDb!.created).toEqual([]);
   });
 
-  test("accepts a {pr_id} hostname template through the shared validator", async () => {
+  test("rejects a {pr_id} hostname template at the gateway boundary", async () => {
     const { deployToken } = await setup();
     const res = await postDeploy(
       deployToken,
       deployBody({ hostname: "pr-{pr_id}.myapp.preview.example.com" }),
     );
-    expect(res.settleStatus).toBe(200);
+    expect(res.settleStatus).toBe(422);
     expect(res.body).toMatchObject({
-      hostname: "pr-{pr_id}.myapp.preview.example.com",
+      type: "validation",
+      code: "validation",
+      status: 422,
+      on: "body",
+      property: "/hostname",
     });
   });
 
