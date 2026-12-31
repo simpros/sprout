@@ -2,8 +2,6 @@ import type { DbProvider } from "./db.ts";
 import type { PreviewEnvIssue, PreviewEnvMap, PreviewEnvProviderIssue } from "./env-keys.ts";
 import { envProviderMismatch, parsePreviewEnvMap } from "./env-keys.ts";
 
-export { envProviderMismatch } from "./env-keys.ts";
-
 export {
   authSpecIssueMessage,
   type PreviewAuthMode,
@@ -19,6 +17,7 @@ export type {
   PreviewEnvMap,
 } from "./env-keys.ts";
 export {
+  envProviderMismatch,
   OWNER_ENV_KEYS,
   PREVIEW_ENV_KEYS,
   previewEnvIssueMessage,
