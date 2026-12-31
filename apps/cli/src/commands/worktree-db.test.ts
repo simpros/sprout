@@ -195,6 +195,31 @@ describe("sprout worktree-db", () => {
     expect(io.stderr[0]).not.toContain(secret);
     expect(io.stderr[0]).toContain("invalid --admin-url");
     expect(io.stderr[0]).toContain("***");
+
+    for (const adminUrl of [
+      `postgres://admin:s3/${secret}@host:abc/db`,
+      `postgres://admin:s3?${secret}@host:abc/db`,
+      `postgres://admin:s3#${secret}@host:abc/db`,
+      `postgres:///admin:${secret}@host/db`,
+      `host=x user=postgres password = super ${secret}`,
+    ]) {
+      const nextIo = { stdout: [] as string[], stderr: [] as string[] };
+      const nextCode = await runWorktreeDb(
+        ["provision", "--slug", "agent-alpha", "--env-file", envPath, "--admin-url", adminUrl],
+        makeDeps(dir, nextIo),
+        {
+          provision: provisionWorktreeDb,
+          drop: async () => {
+            throw new Error("drop unused");
+          },
+          writeTextFile: async () => {},
+        },
+      );
+      expect(nextCode).toBe(1);
+      expect(nextIo.stderr[0]).not.toContain(secret);
+      expect(nextIo.stderr[0]).toContain("invalid --admin-url");
+      expect(nextIo.stderr[0]).toContain("***");
+    }
   });
 
   test("missing flags fail with usage", async () => {

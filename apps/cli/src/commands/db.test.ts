@@ -237,8 +237,13 @@ describe("sprout db", () => {
       `user:${secret}@host:5432/db`,
       `postgres:admin:${secret}@host:5432/db`,
       `postgres:/admin:${secret}@host/db`,
+      `postgres://admin:s3/${secret}@host:abc/db`,
+      `postgres://admin:s3?${secret}@host:abc/db`,
+      `postgres://admin:s3#${secret}@host:abc/db`,
+      `postgres:///admin:${secret}@host/db`,
       `host=x user=postgres password='super ${secret}'`,
       `host=x user=postgres password=${secret}#part`,
+      `host=x user=postgres password = super ${secret}`,
     ];
     for (const adminUrl of badUrls) {
       const io = { stdout: [] as string[], stderr: [] as string[] };
