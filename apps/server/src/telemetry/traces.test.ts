@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { opentelemetry } from "@elysiajs/opentelemetry";
+import { opentelemetry } from "@elysia/opentelemetry";
 import { context, SpanStatusCode, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import {

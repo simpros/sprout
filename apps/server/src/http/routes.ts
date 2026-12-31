@@ -1,6 +1,5 @@
 import type { GovernanceConfig } from "@sprout/preview-env";
 import { Elysia } from "elysia";
-import { trace as traceCapability } from "elysia/trace";
 import type { PreviewAppOps } from "../app-deployment/ops.ts";
 import { authPlugin, requireAdmin, requireAuth } from "../auth/middleware.ts";
 import type { DashboardConfig } from "../config.ts";
@@ -71,7 +70,7 @@ export function createRoutes(deps: RouteDeps) {
   };
   const base = new Elysia();
   if (deps.tracesPlugin) {
-    base.use(traceCapability()).use(deps.tracesPlugin);
+    base.use(deps.tracesPlugin);
   }
   const app = base
     .get("/healthz", () => ({ ok: true }))
