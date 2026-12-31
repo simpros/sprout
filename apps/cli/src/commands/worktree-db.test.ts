@@ -205,6 +205,10 @@ describe("sprout worktree-db", () => {
       `postgres://host:abc/db?password=super ${secret}`,
       `postgres:///admin:${secret}@host/db`,
       `host=x user=postgres password = super ${secret}`,
+      `host=x user=postgres password=my ${secret} pass=word`,
+      `user:my ${secret}@host:abc/db`,
+      `postgres:admin:my ${secret}@host:abc/db`,
+      `postgres://admin:${secret}`,
     ]) {
       const nextIo = { stdout: [] as string[], stderr: [] as string[] };
       const nextCode = await runWorktreeDb(

@@ -4,8 +4,52 @@ const QUERY_PASSWORD_PARAM =
   /([?&])(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:\\\\.|[^&])*)/gi;
 // Keyword DSNs have no `&` separator; an unquoted password runs until the next
 // `key=` token (or end of input), so spaces inside it are redacted too.
-const KEYWORD_PASSWORD_PARAM =
-  /(^|\s)(password\s*=\s*)(?:'(?:''|\\.|[^'\\])*'?|"(?:""|\\.|[^"\\])*"?|(?:(?!\s+[A-Za-z_]\w*\s*=)[\s\S])*)/gi;
+// Only real libpq conninfo keywords terminate an unquoted keyword password;
+// otherwise spaces and `word=` sequences inside a malformed passphrase would
+// leak the remainder of the password.
+const KEYWORD_DSN_NAMES = [
+  "host",
+  "hostaddr",
+  "port",
+  "dbname",
+  "user",
+  "password",
+  "passfile",
+  "channel_binding",
+  "connect_timeout",
+  "client_encoding",
+  "options",
+  "application_name",
+  "fallback_application_name",
+  "keepalives",
+  "keepalives_idle",
+  "keepalives_interval",
+  "keepalives_count",
+  "tcp_user_timeout",
+  "sslmode",
+  "requiressl",
+  "sslcompression",
+  "sslcert",
+  "sslkey",
+  "sslrootcert",
+  "sslcrl",
+  "sslcrldir",
+  "sslsni",
+  "requirepeer",
+  "ssl_min_protocol_version",
+  "ssl_max_protocol_version",
+  "gssencmode",
+  "krbsrvname",
+  "gsslib",
+  "service",
+  "target_session_attrs",
+  "load_balance_hosts",
+  "replication",
+].join("|");
+const KEYWORD_PASSWORD_PARAM = new RegExp(
+  `(^|\\s)(password\\s*=\\s*)(?:'(?:''|\\\\.|[^'\\\\])*'?|"(?:""|\\\\.|[^"\\\\])*"?|(?:(?!\\s+(?:${KEYWORD_DSN_NAMES})\\s*=)[\\s\\S])*)`,
+  "gi",
+);
 
 function redactUserinfo(out: string, start: number, at: number): string {
   const userinfo = out.slice(start, at);
@@ -25,20 +69,26 @@ export function redactAdminUrl(raw: string): string {
     // Unencoded `/`, `?`, `#` or `@` can appear inside a malformed URI password,
     // so find the final `@` before trying to delimit the authority.
     const at = out.lastIndexOf("@");
-    if (at < authorityStart) return out;
+    if (at < authorityStart) {
+      // No `@`: malformed `scheme://user:password` has no host boundary. Redact
+      // the authority segment after its first colon unless it is a numeric port.
+      const rest = out.slice(authorityStart);
+      const delimiter = /[/?#]/.exec(rest);
+      const authorityEnd = delimiter ? authorityStart + delimiter.index : out.length;
+      const authority = out.slice(authorityStart, authorityEnd);
+      const colon = authority.indexOf(":");
+      if (colon === -1) return out;
+      if (/^\d+$/.test(authority.slice(colon + 1))) return out;
+      return `${out.slice(0, authorityStart)}${authority.slice(0, colon)}:***${out.slice(authorityEnd)}`;
+    }
     return redactUserinfo(out, authorityStart, at);
   }
   // Malformed DSNs may omit `scheme://`; still scrub `user:password@` userinfo.
+  // A space may be part of the password, so start from the beginning rather
+  // than treating the last whitespace before `@` as the credential boundary.
   const at = out.lastIndexOf("@");
   if (at === -1) return out;
-  let start = 0;
-  for (let i = at - 1; i >= 0; i--) {
-    if (/\s/.test(out[i] ?? "")) {
-      start = i + 1;
-      break;
-    }
-  }
-  return redactUserinfo(out, start, at);
+  return redactUserinfo(out, 0, at);
 }
 
 class WorktreeInputError extends Error {
