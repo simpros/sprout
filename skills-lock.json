@@ -35,7 +35,8 @@
       "sourceType": "github"
     },
     "emil-design-eng": {
-      "computedHash": "8c563f971b37710a80a95b88d5f2ea6758b3ec4b66ec15f5bb41850830e8f5ed",
+      "commit": "68bb9f8d35d914dc699e2e2e0540ab88d80f3717",
+      "computedHash": "cfc88d582afa9fc5bce16699a4f7c1cee1728e278cd433e6852f8164650e57ba",
       "skillPath": "skills/emil-design-eng/SKILL.md",
       "source": "emilkowalski/skills",
       "sourceType": "github"
@@ -82,6 +83,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "improve-animations": {
+      "commit": "68bb9f8d35d914dc699e2e2e0540ab88d80f3717",
+      "computedHash": "07f4fecb0a4b2de6dd90754ce566ed6251536846748c2a7441dd66bc37c50014",
+      "skillPath": "skills/improve-animations/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
     "improve-codebase-architecture": {
       "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "computedHash": "5d69191136d3a0d622ff3a4a07dfa96ec286326380946b8a5e335d5cb6f6b8bc",
@@ -108,12 +116,6 @@
       "computedHash": "b8a9784599cae6ee8fcb214ae02ed857a1b36503ea1bc82bbe9fd8c149a87aaf",
       "skillPath": "skills/engineering/retro/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "review-animations": {
-      "computedHash": "f3c25b26369923340e82b181569cdcca7e803a2f19600cfdca85d559f92e6e8f",
-      "skillPath": "skills/review-animations/SKILL.md",
-      "source": "emilkowalski/skills",
       "sourceType": "github"
     },
     "setup-matt-pocock-skills": {
