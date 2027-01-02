@@ -6,7 +6,7 @@
       "name": "sprout",
       "devDependencies": {
         "@biomejs/biome": "2.6.12",
-        "@tanstack/markdown": "1.2.5",
+        "@tanstack/markdown": "1.2.6",
         "@types/bun": "1.5.0",
         "turbo": "^2.5.4",
         "typescript": "^7.0.0",
@@ -201,7 +201,7 @@
 
     "@sprout/server": ["@sprout/server@workspace:apps/server"],
 
-    "@tanstack/markdown": ["@tanstack/markdown@1.2.5", "", { "peerDependencies": { "octane": ">=0.1.12", "react": ">=18" }, "optionalPeers": ["octane", "react"] }, "sha512-bxNRFEMIllUtlMBzoNNipmYuixwY8aYl6tHPQOIPpyHyX81Elsu+0yOcwwEPWk1O2NjIVXWgEu5NCLb339a2lg=="],
+    "@tanstack/markdown": ["@tanstack/markdown@1.2.6", "", { "peerDependencies": { "octane": ">=0.1.12", "react": ">=18" }, "optionalPeers": ["octane", "react"] }, "sha512-1k+sUmamlYm0dzNEFbKcrkxuhFBdV7IuwTGUx5gYRdoB8q8j+bQCEQRPZMBsup3wgGlR+SQgFE3sczdweE3ebw=="],
 
     "@turbo/darwin-64": ["@turbo/darwin-64@2.10.12", "", { "os": "darwin", "cpu": "x64" }, "sha512-9nKgKoF6ZOUsM+or0OtNf+TTJSfGvDNP7ZFv/ZGWVwOSCkumyctQiTeHwB4UNljHTnC41AqylgbunLDHoccNrA=="],
 
